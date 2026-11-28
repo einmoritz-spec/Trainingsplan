@@ -1676,7 +1676,7 @@ function openExerciseLibraryPicker(onDone){
       await saveJSON('plan', plan);
       popOverlayStateIfOpen();
       removeOverlayEl();
-      onDone(toAdd.length);
+      onDone(toAdd.length, toAdd.map(e => e.id));
     };
   }
 
@@ -1692,7 +1692,10 @@ function openExerciseLibraryPicker(onDone){
   render(true);
 }
 
-function openNewExerciseModal(){
+// onAdded(ids): optional — wird statt renderPlanEditor() aufgerufen (z. B. aus der A/B-Planung,
+// die neu angelegte Übungen direkt in den aktuellen Split übernimmt).
+function openNewExerciseModal(onAdded){
+  const afterAdd = (ids) => { if (onAdded) onAdded(ids); else renderPlanEditor(); };
   const MUSCLE_GROUP_TO_BODYPART = { Beine: 'legs', Bauch: 'legs', Schultern: 'push', Brust: 'push', Rücken: 'pull' };
   let draft = { id: null, name: '', sets: 3, repsMin: 8, repsMax: 12, secondsMin: 30, secondsMax: 60, weight: 0, category: 'oberkoerper', muscleGroup: 'Sonstige', mainMuscle: '', muscles: '', type: 'reps', assisted: false, bodyweightExercise: false };
   let stepIndex = 0;
@@ -1735,9 +1738,9 @@ function openNewExerciseModal(){
         input.onkeydown = (ev) => { if (ev.key === 'Enter'){ ev.preventDefault(); input.blur(); submit(); } };
         body.querySelector('#wizNameNext').onclick = submit;
         body.querySelector('#wizFromLibrary').onclick = () => {
-          openExerciseLibraryPicker((count) => {
+          openExerciseLibraryPicker((count, ids) => {
             closeOverlay();
-            if (count) renderPlanEditor();
+            if (count) afterAdd(ids);
           });
         };
       }
@@ -1905,7 +1908,7 @@ function openNewExerciseModal(){
     planGroupOpen.add(newExercise.muscleGroup || 'Sonstige');
     await saveJSON('plan', plan);
     closeOverlay();
-    renderPlanEditor();
+    afterAdd([newExercise.id]);
     showTopToast(`Erfolgreich hinzugefügt: ${newExercise.name}`);
   }
 

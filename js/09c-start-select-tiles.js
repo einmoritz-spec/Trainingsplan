@@ -428,6 +428,7 @@ function renderModeEdit(mode, startTab){
     </div>
     `}
     <div id="modeEditRows"></div>
+    <button class="btn btn-ghost" id="btnModeAddExercise" style="margin:6px 0 12px;">+ Übung hinzufügen</button>
   `;
 
   // Speichert den aktuellen Bearbeitungsstand (Auswahl, Reihenfolge je Split, Reihenfolge der
@@ -672,6 +673,21 @@ function renderModeEdit(mode, startTab){
 
   document.getElementById('btnBack').onclick = () => history.back();
 
+  // Gleicher Wizard wie in der Übungen-Übersicht (inkl. "Aus Vorlagen wählen"); neu angelegte
+  // Übungen landen direkt ausgewählt am Ende des gerade offenen Splits.
+  document.getElementById('btnModeAddExercise').onclick = () => {
+    openNewExerciseModal(async (ids) => {
+      const tab = modeEditTab;
+      await persistModeEdit(); // aktuellen Stand sicher als {A,B}-Objekt in plan.modeLists
+      const current = getModeExerciseIds(mode, tab);
+      // nur Übungen, die in den Übungspool dieser Kategorie passen
+      const poolIds = buildModeEditVariant([...current, ...(ids || [])], mode).selected;
+      const add = (ids || []).filter(id => poolIds.has(id) && !current.includes(id));
+      plan.modeLists[mode][tab] = [...current, ...add];
+      await saveJSON('plan', plan);
+      renderModeEdit(mode, tab);
+    });
+  };
 }
 
 let freeGroups = null;

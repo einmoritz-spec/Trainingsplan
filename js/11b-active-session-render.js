@@ -618,18 +618,29 @@ function renderActive(){
       });
       addExerciseSearchInput.oninput = () => {
         const q = addExerciseSearchInput.value.trim().toLowerCase();
-        addExerciseOverlay.querySelectorAll('.muscle-group').forEach(groupEl => {
-          const body = groupEl.querySelector('.muscle-group-body');
+        // Kopf + Körper stehen hier als Geschwister nebeneinander (kein .muscle-group-Wrapper) —
+        // daher über die Kopfzeilen gehen; vorher griff die Suche ins Leere.
+        addExerciseOverlay.querySelectorAll('[data-addexgroup]').forEach(groupEl => {
+          const body = groupEl.nextElementSibling;
+          if (!body || !body.classList.contains('muscle-group-body')) return;
           let anyVisible = false;
           body.querySelectorAll('.add-exercise-row').forEach(row => {
-            const name = (row.querySelector('.add-exercise-name')?.textContent || '').toLowerCase();
-            const meta = (row.querySelector('.add-exercise-meta')?.textContent || '').toLowerCase();
-            const match = !q || name.includes(q) || meta.includes(q);
+            const ex = plan.exercises.find(e => e.id === row.dataset.addex) || {};
+            const hay = `${ex.name || ''} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''}`.toLowerCase();
+            const match = !q || q.split(/\s+/).every(w => hay.includes(w));
             row.style.display = match ? '' : 'none';
             if (match) anyVisible = true;
           });
           groupEl.style.display = anyVisible ? '' : 'none';
           body.style.display = q ? (anyVisible ? 'block' : 'none') : body.dataset.originalDisplay;
+          const arrow = groupEl.querySelector('.mg-arrow');
+          if (arrow) arrow.textContent = body.style.display === 'block' ? '▾' : '▸';
+          const meta = groupEl.querySelector('.mg-meta');
+          if (meta && meta.firstChild && meta.firstChild.nodeType === 3){
+            const n = q ? body.querySelectorAll('.add-exercise-row:not([style*="none"])').length
+                        : body.querySelectorAll('.add-exercise-row').length;
+            meta.firstChild.textContent = `${n} Übung${n === 1 ? '' : 'en'} `;
+          }
         });
       };
     }
