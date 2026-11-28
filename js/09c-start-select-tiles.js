@@ -255,6 +255,10 @@ function buildModeEditVariant(ids, mode){
 
   return {
     selected: new Set(savedOrder),
+    // Trainings-Reihenfolge der ausgewählten Übungen (nur bei gruppierter Ansicht genutzt):
+    // wird oben als eigene, flache Liste "Ausgewählt" gezeigt und dort per Long-Press-Drag
+    // quer über alle Muskelgruppen sortiert — statt die Auswahl in den Akkordeons zu verstecken.
+    order: savedOrder.slice(),
     groups,
     ungrouped
   };
@@ -447,11 +451,7 @@ function renderModeEdit(mode, startTab){
       if (state.ungrouped){
         return (state.groups._all || []).filter(id => state.selected.has(id));
       }
-      const result = [];
-      orderedGroupNames(state.groups).forEach(g => {
-        (state.groups[g] || []).forEach(id => { if (state.selected.has(id)) result.push(id); });
-      });
-      return result;
+      return state.order.filter(id => state.selected.has(id));
     };
     plan.modeLists[mode] = {
       A: flatten(modeEditData.A),
@@ -514,7 +514,13 @@ function renderModeEdit(mode, startTab){
       container.innerHTML = '<div class="history-empty">Noch keine Übungen im Plan.</div>';
       return;
     }
-    container.innerHTML = groupNames.map(g => {
+    const selIds = state.order.filter(id => state.selected.has(id) && plan.exercises.some(e => e.id === id));
+    const selHTML = selIds.length ? `
+      <div class="mode-sel-head">Ausgewählt · ${selIds.length}</div>
+      <div class="mode-sel-list">${selIds.map(id => itemRowHTML(id, '_sel', state)).join('')}</div>
+      <div class="mode-sel-head">Alle Übungen</div>
+    ` : '';
+    container.innerHTML = selHTML + groupNames.map(g => {
       const ids = state.groups[g];
       const isOpen = modeGroupOpen.has(g);
       const selCount = ids.filter(id => state.selected.has(id)).length;
@@ -554,7 +560,11 @@ function renderModeEdit(mode, startTab){
       el.addEventListener('pointerdown', (e) => {
         const group = el.dataset.group;
         const id = el.dataset.id;
-        const arr = state.groups[group];
+        if (group === '_sel') state.order = state.order.filter(x => state.selected.has(x));
+        const arr = group === '_sel' ? state.order : state.groups[group];
+        // Sortieren nur dort, wo die Reihenfolge tatsächlich zählt: flache Liste (ungruppiert)
+        // bzw. oben in "Ausgewählt" — in den Akkordeons wird nur an-/abgewählt.
+        const draggable = state.ungrouped || group === '_sel';
         const fromIndex = arr.indexOf(id);
         let targetIndex = fromIndex;
         const startX = e.clientX, startY = e.clientY;
@@ -564,7 +574,7 @@ function renderModeEdit(mode, startTab){
         const groupEls = () => Array.from(document.querySelectorAll(`#modeEditRows .free-row[data-group="${CSS.escape(group)}"]`));
 
         const longPressTimer = setTimeout(() => {
-          if (mode2 !== 'pending') return;
+          if (mode2 !== 'pending' || !draggable) return;
           mode2 = 'armed';
           try{ el.setPointerCapture(e.pointerId); }catch(err){}
           el.style.transition = 'transform .1s ease';
@@ -633,8 +643,10 @@ function renderModeEdit(mode, startTab){
           } else if (finalMode !== 'scrolling'){
             if (state.selected.has(id)){
               state.selected.delete(id);
+              state.order = state.order.filter(x => x !== id);
             } else {
               state.selected.add(id);
+              state.order = state.order.filter(x => x !== id).concat(id);
             }
             persistModeEdit();
             renderRows();

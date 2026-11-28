@@ -2684,3 +2684,12 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   border:1px solid var(--accent); color:var(--accent); font-size:13px; line-height:1;
   display:flex; align-items:center; justify-content:center;
 }
+
+/* A/B-Planung (gruppierte Kategorien wie Ganzkörper): ausgewählte Übungen oben als flache,
+   per Long-Press sortierbare Liste, darunter die Muskelgruppen zum An-/Abwählen. */
+.mode-sel-head{
+  font-family:'JetBrains Mono', monospace; font-size:11px; color: var(--muted);
+  text-transform:uppercase; letter-spacing:0.5px; margin:14px 2px 8px;
+}
+.mode-sel-head:first-child{ margin-top:4px; }
+.mode-sel-list{ margin-bottom:6px; }
