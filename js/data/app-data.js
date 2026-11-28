@@ -381,6 +381,24 @@ const EXERCISE_INFO = {
       'Kein Schwung durch Vor-/Zurücklehnen des Oberkörpers'
     ]
   },
+  e102: { // Rudern Kabelturm (eng)
+    desc: 'Sitzendes Rudern am Kabelturm mit engem Griff (parallel bzw. schmale Stange) — betont den mittleren Rücken und den unteren Latissimus, unterstützt durch den Bizeps.',
+    tips: [
+      'Ellenbogen eng am Körper vorbeiführen',
+      'Rücken aufrecht halten, kein Rundrücken beim Ziehen',
+      'Schulterblätter am Ende der Bewegung zusammenziehen',
+      'Kein Schwung durch Vor-/Zurücklehnen des Oberkörpers'
+    ]
+  },
+  e103: { // Rudern Kabelturm (breit)
+    desc: 'Sitzendes Rudern am Kabelturm mit breitem Griff — verlagert die Belastung stärker auf den oberen/mittleren Rücken und die hintere Schulter.',
+    tips: [
+      'Ellenbogen seitlich nach hinten führen, Oberarme etwa auf Brusthöhe',
+      'Rücken aufrecht halten, kein Rundrücken beim Ziehen',
+      'Schulterblätter am Ende der Bewegung zusammenziehen',
+      'Kein Schwung durch Vor-/Zurücklehnen des Oberkörpers'
+    ]
+  },
   e17: { // Rudermaschine
     desc: 'Ähnlich wie Rudern am Kabelzug, meist mit fixierter Sitz- oder Brustposition für eine stabilere Ausführung.',
     tips: [
@@ -895,6 +913,8 @@ const DEFAULT_PLAN = {
     { id: 'mt9u87l8a8cyv', name: 'Hammercurls Kabelturm', sets: 3, repsMin: 8, repsMax: 12, secondsMin: 30, secondsMax: 60, weight: 0, category: 'oberkoerper', muscleGroup: 'Arme', mainMuscle: 'Arme', muscles: '', type: 'reps', assisted: false, bodyweightExercise: false, bodyPart: null, imageData: 'assets/exercises/e93.webp' },
     { id: 'mtidl2bm3pq2c', name: 'Überzugmaschine', sets: 3, repsMin: 8, repsMax: 12, secondsMin: 30, secondsMax: 60, weight: 0, category: 'oberkoerper', muscleGroup: 'Rücken', mainMuscle: 'Rücken', muscles: '', type: 'reps', assisted: false, bodyweightExercise: false, bodyPart: 'pull', imageData: 'assets/exercises/e86.webp' },
     { id: 'e78', name: 'Gesäßmaschine', sets: 3, repsMin: 10, repsMax: 15, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine', muscles: 'Gesäßmuskulatur (Glutaeus maximus), hintere Oberschenkelmuskulatur unterstützend', type: 'reps', bodyPart: 'legs', mainMuscle: 'Gesäßmuskulatur', imageData: 'assets/exercises/e98.webp' },
+    { id: 'e102', name: 'Rudern Kabelturm (eng)', sets: 3, repsMin: 8, repsMax: 12, weight: 0, category: 'oberkoerper', muscleGroup: 'Rücken', muscles: 'Mittlerer Rücken (Rhomboiden), unterer Latissimus, Bizeps unterstützend', type: 'reps', bodyPart: 'pull', mainMuscle: 'Rückenmuskulatur', imageData: 'assets/exercises/e102.webp' },
+    { id: 'e103', name: 'Rudern Kabelturm (breit)', sets: 3, repsMin: 8, repsMax: 12, weight: 0, category: 'oberkoerper', muscleGroup: 'Rücken', muscles: 'Oberer/mittlerer Rücken (Rhomboiden), hintere Schulter, Bizeps unterstützend', type: 'reps', bodyPart: 'pull', mainMuscle: 'Rückenmuskulatur', imageData: 'assets/exercises/e103.webp' },
   ],
   modeLists: {
     // Standard-Zusammenstellungen der Splits (A/B). Können jederzeit über das Stift-Symbol bei
@@ -955,6 +975,6 @@ const EXERCISE_LIBRARY = [
   { id: 'e76', name: 'Kniebeuge (Körpergewicht)', sets: 3, repsMin: 12, repsMax: 20, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine', muscles: 'Quadrizeps, Gesäßmuskulatur, hintere Oberschenkelmuskulatur', type: 'reps', bodyweightExercise: true, bodyPart: 'legs', mainMuscle: 'Quadrizeps', imageData: 'assets/exercises/e76.webp' },
   { id: 'e99', name: 'Ausfallschritte', sets: 3, repsMin: 10, repsMax: 15, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine', muscles: 'Quadrizeps, Gesäßmuskulatur', type: 'reps', weightStep: 1, bodyPart: 'legs', mainMuscle: 'Quadrizeps', unilateral: true, bodyweightExercise: true },
   { id: 'e100', name: 'Dips (Klimmzugmaschine)', sets: 3, repsMin: 8, repsMax: 12, weight: 0, category: 'oberkoerper', muscleGroup: 'Brust', muscles: 'Untere Brustmuskulatur, Trizeps und vordere Schulter unterstützend', type: 'reps', bodyPart: 'push', mainMuscle: 'Brustmuskulatur', assisted: true },
-  { id: 'e101', name: 'Schulterpresse (Multipresse)', sets: 3, repsMin: 6, repsMax: 10, weight: 0, category: 'oberkoerper', muscleGroup: 'Schultern', muscles: 'Schultermuskulatur (Deltamuskel vorne/seitlich), Trizeps unterstützend (geführte Bewegung an der Multipresse)', type: 'reps', weightStep: 1.25, bodyPart: 'push', mainMuscle: 'Schultermuskulatur' },
+  { id: 'e101', name: 'Schulterpresse (Multipresse)', sets: 3, repsMin: 6, repsMax: 10, weight: 0, category: 'oberkoerper', muscleGroup: 'Schultern', muscles: 'Schultermuskulatur (Deltamuskel vorne/seitlich), Trizeps unterstützend (geführte Bewegung an der Multipresse)', type: 'reps', weightStep: 1.25, bodyPart: 'push', mainMuscle: 'Schultermuskulatur', imageData: 'assets/exercises/e101.webp' },
   { id: 'e20', name: 'Rückenstrecker Maschine',   sets: 3, repsMin: 10, repsMax: 15, weight: 0, category: 'unterkoerper', muscleGroup: 'Rücken',   muscles: 'Unterer Rücken (Erector spinae) — Maschine statt Körpergewicht', type: 'reps', bodyPart: 'legs', imageData: 'assets/exercises/e20.webp', mainMuscle: 'Rückenmuskulatur' },
 ];

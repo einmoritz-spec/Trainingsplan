@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v100: Neue Standard-Übungen „Rudern Kabelturm (eng)“ / „(breit)“ mit Bildern e102/e103.webp (gleichnamige eigene Übung bekommt nur das Bild); Bild e101.webp für Schulterpresse (Multipresse).
  * v99: Neue Standard-Übung „Gesäßmaschine“ mit Bild e98.webp; gleichnamige eigene Übung bekommt nur das Bild (kein Duplikat).
  * v98: Neue Übungsbilder: Laufband, Crosstrainer, Fahrrad, Rudern (Kardio).
  * v97: Neues Übungsbild: Hammercurls Kabelturm.
@@ -295,7 +296,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v99';
+const CACHE_NAME = 'trainingsplan-cache-v100';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -382,6 +383,9 @@ const APP_SHELL = [
   './assets/exercises/e96.webp',
   './assets/exercises/e97.webp',
   './assets/exercises/e98.webp',
+  './assets/exercises/e101.webp',
+  './assets/exercises/e102.webp',
+  './assets/exercises/e103.webp',
   './assets/exercises/e35.webp',
   './assets/exercises/e38.webp',
   './assets/exercises/e41.webp',
