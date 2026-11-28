@@ -374,7 +374,14 @@ function openAddCategoryOrImportPrompt(){
 
   document.getElementById('addCategoryOrImportClose').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
-  document.getElementById('promptAddCategory').onclick = () => { close(); openAddTilePrompt(); };
+  document.getElementById('promptAddCategory').onclick = () => {
+    // History-Eintrag des Auswahl-Popups direkt an den Wizard übergeben (siehe
+    // openAddTilePrompt(replaceParentOverlay)) — close() + sofortiges Neu-Pushen wäre eine
+    // Race Condition, der Wizard würde vom verspäteten popstate sofort wieder geschlossen.
+    if (overlayCloseStack[overlayCloseStack.length - 1] === remove) overlayCloseStack.pop();
+    remove();
+    openAddTilePrompt(true);
+  };
   document.getElementById('promptAddPastSession').onclick = () => {
     // Ersetzt den beim Öffnen dieses Auswahl-Popups gepushten History-Eintrag DIREKT durch
     // den Wizard (siehe openAddPastSessionWizard(replaceParentOverlay)), statt erst per

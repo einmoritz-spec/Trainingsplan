@@ -8,10 +8,16 @@
    Muskelgruppen-Reihenfolge (Drag & Drop), renderModeEdit() sowie
    renderFreeSelect() (freie Übungsauswahl).
 --------------------------------------------------- */
-function openAddTilePrompt(){
+// replaceParentOverlay=true: Aufruf aus dem "+"-Auswahl-Popup (openAddCategoryOrImportPrompt) —
+// dessen History-Eintrag wird direkt per replaceState übernommen, statt ihn per close()
+// (history.back(), asynchron) zurückzunehmen und sofort neu zu pushen. Sonst schloss das
+// verspätete popstate den frisch geöffneten Wizard gleich wieder ("+ Kategorie hinzufügen"
+// tat scheinbar nichts).
+function openAddTilePrompt(replaceParentOverlay){
   const hidden = START_TILE_IDS.filter(id => id !== 'frei' && isStartTileHidden(id));
   const canCreateCustom = customCategories().length < MAX_CUSTOM_CATEGORIES;
   if (!hidden.length && !canCreateCustom){
+    if (replaceParentOverlay){ overlaySelfClosingCount += 1; history.back(); }
     alert('Es sind bereits alle möglichen Kategorien vorhanden.');
     return;
   }
@@ -187,7 +193,12 @@ function openAddTilePrompt(){
     overlay.onclick = (ev) => { if (ev.target === overlay) closeWizard(); };
   }
 
-  pushOverlayState(closeWizard);
+  if (replaceParentOverlay){
+    overlayCloseStack.push(closeWizard);
+    history.replaceState({ view: '__overlay__', params: {} }, '', '');
+  } else {
+    pushOverlayState(closeWizard);
+  }
   renderStep1();
 }
 
