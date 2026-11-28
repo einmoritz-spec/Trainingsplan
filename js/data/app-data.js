@@ -128,6 +128,15 @@ const EXERCISE_INFO = {
       'So tief beugen, wie es schmerzfrei und mit sauberer Technik möglich ist'
     ]
   },
+  e99: { // Ausfallschritte (Körpergewicht, optional Zusatzgewicht)
+    desc: 'Einfache Ausfallschritte mit dem eigenen Körpergewicht, bei Bedarf mit Zusatzgewicht (Kurzhanteln, Weste) — trainiert Quadrizeps und Gesäß des vorderen Beins und fordert nebenbei die Balance.',
+    tips: [
+      'Großen Schritt nach vorne machen, Oberkörper aufrecht halten',
+      'Vorderes Knie bleibt über dem Fuß und kippt nicht nach innen',
+      'Hinteres Knie kontrolliert Richtung Boden absenken, ohne aufzusetzen',
+      'Aus der Ferse des vorderen Fußes wieder hochdrücken'
+    ]
+  },
   e69: { // Stairmaster
     desc: 'Ausdauertraining an der Stufenmaschine (Stairmaster) mit einstellbarer Geschwindigkeit – simuliert kontinuierliches Treppensteigen und beansprucht besonders Gesäß- und Beinmuskulatur sowie das Herz-Kreislauf-System.',
     tips: [
@@ -926,5 +935,6 @@ const EXERCISE_LIBRARY = [
   { id: 'e71', name: 'Frenchpress', sets: 3, repsMin: 8, repsMax: 12, weight: 0, category: 'oberkoerper', muscleGroup: 'Arme', muscles: 'Trizeps', type: 'reps', weightStep: 1.5, bodyPart: 'push', mainMuscle: 'Trizeps', imageData: 'assets/exercises/e71.webp' },
   { id: 'e73', name: 'Reverse Butterfly (Kabelturm)', sets: 3, repsMin: 12, repsMax: 15, weight: 0, category: 'oberkoerper', muscleGroup: 'Schultern', muscles: 'Hintere Schulter, oberer Rücken', type: 'reps', bodyPart: 'push', mainMuscle: 'Hintere Schulter' },
   { id: 'e76', name: 'Kniebeuge (Körpergewicht)', sets: 3, repsMin: 12, repsMax: 20, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine', muscles: 'Quadrizeps, Gesäßmuskulatur, hintere Oberschenkelmuskulatur', type: 'reps', bodyweightExercise: true, bodyPart: 'legs', mainMuscle: 'Quadrizeps', imageData: 'assets/exercises/e76.webp' },
+  { id: 'e99', name: 'Ausfallschritte', sets: 3, repsMin: 10, repsMax: 15, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine', muscles: 'Quadrizeps, Gesäßmuskulatur', type: 'reps', weightStep: 1, bodyPart: 'legs', mainMuscle: 'Quadrizeps', unilateral: true, bodyweightExercise: true },
   { id: 'e20', name: 'Rückenstrecker Maschine',   sets: 3, repsMin: 10, repsMax: 15, weight: 0, category: 'unterkoerper', muscleGroup: 'Rücken',   muscles: 'Unterer Rücken (Erector spinae) — Maschine statt Körpergewicht', type: 'reps', bodyPart: 'legs', imageData: 'assets/exercises/e20.webp', mainMuscle: 'Rückenmuskulatur' },
 ];
