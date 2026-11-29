@@ -83,7 +83,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '#cardWeightStats, #cardTimeStats', title: 'Übersicht', text: 'Kennzahlen deines Trainings. Karten antippen für Diagramme.' },
       { sel: '#cardMuscleBalance', title: 'Muskelbalance', text: 'Zeigt, welche Muskelgruppen du viel oder wenig trainierst.' },
       { sel: '#app .muscle-group-header', do: 'tap', title: 'Pro Übung', text: 'Tippe auf eine Muskelgruppe – darin findest du jede Übung mit Verlauf und Rekorden.' },
-      { sel: '#btnProgressExportPdf', title: 'Export', text: 'Deine Statistik als PDF. Das war’s mit dem Rundgang – Einstellungen und Übungen werden erklärt, sobald du sie öffnest.' }
+      { sel: '#btnProgressExportPdf', title: 'Export', text: 'Deine Statistik als PDF. Jede Unterseite – Diagramme, Kalender, Muskelbalance, Einheiten – erklärt sich beim ersten Öffnen selbst.' }
     ]
   },
   {
@@ -106,7 +106,7 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'food', detect: '#ftStatsBtn', when: () => isFoodTrackerEnabled(),
+    id: 'food', detect: '#ftStatsBtn', optional: true, when: () => isFoodTrackerEnabled(),
     steps: [
       { title: 'Essenstracker', text: 'Hier erfasst du, was du isst – Kalorien und Makros pro Tag.' },
       { sel: '#dLabel', title: 'Tag wechseln', text: 'Pfeile oder Wischen blättern durch die Tage, Datum antippen öffnet den Kalender.' },
@@ -117,11 +117,122 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'foodAdd', detect: '#ftFoodSearchInput', when: () => isFoodTrackerEnabled(),
+    id: 'foodAdd', detect: '#ftFoodSearchInput', optional: true, when: () => isFoodTrackerEnabled(),
     steps: [
       { sel: '#ftFoodSearchInput', title: 'Suchen', text: 'Lebensmittel eintippen – erst aus deinen eigenen, auf Wunsch auch online.' },
       { sel: '#ftScanBtn', title: 'Barcode', text: 'Verpackung scannen und Nährwerte automatisch übernehmen.' },
       { sel: '#ftNewCustomFoodBtn', title: 'Eigenes Lebensmittel', text: 'Selbst anlegen, wenn es nichts Passendes gibt. Viel Spaß!' }
+    ]
+  },
+  // ── Optionale Kapitel: erscheinen beim ersten Besuch der jeweiligen Unterseite ──────────
+  // (auch nach Ende der Haupttour, solange sie nicht abgebrochen wurde). Erkannt über den
+  // Ansichtsnamen der Navigation (view) plus ein Element, das erst nach dem Rendern existiert.
+  {
+    id: 'calendar', view: 'monthOverview', detect: '.month-overview-grid', optional: true,
+    steps: [
+      { sel: '.month-overview-grid', title: 'Kalender', text: 'Jeder markierte Tag ist ein Training, die Farbe zeigt die Kategorie. Tag antippen zeigt, was du gemacht hast. Nach unten scrollen lädt ältere Monate.' },
+      { sel: '.month-overview-pdf-btn', title: 'Monats-PDF', text: 'Alle Einheiten des Monats als PDF.' },
+      { sel: '.month-overview-report-btn:not(.month-overview-pdf-btn)', do: 'tap', title: 'Monatsbericht', text: 'Tippe auf „Bericht“ – dort siehst du deinen Monat auf einen Blick.' }
+    ]
+  },
+  {
+    id: 'monthReport', view: 'monthReport', detect: '.month-report-title', optional: true,
+    steps: [
+      { sel: '.month-report-stat-grid', title: 'Dein Monat', text: 'Einheiten, Trainingszeit und bewegtes Gewicht im Vergleich zum Vormonat.' },
+      { sel: '.month-report-gains', title: 'Steigerungen', text: 'Bei welchen Übungen du diesen Monat am meisten zugelegt hast.' },
+      { sel: '.month-report-muscle-bar', title: 'Muskelgruppen', text: 'Wie sich dein Training auf die Muskelgruppen verteilt hat.' },
+      { sel: '.month-report-chart', title: 'Verlauf', text: 'Deine Einheiten im Monatsverlauf.' }
+    ]
+  },
+  {
+    id: 'statsChart', view: 'statsChart', detect: '.period-row', optional: true,
+    steps: [
+      { sel: '.period-row', do: 'tap', title: 'Zeitraum', text: 'Tippe einen anderen Zeitraum an – Woche, Monat, Jahr …' },
+      { sel: '#app svg', title: 'Diagramm', text: 'Dein Verlauf im gewählten Zeitraum. Werte antippen für Details.' },
+      { sel: '.progress-summary', title: 'Summe', text: 'Die Gesamtwerte für diesen Zeitraum.' },
+      { sel: '.training-widget', title: 'Einheiten', text: 'Wie oft du trainiert hast. Das Uhr-Symbol öffnet alle Einheiten als Liste.' }
+    ]
+  },
+  {
+    id: 'bodyWeight', view: 'bodyWeightChart', detect: '#btnLogBodyWeight', optional: true,
+    steps: [
+      { sel: '#btnLogBodyWeight', title: 'Gewicht eintragen', text: 'Trag hier regelmäßig dein Körpergewicht ein – es fließt auch in Klimmzüge, Dips und Körpergewichtsübungen ein.' },
+      { sel: '.period-row', title: 'Zeitraum', text: 'Woche, Monat oder Jahr anzeigen.' },
+      { sel: '#app svg', title: 'Verlauf', text: 'So hat sich dein Gewicht entwickelt.' }
+    ]
+  },
+  {
+    id: 'exerciseProgress', view: 'progressDetail', detect: '.progress-summary', optional: true,
+    steps: [
+      { sel: '.progress-summary', title: 'Kennzahlen', text: 'Rekorde und Fortschritt dieser Übung.' },
+      { sel: '#progressStatsEditBtn, .progress-stat-editbtn', title: 'Anpassen', text: 'Lege fest, welche Kennzahlen hier stehen (z. B. Bestgewicht, geschätztes 1RM, Volumen).' },
+      { sel: '.period-row', title: 'Zeitraum', text: 'Zeitraum für das Diagramm wählen.' },
+      { sel: '#app svg', title: 'Verlauf', text: 'Jeder Punkt ist eine Einheit – antippen öffnet sie.' }
+    ]
+  },
+  {
+    id: 'exerciseSession', view: 'exerciseSessionDetail', detect: '#btnBack', optional: true,
+    steps: [
+      { title: 'Einzelne Einheit', text: 'Hier siehst du alle Sätze dieser Übung an diesem Tag – mit ← geht es zurück zum Verlauf.' }
+    ]
+  },
+  {
+    id: 'muscleBalance', view: 'muscleBalance', detect: '.muscle-balance-charts-row', optional: true,
+    steps: [
+      { sel: '.period-row', title: 'Zeitraum', text: 'Für welchen Zeitraum die Verteilung berechnet wird.' },
+      { sel: '.muscle-balance-charts-row', title: 'Verteilung', text: 'Wie viel deines Trainings auf welche Muskelgruppe entfällt.' },
+      { sel: '.muscle-balance-swatch', title: 'Farben', text: 'Prozentzahl antippen, um die Farbe einer Muskelgruppe zu ändern.' },
+      { sel: '.donut-seg', do: 'tap', title: 'Aufschlüsseln', text: 'Tippe auf ein Segment im Diagramm – du siehst, welche Übungen dazu beitragen.' },
+      { sel: '#exerciseBreakdown', title: 'Übungen', text: 'Die Übungen dieser Muskelgruppe mit ihrem Anteil.' }
+    ]
+  },
+  {
+    id: 'intensity', view: 'intensityStats', detect: '.progress-summary', optional: true,
+    steps: [
+      { sel: '.period-row', title: 'Zeitraum', text: 'Zeitraum wählen.' },
+      { sel: '.progress-summary', title: 'Intensität', text: 'Wie hart deine Einheiten waren – berechnet aus deinen RPE-Angaben pro Satz.' },
+      { sel: '#app svg', title: 'Verlauf', text: 'Ein Punkt pro Einheit: deren durchschnittliche Anstrengung.' },
+      { sel: '.month-report-card', title: 'Auswertungen', text: 'Trainingslast, Ermüdung im Satzverlauf, Intensität je Muskelgruppe, härteste Übungen und Verteilung – einfach runterscrollen.' }
+    ]
+  },
+  {
+    id: 'kcal', view: 'kcalStats', detect: '.progress-summary', optional: true,
+    steps: [
+      { sel: '.period-row', title: 'Zeitraum', text: 'Zeitraum wählen.' },
+      { sel: '.progress-summary', title: 'Kalorien', text: 'Geschätzter Verbrauch durch dein Training.' },
+      { sel: '.month-report-card', title: 'Auswertungen', text: 'kcal pro Minute je Trainingsart, Verbrauch je Muskelgruppe und – mit Essenstracker – deine Zufuhr an Trainings- vs. Ruhetagen.' }
+    ]
+  },
+  {
+    id: 'workouts', view: 'workoutsOverview', detect: '.workouts-filter-row', optional: true,
+    steps: [
+      { sel: '.workouts-filter-row', title: 'Filtern', text: 'Nach Jahr oder Kategorie filtern.' },
+      { sel: '#app .muscle-group-header, #app .workouts-year-header', title: 'Nach Monaten', text: 'Alle Einheiten, nach Monat gruppiert. Einheit antippen öffnet die Details.' }
+    ]
+  },
+  {
+    id: 'sessionDetail', view: 'sessionDetail', detect: '#btnRepeat, #btnPdf', optional: true,
+    steps: [
+      { sel: '#btnToggleErfolge', title: 'Erfolge', text: 'Rekorde und Steigerungen dieser Einheit.' },
+      { sel: '#btnToggleFull', title: 'Alle Sätze', text: 'Die komplette Tabelle mit jedem Satz.' },
+      { sel: '#btnRepeat', title: 'Wiederholen', text: 'Startet ein neues Training mit genau diesen Übungen.' },
+      { sel: '#btnPdf, #btnShare', title: 'PDF & Teilen', text: 'Die Einheit als PDF sichern oder teilen.' },
+      { sel: '#btnAddPastExercise', title: 'Nachtragen', text: 'Eine vergessene Übung nachträglich hinzufügen.' },
+      { sel: '#btnDelete', title: 'Löschen', text: 'Einheit entfernen – kann direkt rückgängig gemacht werden.' }
+    ]
+  },
+  {
+    id: 'foodStats', view: 'foodStats', detect: '[data-ft-period]', optional: true, when: () => isFoodTrackerEnabled(),
+    steps: [
+      { sel: '[data-ft-period]', title: 'Zeitraum', text: 'Woche, Monat oder Jahr – Tage unter 1000 kcal zählen dabei nicht mit.' },
+      { sel: '.muscle-balance-charts-row', title: 'Makros', text: 'Wie sich deine Kalorien auf Protein, Kohlenhydrate und Fett verteilen.' },
+      { sel: '#ftMainLegend', title: 'Aufschlüsseln', text: 'Makro antippen zeigt, welche Lebensmittel am meisten beitragen.' }
+    ]
+  },
+  {
+    id: 'foodCalendar', view: 'foodCalendar', detect: '#ftMonthOverviewList', optional: true, when: () => isFoodTrackerEnabled(),
+    steps: [
+      { sel: '#ftMonthOverviewList', title: 'Essens-Kalender', text: 'Deine Tage im Überblick – Tag antippen springt direkt dorthin.' }
     ]
   }
 ];
@@ -144,16 +255,26 @@ function isTutorialOn(){
   return !!plan.tutorialMode;
 }
 
-// Essenstracker-Kapitel kommen auch nach Ende der Tour noch, sobald man den Tracker zum ersten
-// Mal öffnet — außer die Tour wurde per "Überspringen/Tutorial beenden" abgebrochen.
-const TUTORIAL_FOOD_CHAPTERS = ['food', 'foodAdd'];
-function tutorialFoodPending(){
-  return !!(plan && !plan.tutorialMode && !plan.tutorialStopped && isFoodTrackerEnabled() &&
+// Optionale Kapitel (Unterseiten, Essenstracker) kommen auch nach Ende der Haupttour noch beim
+// ersten Besuch — außer die Tour wurde per "Überspringen/Tutorial beenden" abgebrochen.
+function tutorialOptionalPending(){
+  return !!(plan && !plan.tutorialMode && !plan.tutorialStopped &&
     Array.isArray(plan.tutorialDone) && plan.tutorialDone.length &&
-    TUTORIAL_FOOD_CHAPTERS.some(id => !plan.tutorialDone.includes(id)));
+    TUTORIAL_CHAPTERS.some(c => c.optional && !plan.tutorialDone.includes(c.id) && (!c.when || c.when())));
 }
 function tutorialChapterEligible(c){
-  return isTutorialOn() || (TUTORIAL_FOOD_CHAPTERS.includes(c.id) && tutorialFoodPending());
+  return isTutorialOn() || (c.optional && tutorialOptionalPending());
+}
+
+// Aktuelle Ansicht laut Navigation (Popups schieben eigene '__overlay__'-Einträge, die zählen nicht).
+let tutorialLastView = null;
+function tutorialCurrentView(){
+  const v = history.state && history.state.view;
+  if (v && v !== '__overlay__') tutorialLastView = v;
+  return tutorialLastView;
+}
+function tutorialChapterPresent(c){
+  return (!c.view || tutorialCurrentView() === c.view) && (!c.detect || !!tutorialFind(c.detect));
 }
 
 function tutorialVisible(el){
@@ -174,19 +295,19 @@ function scheduleTutorialCheck(){
     tutorialCheckTimer = setTimeout(onTutorialViewChanged, 120);
     return;
   }
-  if (!isTutorialOn() && !tutorialFoodPending()) return;
+  if (!isTutorialOn() && !tutorialOptionalPending()) return;
   clearTimeout(tutorialCheckTimer);
   tutorialCheckTimer = setTimeout(checkTutorial, 600);
 }
 
 function checkTutorial(){
-  if ((!isTutorialOn() && !tutorialFoodPending()) || tutorialRunning) return;
+  if ((!isTutorialOn() && !tutorialOptionalPending()) || tutorialRunning) return;
   // Popup offen (z. B. Körpergewicht-Abfrage beim ersten Start): später erneut prüfen.
   if (tutorialPopupOpen()){ clearTimeout(tutorialCheckTimer); tutorialCheckTimer = setTimeout(checkTutorial, 1000); return; }
   const done = new Set(plan.tutorialDone || []);
   const chapter = TUTORIAL_CHAPTERS.find(c =>
     !done.has(c.id) && tutorialChapterEligible(c) && (!c.when || c.when()) &&
-    (!c.after || c.after.every(a => done.has(a))) && tutorialFind(c.detect));
+    (!c.after || c.after.every(a => done.has(a))) && tutorialChapterPresent(c));
   if (!chapter) return;
   tutorialRunning = { chapter, index: -1, waiting: false, holdWatch: false };
   advanceTutorial();
@@ -213,7 +334,7 @@ function advanceTutorial(){
 function onTutorialViewChanged(){
   const run = tutorialRunning;
   if (!run) return;
-  if (!tutorialFind(run.chapter.detect)){
+  if (!tutorialChapterPresent(run.chapter)){
     // Ansicht verlassen: kam das durch die Mitmach-Aktion (oder war gerade eine dran), gilt
     // das Kapitel als erledigt; sonst beim nächsten Besuch erneut zeigen.
     const step = currentTutorialStep();
@@ -231,9 +352,8 @@ async function markTutorialChapterDone(id){
   const done = new Set(plan.tutorialDone || []);
   done.add(id);
   plan.tutorialDone = Array.from(done);
-  // Fertig, sobald alle Trainings-Kapitel gesehen sind (Essenstracker siehe tutorialFoodPending()).
-  const remaining = TUTORIAL_CHAPTERS.filter(c => !done.has(c.id) &&
-    !(TUTORIAL_FOOD_CHAPTERS.includes(c.id) && !isFoodTrackerEnabled()));
+  // Fertig, sobald alle Pflicht-Kapitel gesehen sind (optionale siehe tutorialOptionalPending()).
+  const remaining = TUTORIAL_CHAPTERS.filter(c => !done.has(c.id) && !c.optional);
   if (plan.tutorialMode && !remaining.length){
     plan.tutorialMode = false;
     if (typeof showTopToast === 'function') showTopToast('Tutorial abgeschlossen');
@@ -430,7 +550,7 @@ function tutorialActionDone(){
     if (tutorialRunning !== run){ clearInterval(poll); return; }
     if (Date.now() - startedAt < 500 || tutorialPopupOpen()) return;
     clearInterval(poll);
-    if (!tutorialFind(run.chapter.detect)){ onTutorialViewChanged(); return; }
+    if (!tutorialChapterPresent(run.chapter)){ onTutorialViewChanged(); return; }
     advanceTutorial();
   }, 150);
 }

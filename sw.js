@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v102: Tutorial erklärt auch Kalender, Monatsbericht und alle Statistik-Unterseiten beim ersten Öffnen.
  * v101: Tutorialmodus (js/17-tutorial.js).
  * v100: Neue Standard-Übungen „Rudern Kabelturm (eng)“ / „(breit)“ mit Bildern e102/e103.webp (gleichnamige eigene Übung bekommt nur das Bild); Bild e101.webp für Schulterpresse (Multipresse).
  * v99: Neue Standard-Übung „Gesäßmaschine“ mit Bild e98.webp; gleichnamige eigene Übung bekommt nur das Bild (kein Duplikat).
@@ -297,7 +298,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v101';
+const CACHE_NAME = 'trainingsplan-cache-v102';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
