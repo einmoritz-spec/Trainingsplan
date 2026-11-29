@@ -1019,7 +1019,7 @@ function renderSettings(){
         </div>
         <div class="perf-setting-row">
           <span>Steigern nach</span>
-          <span class="perf-repeat-group">${[1, 2, 3].map(n => `<button type="button" class="perf-repeat-btn ${perfRepeatCount() === n ? 'active' : ''}" data-perf-repeat="${n}">${n}×</button>`).join('')}</span>
+          <span><input type="number" inputmode="numeric" min="1" max="20" class="inline-plain-input" id="perfRepeatInput" enterkeyhint="done" value="${perfRepeatCount()}"> × gleich</span>
         </div>
         <div style="padding:6px 16px 14px; text-align:left; font-size:14px; line-height:1.6;">
           Bei Kardio-Übungen: Steigerung vorschlagen ab <input type="number" inputmode="numeric" min="2" max="20" step="1" class="inline-plain-input" id="perfThresholdInput" enterkeyhint="done" value="${perfThreshold}"> mal gleicher Dauer.
@@ -1426,13 +1426,17 @@ function renderSettings(){
   };
   wirePerfRepsInput('perfRepsMinInput', 'perfRepsMin');
   wirePerfRepsInput('perfRepsMaxInput', 'perfRepsMax');
-  document.querySelectorAll('[data-perf-repeat]').forEach(btn => {
-    btn.onclick = async () => {
-      plan.perfRepeatCount = parseInt(btn.dataset.perfRepeat, 10);
+  const perfRepeatInputEl = document.getElementById('perfRepeatInput');
+  if (perfRepeatInputEl){
+    perfRepeatInputEl.onkeydown = (ev) => { if (ev.key === 'Enter'){ ev.preventDefault(); perfRepeatInputEl.blur(); } };
+    perfRepeatInputEl.onchange = async () => {
+      let v = parseInt(perfRepeatInputEl.value, 10);
+      if (!Number.isFinite(v) || v < 1) v = 1;
+      plan.perfRepeatCount = Math.min(20, v);
       await saveJSON('plan', plan);
       renderSettings();
     };
-  });
+  }
 
   const perfThresholdInputEl = document.getElementById('perfThresholdInput');
   if (perfThresholdInputEl){

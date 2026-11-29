@@ -75,3 +75,10 @@ test('RPE sehr hoch → kein Vorschlag, RPE niedrig → eine Einheit früher', (
   const easy = load({ perfRepeatCount: 2 }, { x: [sets(3, 50, 9, { rpe: 6 })] }, true);
   assert.deepEqual(easy('x', 0, 50, 9, EX), { weight: 50, reps: 10 });
 });
+
+test('eigene Anzahl (4×): erst nach 4 gleichen Einheiten', () => {
+  const h3 = { x: [sets(3, 50, 8), sets(3, 50, 8), sets(3, 50, 8)] };
+  assert.equal(load({ perfRepeatCount: 4 }, h3)('x', 0, 50, 8, EX), null);
+  const h4 = { x: [...h3.x, sets(3, 50, 8)] };
+  assert.deepEqual(load({ perfRepeatCount: 4 }, h4)('x', 0, 50, 8, EX), { weight: 50, reps: 9 });
+});

@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v107: Performancemodus: 'Steigern nach' frei einstellbar (1–20).
  * v106: Performancemodus: Wdh.-Bereich + 'Steigern nach 1/2/3×' in den Einstellungen; erst Wdh. bis oberer Rand, dann Gewicht + Wdh. zurück auf unteren Rand.
  * v105: Tutorial markiert die Kalender-Leiste korrekt (sichtbare Woche statt herausgescrollter).
  * v104: Tutorial-Markierung deutlicher (Rest abgedunkelt + unscharf, leuchtender Rahmen, Pfeil).
@@ -302,7 +303,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v106';
+const CACHE_NAME = 'trainingsplan-cache-v107';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

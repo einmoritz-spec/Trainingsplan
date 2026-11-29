@@ -748,11 +748,11 @@ function perfRepsRange(){
   max = Math.max(min, Math.min(50, max));
   return { min, max };
 }
-// Nach wie vielen gleichen Einheiten (gleiches Gewicht + gleiche Wdh.) gesteigert wird: 1–5,
+// Nach wie vielen gleichen Einheiten (gleiches Gewicht + gleiche Wdh.) gesteigert wird: 1–20,
 // Standard 2 (Einstellungen → Performancemodus).
 function perfRepeatCount(){
   const v = plan.perfRepeatCount;
-  return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 2;
+  return Number.isInteger(v) && v >= 1 && v <= 20 ? v : 2; // max. = PERF_HISTORY_DEPTH
 }
 
 // Doppelte Progression im Wdh.-Bereich der Einstellungen:
