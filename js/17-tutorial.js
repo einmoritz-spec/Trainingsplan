@@ -166,7 +166,6 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'statsChart', view: 'statsChart', detect: '.period-row', optional: true,
     steps: [
-      { sel: '.period-row', do: 'tap', title: 'Zeitraum', text: 'Tippe einen anderen Zeitraum an – Woche, Monat, Jahr …' },
       { sel: '#app svg', title: 'Diagramm', text: 'Dein Verlauf im gewählten Zeitraum. Werte antippen für Details.' },
       { sel: '.progress-summary', title: 'Summe', text: 'Die Gesamtwerte für diesen Zeitraum.' },
       { sel: '.training-widget', title: 'Einheiten', text: 'Wie oft du trainiert hast. Das Uhr-Symbol öffnet alle Einheiten als Liste.' }
@@ -176,7 +175,6 @@ const TUTORIAL_CHAPTERS = [
     id: 'bodyWeight', view: 'bodyWeightChart', detect: '#btnLogBodyWeight', optional: true,
     steps: [
       { sel: '#btnLogBodyWeight', title: 'Gewicht eintragen', text: 'Trag hier regelmäßig dein Körpergewicht ein – es fließt auch in Klimmzüge, Dips und Körpergewichtsübungen ein.' },
-      { sel: '.period-row', title: 'Zeitraum', text: 'Woche, Monat oder Jahr anzeigen.' },
       { sel: '#app svg', title: 'Verlauf', text: 'So hat sich dein Gewicht entwickelt.' }
     ]
   },
@@ -185,7 +183,6 @@ const TUTORIAL_CHAPTERS = [
     steps: [
       { sel: '.progress-summary', title: 'Kennzahlen', text: 'Rekorde und Fortschritt dieser Übung.' },
       { sel: '#progressStatsEditBtn, .progress-stat-editbtn', title: 'Anpassen', text: 'Lege fest, welche Kennzahlen hier stehen (z. B. Bestgewicht, geschätztes 1RM, Volumen).' },
-      { sel: '.period-row', title: 'Zeitraum', text: 'Zeitraum für das Diagramm wählen.' },
       { sel: '#app svg', title: 'Verlauf', text: 'Jeder Punkt ist eine Einheit – antippen öffnet sie.' }
     ]
   },
@@ -198,7 +195,6 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'muscleBalance', view: 'muscleBalance', detect: '.muscle-balance-charts-row', optional: true,
     steps: [
-      { sel: '.period-row', title: 'Zeitraum', text: 'Für welchen Zeitraum die Verteilung berechnet wird.' },
       { sel: '.muscle-balance-charts-row', title: 'Verteilung', text: 'Wie viel deines Trainings auf welche Muskelgruppe entfällt.' },
       { sel: '.muscle-balance-swatch', title: 'Farben', text: 'Prozentzahl antippen, um die Farbe einer Muskelgruppe zu ändern.' },
       { sel: '.donut-seg', do: 'tap', title: 'Aufschlüsseln', text: 'Tippe auf ein Segment im Diagramm – du siehst, welche Übungen dazu beitragen.' },
@@ -208,7 +204,6 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'intensity', view: 'intensityStats', detect: '.progress-summary', optional: true,
     steps: [
-      { sel: '.period-row', title: 'Zeitraum', text: 'Zeitraum wählen.' },
       { sel: '.progress-summary', title: 'Intensität', text: 'Wie hart deine Einheiten waren – berechnet aus deinen RPE-Angaben pro Satz.' },
       { sel: '#app svg', title: 'Verlauf', text: 'Ein Punkt pro Einheit: deren durchschnittliche Anstrengung.' },
       { sel: '.month-report-card', title: 'Auswertungen', text: 'Trainingslast, Ermüdung im Satzverlauf, Intensität je Muskelgruppe, härteste Übungen und Verteilung – einfach runterscrollen.' }
@@ -217,7 +212,6 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'kcal', view: 'kcalStats', detect: '.progress-summary', optional: true,
     steps: [
-      { sel: '.period-row', title: 'Zeitraum', text: 'Zeitraum wählen.' },
       { sel: '.progress-summary', title: 'Kalorien', text: 'Geschätzter Verbrauch durch dein Training.' },
       { sel: '.month-report-card', title: 'Auswertungen', text: 'kcal pro Minute je Trainingsart, Verbrauch je Muskelgruppe und – mit Essenstracker – deine Zufuhr an Trainings- vs. Ruhetagen.' }
     ]
