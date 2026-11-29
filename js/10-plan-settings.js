@@ -100,6 +100,7 @@ function renderExerciseRowHTML(ex, i){
 function renderExerciseEditFieldsHTML(ex, i){
   const isTime = ex.type === 'time';
   const isCardioEx = isTime && !!ex.cardioMachine;
+  const color = ex.muscleGroup ? muscleGroupColor(ex.muscleGroup) : 'var(--muted)';
   const gridHTML = isCardioEx ? '' : isTime ? `
     <div class="plan-grid" style="grid-template-columns:1fr 1fr 1fr;">
       <div><label>Sätze</label><input type="number" min="1" value="${ex.sets}" data-field="sets"></div>
@@ -112,16 +113,24 @@ function renderExerciseEditFieldsHTML(ex, i){
       <div><label>Wdh bis</label><input type="number" min="1" value="${ex.repsMax}" data-field="repsMax"></div>
       <div><label>kg</label><input type="number" min="0" step="0.5" value="${ex.weight}" data-field="weight"></div>
     </div>`;
+  const toggle = (field, text) => `<label class="pe-toggle"><span>${text}</span><input type="checkbox" data-checkfield="${field}" ${ex[field] ? 'checked' : ''}></label>`;
   return `
-    <div class="plan-edit-image-actions">
-      <label class="btn btn-ghost btn-small plan-image-upload" style="display:inline-block; cursor:pointer;">
-        ${ex.imageData ? 'Bild ändern' : 'Bild hinzufügen'}
+    <div class="pe-hero" style="--c:${color}">
+      <label class="pe-img" aria-label="${ex.imageData ? 'Bild ändern' : 'Bild hinzufügen'}">
+        ${ex.imageData ? `<img src="${ex.imageData}" alt="">` : `<span>${initials(ex.name)}</span>`}
+        <em>${ex.imageData ? 'Ändern' : '+ Bild'}</em>
         <input type="file" accept="image/*" data-imageupload="${i}" style="display:none;">
       </label>
-      ${ex.imageData ? `<button type="button" class="btn btn-ghost btn-small" data-imageremove="${i}">Bild entfernen</button>` : ''}
+      <div class="pe-hero-main">
+        ${ex.muscleGroup ? `<span class="ex-hero-group"><i></i>${esc(ex.muscleGroup)}</span>` : ''}
+        <input type="text" class="pe-name" value="${esc(ex.name)}" data-field="name" aria-label="Übungsname">
+        ${ex.imageData ? `<button type="button" class="pe-link" data-imageremove="${i}">Bild entfernen</button>` : ''}
+      </div>
     </div>
-    <input type="text" value="${esc(ex.name)}" data-field="name" aria-label="Übungsname">
-    ${gridHTML}
+    ${isCardioEx ? '' : `<div class="pe-sec">${isTime ? 'Zeit je Satz' : 'Training'}</div>
+    <div class="pe-card">${gridHTML}</div>`}
+    <div class="pe-sec">Einordnung</div>
+    <div class="pe-card">
     <div class="plan-row2">
       <div>
         <label>Körperbereich</label>
@@ -141,7 +150,7 @@ function renderExerciseEditFieldsHTML(ex, i){
     </div>
     ${isTime ? `
     <div class="plan-row2">
-      <div style="flex:1;">
+      <div style="grid-column:1 / -1;">
         <label>Kardiogerät (optional)</label>
         <select data-field="cardioMachine">
           <option value="" ${!ex.cardioMachine ? 'selected' : ''}>— Kein Kardiogerät —</option>
@@ -163,8 +172,8 @@ function renderExerciseEditFieldsHTML(ex, i){
         <input type="text" value="${ex.muscles || ''}" data-field="muscles" placeholder="z. B. Latissimus, Bizeps">
       </div>
     </div>
-    <div class="plan-row2">
-      <div style="flex:1;">
+    <div class="plan-row2" style="margin-bottom:0;">
+      <div style="grid-column:1 / -1;">
         <label>Push / Pull / Legs</label>
         <select data-field="bodyPart">
           <option value="" ${!ex.bodyPart ? 'selected' : ''}>— keine Zuordnung —</option>
@@ -174,41 +183,25 @@ function renderExerciseEditFieldsHTML(ex, i){
         </select>
       </div>
     </div>
+    </div>
     ${!isTime ? `
-    <div class="plan-row2">
-      <div>
-        <label style="display:flex; align-items:center; gap:6px; text-transform:none; font-size:12px; letter-spacing:normal;">
-          <input type="checkbox" data-checkfield="assisted" ${ex.assisted ? 'checked' : ''} style="width:auto;">
-          Unterstützt (z. B. Klimmzugmaschine)
-        </label>
-      </div>
-      <div>
-        <label style="display:flex; align-items:center; gap:6px; text-transform:none; font-size:12px; letter-spacing:normal;">
-          <input type="checkbox" data-checkfield="bodyweightExercise" ${ex.bodyweightExercise ? 'checked' : ''} style="width:auto;">
-          Eigenkörpergewicht (z. B. Klimmzüge)
-        </label>
-      </div>
-    </div>
-    <div class="plan-row2">
-      <div>
-        <label style="display:flex; align-items:center; gap:6px; text-transform:none; font-size:12px; letter-spacing:normal;">
-          <input type="checkbox" data-checkfield="unilateral" ${ex.unilateral ? 'checked' : ''} style="width:auto;">
-          Einseitig/wechselseitig (z. B. Ausfallschritte)
-        </label>
-      </div>
-    </div>
-    ${ex.bodyweightExercise ? `
-    <div class="plan-row2">
-      <div>
-        <label>Anteil Körpergewicht (%)</label>
-        <input type="number" min="1" max="100" step="5" value="${Math.round((ex.bodyWeightFactor != null ? ex.bodyWeightFactor : 1) * 100)}" data-field="bodyWeightFactorPercent">
-      </div>
-      <div>
-        <label>Ungefähres Gerätegewicht (kg)</label>
-        <input type="number" min="0" step="0.5" value="${ex.machineWeightKg || 0}" data-field="machineWeightKg">
-      </div>
-    </div>
-    ` : ''}` : ''}
+    <div class="pe-sec">Besonderheiten</div>
+    <div class="pe-card pe-toggles">
+      ${toggle('assisted', 'Unterstützt <small>z. B. Klimmzugmaschine</small>')}
+      ${toggle('bodyweightExercise', 'Eigenkörpergewicht <small>z. B. Klimmzüge</small>')}
+      ${toggle('unilateral', 'Einseitig / wechselseitig <small>z. B. Ausfallschritte</small>')}
+      ${ex.bodyweightExercise ? `
+      <div class="plan-row2" style="margin:12px 0 0;">
+        <div>
+          <label>Anteil Körpergewicht (%)</label>
+          <input type="number" min="1" max="100" step="5" value="${Math.round((ex.bodyWeightFactor != null ? ex.bodyWeightFactor : 1) * 100)}" data-field="bodyWeightFactorPercent">
+        </div>
+        <div>
+          <label>Gerätegewicht (kg)</label>
+          <input type="number" min="0" step="0.5" value="${ex.machineWeightKg || 0}" data-field="machineWeightKg">
+        </div>
+      </div>` : ''}
+    </div>` : ''}
     <button type="button" class="plan-edit-remove" data-remove="${i}">Übung entfernen</button>
   `;
 }
@@ -2048,15 +2041,48 @@ function openNewExerciseModal(onAdded){
   render();
 }
 
+let planGroupFilter = 'all';
+// Kurzfassung der Planwerte einer Übung für die Karte, z. B. "3 × 8–12 · 40 kg" oder "3 × 30–60 s".
+function planExSummary(ex){
+  if (ex.type === 'time'){
+    if (ex.cardioMachine) return 'Kardio';
+    return `${ex.sets} × ${ex.secondsMin ?? 30}–${ex.secondsMax ?? 60} s`;
+  }
+  const w = Number(ex.weight) > 0 ? ` · ${formatGermanNumber(Number(ex.weight))} kg` : '';
+  return `${ex.sets} × ${ex.repsMin}–${ex.repsMax}${w}`;
+}
+function planCardHTML(ex, i){
+  const color = ex.muscleGroup ? muscleGroupColor(ex.muscleGroup) : 'var(--muted)';
+  const m = ex.name.match(NAME_TRAILING_PAREN);
+  const title = m ? esc(m[1]) : esc(ex.name);
+  const hint = EXERCISE_NAME_HINTS[ex.name] || (m ? m[2] : '');
+  const fav = isExerciseFavorite(ex.id);
+  return `
+    <div class="plan-row plan-card" data-i="${i}" data-edit="${i}" role="button" tabindex="0" style="--c:${color}">
+      <div class="plan-row-media">
+        ${ex.imageData ? `<img class="plan-row-thumb" src="${ex.imageData}" alt="">` : `<span class="plan-row-thumb-fallback">${initials(ex.name)}</span>`}
+      </div>
+      <div class="plan-card-text">
+        <div class="ex-row-name">${title}${hint ? ` <span class="ex-row-hint-inline">${esc(hint)}</span>` : ''}</div>
+        <div class="plan-card-sub">${esc(planExSummary(ex))}</div>
+      </div>
+      <button type="button" class="exercise-fav-btn" data-fav="${ex.id}" aria-label="${fav ? 'Favorit entfernen' : 'Als Favorit markieren'}">${starIconSVG(fav)}</button>
+      <button type="button" class="plan-row-delete-btn" data-hide="${i}" aria-label="Übung ausblenden">✕</button>
+    </div>`;
+}
 function renderPlanEditor(){
   app.innerHTML = `
     <div class="back-row" style="margin-top:0;">
       <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
     </div>
-    <input type="text" id="planSearch" class="plan-search" placeholder="Übung oder Muskel suchen…" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" style="margin-top:18px;">
-    <div id="planRowsContainer"></div>
-    <button class="btn btn-ghost" id="btnAdd" style="margin:4px 0 12px;">+ Übung hinzufügen</button>
-    <button class="btn btn-primary" id="btnSave" style="margin-top:4px;">Speichern</button>
+    <div class="ex-all plan-all">
+      <div class="ex-all-head"><h2>Übungen</h2><div class="ex-all-sub" id="planSub"></div></div>
+      <input type="search" id="planSearch" class="ex-search" placeholder="Übung oder Muskel suchen" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" autocomplete="off">
+      <div class="ex-chips" id="planChips"></div>
+      <div id="planRowsContainer"></div>
+      <button type="button" class="plan-add-card" id="btnAdd"><span>+</span> Neue Übung hinzufügen</button>
+    </div>
+    <button class="btn btn-primary" id="btnSave" style="margin-top:14px;">Speichern</button>
   `;
 
   function matchesSearch(ex, q){
@@ -2068,82 +2094,62 @@ function renderPlanEditor(){
   function renderPlanRows(){
     const container = document.getElementById('planRowsContainer');
     const q = planSearchQuery.trim();
-    const indexed = plan.exercises.map((ex, i) => ({ ex, i })).filter(({ ex }) => matchesSearch(ex, q));
+    const all = plan.exercises.map((ex, i) => ({ ex, i }));
+    const allGroups = {};
+    all.forEach(item => { const g = item.ex.muscleGroup || 'Sonstige'; (allGroups[g] = allGroups[g] || []).push(item); });
+    const groupNames = MUSCLE_GROUP_ORDER.filter(g => allGroups[g]);
+    Object.keys(allGroups).forEach(g => { if (!groupNames.includes(g)) groupNames.push(g); });
+    const hasFav = all.some(({ ex }) => isExerciseFavorite(ex.id));
+    if (planGroupFilter !== 'all' && planGroupFilter !== '__favorites__' && !allGroups[planGroupFilter]) planGroupFilter = 'all';
+    if (planGroupFilter === '__favorites__' && !hasFav) planGroupFilter = 'all';
 
+    document.getElementById('planSub').textContent = `${all.length} ${all.length === 1 ? 'Übung' : 'Übungen'} im Plan`;
+    document.getElementById('planChips').innerHTML =
+      `<button type="button" class="ex-chip ${planGroupFilter === 'all' ? 'on' : ''}" data-g="all">Alle</button>` +
+      (hasFav ? `<button type="button" class="ex-chip ${planGroupFilter === '__favorites__' ? 'on' : ''}" data-g="__favorites__">★ Favoriten</button>` : '') +
+      groupNames.map(g => `<button type="button" class="ex-chip ${planGroupFilter === g ? 'on' : ''}" data-g="${esc(g)}" style="--c:${muscleGroupColor(g)}"><i></i>${esc(g)}</button>`).join('');
+
+    const visible = all.filter(({ ex }) => matchesSearch(ex, q) &&
+      (planGroupFilter === 'all' || (planGroupFilter === '__favorites__' ? isExerciseFavorite(ex.id) : (ex.muscleGroup || 'Sonstige') === planGroupFilter)));
     const groups = {};
-    indexed.forEach(item => {
-      const g = item.ex.muscleGroup || 'Sonstige';
-      (groups[g] = groups[g] || []).push(item);
-    });
-    const orderedGroups = MUSCLE_GROUP_ORDER.filter(g => groups[g]);
-    Object.keys(groups).forEach(g => { if (!orderedGroups.includes(g)) orderedGroups.push(g); });
+    visible.forEach(item => { const g = item.ex.muscleGroup || 'Sonstige'; (groups[g] = groups[g] || []).push(item); });
+    const orderedGroups = groupNames.filter(g => groups[g]);
 
     if (!orderedGroups.length){
       container.innerHTML = '<div class="history-empty">Keine Übungen gefunden.</div>';
-      return;
+    } else {
+      container.innerHTML = orderedGroups.map(g => `
+        <div class="ex-group" style="--c:${muscleGroupColor(g)}">
+          <div class="ex-group-head"><i></i><b>${esc(g)}</b><span>${groups[g].length} ${groups[g].length === 1 ? 'Übung' : 'Übungen'}</span></div>
+          ${groups[g].map(({ ex, i }) => planCardHTML(ex, i)).join('')}
+        </div>`).join('');
     }
 
-    // Favoriten-Akkordeon IMMER ganz oben, unabhängig von der Muskelgruppen-Reihenfolge —
-    // reuse denselben Öffnen/Schließen-Mechanismus wie die Muskelgruppen (planGroupOpen), nur
-    // mit dem Schlüssel '__favorites__' statt eines Gruppennamens. Erscheint nur, wenn es
-    // überhaupt Favoriten gibt (und die aktuelle Suche mindestens einen davon trifft).
-    const favItems = indexed.filter(({ ex }) => isExerciseFavorite(ex.id));
-    const favOpen = q ? true : planGroupOpen.has('__favorites__');
-    const favoritesHTML = favItems.length ? `
-      <div class="muscle-group">
-        <button class="muscle-group-header" data-group="__favorites__" type="button">
-          <span class="mg-name">Favoriten</span>
-          <span class="mg-meta">${favItems.length} Übung${favItems.length === 1 ? '' : 'en'} <span class="mg-arrow">${favOpen ? '▾' : '▸'}</span></span>
-        </button>
-        <div class="muscle-group-body" style="display:${favOpen ? 'block' : 'none'}">
-          ${favItems.map(({ ex, i }) => renderExerciseRowHTML(ex, i)).join('')}
-        </div>
-      </div>
-    ` : '';
-
-    container.innerHTML = favoritesHTML + orderedGroups.map(g => {
-      const items = groups[g];
-      const isOpen = q ? true : planGroupOpen.has(g);
-      return `
-        <div class="muscle-group">
-          <button class="muscle-group-header" data-group="${g}" type="button">
-            <span class="mg-name">${g}</span>
-            <span class="mg-meta">${items.length} Übung${items.length === 1 ? '' : 'en'} <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
-          </button>
-          <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
-            ${items.map(({ ex, i }) => renderExerciseRowHTML(ex, i)).join('')}
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    container.querySelectorAll('.muscle-group-header').forEach(btn => {
-      btn.onclick = () => {
-        const g = btn.dataset.group;
-        if (planGroupOpen.has(g)) planGroupOpen.delete(g); else planGroupOpen.add(g);
-        renderPlanRows();
-      };
+    document.querySelectorAll('#planChips .ex-chip').forEach(c => {
+      c.onclick = () => { planGroupFilter = c.dataset.g; renderPlanRows(); };
     });
-    container.querySelectorAll('[data-edit]').forEach(btn => {
-      btn.onclick = () => {
-        const i = Number(btn.dataset.edit);
-        openPlanRowEditPopup(i, renderPlanRows);
-      };
+    container.querySelectorAll('[data-edit]').forEach(card => {
+      const open = () => openPlanRowEditPopup(Number(card.dataset.edit), renderPlanRows);
+      card.onclick = open;
+      card.onkeydown = (ev) => { if (ev.key === 'Enter') open(); };
     });
     container.querySelectorAll('.plan-row-media').forEach(el => {
-      el.onclick = () => {
+      el.onclick = (ev) => {
+        ev.stopPropagation();
         const i = Number(el.closest('.plan-row').dataset.i);
         openExerciseImagePopup(plan.exercises[i]);
       };
     });
     container.querySelectorAll('[data-fav]').forEach(btn => {
-      btn.onclick = async () => {
+      btn.onclick = async (ev) => {
+        ev.stopPropagation();
         await toggleExerciseFavorite(btn.dataset.fav);
         renderPlanRows();
       };
     });
     container.querySelectorAll('[data-hide]').forEach(btn => {
-      btn.onclick = async () => {
+      btn.onclick = async (ev) => {
+        ev.stopPropagation();
         const i = Number(btn.dataset.hide);
         await hideExerciseFromPlan(i);
         renderPlanRows();

@@ -544,7 +544,7 @@ function renderExerciseProgress(name){
       <h1 class="ex-hero-title">${exTitle}${exHint ? ` <span class="ex-hero-hint">${esc(exHint)}</span>` : ''}</h1>
       <div class="ex-kpis">
         <div class="ex-kpi"><small>BESTWERT</small><b>${esc(exBestText).replace(/\s(kg|Wdh)$/, ' <u>$1</u>')}</b></div>
-        <div class="ex-kpi"><small>EINHEITEN</small><b>${hist.length}</b></div>
+        <div class="ex-kpi"><small>ANZAHL</small><b>${hist.length}×</b></div>
         <div class="ex-kpi wide"><small>ZULETZT</small><b>${exLast ? exDaysAgoText(exLast.date) : '–'}</b></div>
       </div>
     </div>
