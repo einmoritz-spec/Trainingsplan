@@ -17,12 +17,14 @@ const TUTORIAL_CHAPTERS = [
     steps: [
       { title: 'Willkommen!', text: 'Diese kurze Tour führt dich einmal durch die App – du probierst alles direkt selbst aus. Du kannst sie überspringen und jederzeit in den Einstellungen wieder starten.' },
       { sel: '.week-strip', title: 'Kalender', text: 'Deine Trainingstage der letzten Wochen. Nach links wischen für ältere Wochen, antippen für die Monatsübersicht.' },
+      { sel: '#backupReminder', title: 'Backup-Erinnerung', text: 'Erinnert dich, wenn dein letztes Backup zu lange her ist – „Jetzt sichern“ speichert alle Daten als Datei.' },
       { sel: '#btnHistoryLabel, #btnHomeHistoryToggle', title: 'Verlauf', text: 'Hier erscheinen deine letzten Einheiten – antippen zeigt alle Details.' },
       { sel: '#btnProgress', title: 'Statistiken', text: 'Fortschritt pro Übung, Rekorde, Muskelbalance und Körpergewicht.' },
       { sel: '#btnPlan', title: 'Übungen', text: 'Alle deine Übungen: bearbeiten, Bilder hinzufügen oder neue anlegen.' },
       { sel: '#btnSettings', title: 'Einstellungen', text: 'Design, Zahleneingabe, Performancemodus, Backup – und das Tutorial.' },
+      { sel: '#btnHomeMealsToggle', title: 'Mahlzeiten', text: 'Deine Mahlzeiten von heute auf einen Blick – mit + direkt etwas eintragen.', when: () => isFoodTrackerEnabled() },
       { sel: '#btnFoodTracker', title: 'Essenstracker', text: 'Öffnet deinen Ernährungstracker. Beim ersten Öffnen gibt es dort eine eigene kurze Tour.', when: () => isFoodTrackerEnabled() },
-      { sel: '#btnStart', do: 'tap', title: 'Los geht’s', text: 'Tippe auf „Training starten“.' }
+      { sel: '#btnStart', do: 'tap', title: 'Los geht’s', text: 'Tippe auf „Training starten“. (Kleiner Trick für später: 3 Sekunden gedrückt halten ändert schnell die Akzentfarbe.)' }
     ]
   },
   {
@@ -75,6 +77,21 @@ const TUTORIAL_CHAPTERS = [
     id: 'homeAfter', detect: '#btnStart', after: ['summary'],
     steps: [
       { sel: '#btnProgress', do: 'tap', title: 'Fortschritt', text: 'Schau dir deine Statistiken an – tippe auf „Statistiken“.' }
+    ]
+  },
+  {
+    id: 'homeHistory', detect: '#btnStart', after: ['home'], optional: true, when: () => Array.isArray(sessions) && sessions.length > 0,
+    steps: [
+      { sel: '#btnHomeHistoryToggle', do: 'tap', title: 'Verlauf', text: 'Tippe auf „Verlauf“, um deine letzten Einheiten aufzuklappen.', when: () => !tutorialFind('.history-row') },
+      { sel: '.history-row', title: 'Deine Einheiten', text: 'Antippen öffnet alle Details der Einheit.' },
+      { sel: '.history-row', do: 'longpress', title: 'Gedrückt halten', text: 'Halte eine Einheit gedrückt: Teilen, mit einer anderen Einheit vergleichen oder löschen. Probier’s aus und schließ das Menü danach wieder.' },
+      { sel: '#btnHistoryLabel, #btnHistoryToggle', title: 'Alle Einheiten', text: 'Hier geht’s zur kompletten Liste, filterbar nach Jahr und Kategorie.' }
+    ]
+  },
+  {
+    id: 'miniPlayer', detect: '#miniPlayer', optional: true,
+    steps: [
+      { sel: '#miniPlayer', title: 'Training läuft', text: 'Dein Training läuft im Hintergrund weiter. Antippen bringt dich zurück, ✕ verwirft es.' }
     ]
   },
   {
@@ -237,7 +254,7 @@ const TUTORIAL_CHAPTERS = [
   }
 ];
 
-const TUTORIAL_POPUP_SEL = '.add-exercise-overlay, .centered-overlay';
+const TUTORIAL_POPUP_SEL = '.add-exercise-overlay, .centered-overlay, .history-context-overlay';
 let tutorialRunning = null;   // { chapter, index, waiting, holdWatch }
 let tutorialCheckTimer = null;
 
