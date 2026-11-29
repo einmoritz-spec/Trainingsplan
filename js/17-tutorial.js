@@ -97,9 +97,11 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'progress', detect: '#cardMuscleBalance',
     steps: [
-      { sel: '#cardWeightStats, #cardTimeStats', title: 'Übersicht', text: 'Kennzahlen deines Trainings. Karten antippen für Diagramme.' },
-      { sel: '#cardMuscleBalance', title: 'Muskelbalance', text: 'Zeigt, welche Muskelgruppen du viel oder wenig trainierst.' },
-      { sel: '#app .muscle-group-header', do: 'tap', title: 'Pro Übung', text: 'Tippe auf eine Muskelgruppe – darin findest du jede Übung mit Verlauf und Rekorden.' },
+      { sel: '.dash-hero', title: 'Deine letzten 30 Tage', text: 'Einheiten, Schnitt pro Woche, Wochen-Serie und jeder Trainingstag als Strich.' },
+      { sel: '.dash-grid', title: 'Kategorien', text: 'Jede Kachel zeigt den Schnitt pro Einheit, die Veränderung zum Vormonat und den Verlauf. Antippen öffnet die Details.' },
+      { sel: '#cardMuscleBalance', title: 'Muskelbalance', text: 'Wie sich deine Sätze der letzten 30 Tage auf die Muskelgruppen verteilen.' },
+      { sel: '.dash-ex-list', title: 'Übungen', text: 'Deine zuletzt trainierten Übungen mit Verlauf – „Rekord“ markiert ein neues Bestgewicht.' },
+      { sel: '#btnAllExercises', do: 'tap', title: 'Alle Übungen', text: 'Tippe hier, um alle Übungen nach Muskelgruppen zu sehen.' },
       { sel: '#btnProgressExportPdf', title: 'Export', text: 'Deine Statistik als PDF. Jede Unterseite – Diagramme, Kalender, Muskelbalance, Einheiten – erklärt sich beim ersten Öffnen selbst.' }
     ]
   },

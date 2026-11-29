@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v110: Statistik-Dashboard (js/08d-stats-dashboard.js).
  * v109: Statistik 'Insgesamt': Werte pro Training statt aufsummiert, Trendlinie deutlicher, Y-Achse ab knapp unter Minimum.
  * v108: Trainingsbenachrichtigung standardmäßig aus.
  * v107: Performancemodus: 'Steigern nach' frei einstellbar (1–20).
@@ -305,7 +306,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v109';
+const CACHE_NAME = 'trainingsplan-cache-v110';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -324,6 +325,7 @@ const APP_SHELL = [
   './js/08a-stats-progress-charts.js',
   './js/08b-stats-muscle-balance.js',
   './js/08c-stats-progress-list.js',
+  './js/08d-stats-dashboard.js',
   './js/09a-start-select.js',
   './js/09b-start-select-mode-settings.js',
   './js/09c-start-select-tiles.js',

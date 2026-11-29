@@ -7,6 +7,8 @@
    Inhalt: renderProgressList(), die Sichtbarkeits-/Reihenfolge-Einstellungen
    der Progress-Kacheln, sowie renderExerciseProgress() (Detailseite je Übung).
 --------------------------------------------------- */
+// "Alle Übungen" (Liste nach Muskelgruppen) unter dem Dashboard auf-/zugeklappt
+let progressAllExercisesOpen = false;
 function renderProgressList(){
   const names = [...new Set([
     ...plan.exercises.map(e => e.name),
@@ -51,37 +53,24 @@ function renderProgressList(){
     `;
   }).join('');
 
+  const dashTiles = dashboardTiles();
+  const recentNames = dashRecentExerciseNames(3);
   app.innerHTML = `
     <div class="back-row" style="margin-top:0;">
       <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
     </div>
-    <div class="stats-row" style="margin-top:18px;">
-      <div class="stat-card" id="cardTimeStats" role="button" tabindex="0">
-        <div class="stat-value-row"><span class="stat-value">${fmtDuration(totalTrainingSeconds())}</span></div>
-        <div class="stat-label">Trainingszeit gesamt</div>
-      </div>
-      <div class="stat-card" id="cardWeightStats" role="button" tabindex="0">
-        <div class="stat-value-row">
-          <span class="stat-value">${totalVolumeKg().toLocaleString('de-DE')}</span>
-          <span class="stat-unit">kg</span>
-        </div>
-        <div class="stat-label">Bewegtes Gewicht gesamt</div>
-      </div>
+    <div class="dash" style="margin-top:14px;">
+      ${dashboardHeroHTML()}
+      <div class="dash-label">Kategorien</div>
+      ${dashboardGridHTML(dashTiles)}
+      <div class="dash-label">Übungen</div>
+      ${recentNames.length ? `
+      <div class="dash-ex-list">
+        ${recentNames.map(dashExerciseRowHTML).join('')}
+        <button type="button" class="dash-ex-more" id="btnAllExercises">${progressAllExercisesOpen ? 'Weniger anzeigen' : 'Alle Übungen'}</button>
+      </div>` : '<div class="history-empty">Noch keine Übung mit protokollierten Daten.</div>'}
+      ${progressAllExercisesOpen && rows ? `<div class="dash-all-ex">${rows}</div>` : ''}
     </div>
-    <button class="btn btn-ghost" id="cardMuscleBalance" style="margin-bottom:18px; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-      <span>Muskelgruppen-Verteilung</span><span class="progress-chevron">›</span>
-    </button>
-    ${rpeEnabled() ? `
-    <button class="btn btn-ghost" id="cardIntensityStats" style="margin-bottom:18px; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-      <span>Trainingsintensität (RPE)</span><span class="progress-chevron">›</span>
-    </button>
-    ` : ''}
-    ${kcalEstimateEnabled() ? `
-    <button class="btn btn-ghost" id="cardKcalStats" style="margin-bottom:18px; text-align:left; display:flex; align-items:center; justify-content:space-between;">
-      <span>Kalorienverbrauch</span><span class="progress-chevron">›</span>
-    </button>
-    ` : ''}
-    ${rows || '<div class="history-empty">Noch keine Übung mit protokollierten Daten.</div>'}
     <button class="btn btn-ghost btn-icon-label" id="btnProgressExportPdf" style="margin-top:18px;">
       <svg class="btn-icon-label-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"></path><path d="M5 13v-8a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-6.5"></path><path d="M3 19h9"></path><path d="M9 16l3 3l-3 3"></path></svg>
       Als PDF exportieren
@@ -89,13 +78,13 @@ function renderProgressList(){
   `;
 
   document.getElementById('btnBack').onclick = () => history.back();
-  document.getElementById('cardTimeStats').onclick = () => goStatsChart('time');
-  document.getElementById('cardWeightStats').onclick = () => goStatsChart('weight');
+  dashTiles.forEach(t => {
+    const el = document.getElementById(t.id);
+    if (el) el.onclick = t.go;
+  });
   document.getElementById('cardMuscleBalance').onclick = () => goMuscleBalance();
-  const cardIntensityStatsEl = document.getElementById('cardIntensityStats');
-  if (cardIntensityStatsEl) cardIntensityStatsEl.onclick = () => goIntensityStats();
-  const cardKcalStatsEl = document.getElementById('cardKcalStats');
-  if (cardKcalStatsEl) cardKcalStatsEl.onclick = () => goKcalStats();
+  const btnAllEx = document.getElementById('btnAllExercises');
+  if (btnAllEx) btnAllEx.onclick = () => { progressAllExercisesOpen = !progressAllExercisesOpen; renderProgressList(); };
   document.getElementById('btnProgressExportPdf').onclick = async () => {
     await ensureJsPdfLoaded();
     let blob = null;
