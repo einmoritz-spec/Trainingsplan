@@ -101,7 +101,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '.dash-grid', title: 'Kategorien', text: 'Jede Kachel zeigt den Schnitt pro Einheit, die Veränderung zum Vormonat und den Verlauf. Antippen öffnet die Details.' },
       { sel: '#cardMuscleBalance', title: 'Muskelbalance', text: 'Wie sich deine Sätze der letzten 30 Tage auf die Muskelgruppen verteilen.' },
       { sel: '.dash-ex-list', title: 'Übungen', text: 'Deine zuletzt trainierten Übungen mit Verlauf – „Rekord“ markiert ein neues Bestgewicht.' },
-      { sel: '#btnAllExercises', do: 'tap', title: 'Alle Übungen', text: 'Tippe hier, um alle Übungen nach Muskelgruppen zu sehen.' },
+      { sel: '#btnAllExercises', title: 'Alle Übungen', text: 'Öffnet eine eigene Seite mit allen Übungen, nach Muskelgruppen zum Aufklappen.' },
       { sel: '#btnProgressExportPdf', title: 'Export', text: 'Deine Statistik als PDF. Jede Unterseite – Diagramme, Kalender, Muskelbalance, Einheiten – erklärt sich beim ersten Öffnen selbst.' }
     ]
   },

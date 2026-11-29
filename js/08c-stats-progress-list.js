@@ -8,7 +8,6 @@
    der Progress-Kacheln, sowie renderExerciseProgress() (Detailseite je Übung).
 --------------------------------------------------- */
 // "Alle Übungen" (Liste nach Muskelgruppen) unter dem Dashboard auf-/zugeklappt
-let progressAllExercisesOpen = false;
 
 /* ---------- Neues Design: Übungsübersicht + Übungsdetail ---------- */
 // Kleiner Verlauf (Linie + Endpunkt) für Zeilen und Kennzahlen.
@@ -31,7 +30,6 @@ function exDaysAgoText(dateIso){
   return `vor ${n} Tagen`;
 }
 let progressAllQuery = '';
-let progressAllGroup = 'all';
 // Eine Zeile der Gesamtübersicht: Gruppenfarbe links, Name + Ausrüstung, Einheiten (+ Rekord),
 // rechts Verlauf, Bestwert und Veränderung zur vorigen Einheit.
 function exOverviewRowHTML(name, color){
@@ -67,61 +65,68 @@ function exOverviewRowHTML(name, color){
     <div class="ex-row-val">${exSparkSVG(series.slice(-8), color, 62, 28)}<div class="ex-row-num"><b>${main}<u>${unit}</u></b>${deltaHTML}</div></div>
   </div>`;
 }
-// Gesamtübersicht: Suche + Gruppen-Chips + nach Muskelgruppe gegliederte Zeilen.
-function allExercisesHTML(groups, orderedGroups){
-  const total = orderedGroups.reduce((n, g) => n + groups[g].length, 0);
-  const chips = [`<button type="button" class="ex-chip ${progressAllGroup === 'all' ? 'on' : ''}" data-g="all">Alle</button>`]
-    .concat(orderedGroups.map(g => `<button type="button" class="ex-chip ${progressAllGroup === g ? 'on' : ''}" data-g="${escapeHtmlAttr(g)}" style="--c:${muscleGroupColor(g)}"><i></i>${esc(g)}</button>`)).join('');
-  const body = orderedGroups.map(g => {
-    const color = muscleGroupColor(g);
-    return `<div class="ex-group" data-g="${escapeHtmlAttr(g)}" style="--c:${color}">
-      <div class="ex-group-head"><i></i><b>${esc(g)}</b><span>${groups[g].length} ${groups[g].length === 1 ? 'Übung' : 'Übungen'}</span></div>
-      ${groups[g].map(n => exOverviewRowHTML(n, color)).join('')}
-    </div>`;
-  }).join('');
-  return `<div class="ex-all">
-    <div class="ex-all-head"><h2>Übungen</h2><div class="ex-all-sub">${total} ${total === 1 ? 'Übung' : 'Übungen'} mit Verlauf · ${orderedGroups.length} ${orderedGroups.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'}</div></div>
-    <input type="search" id="exAllSearch" class="ex-search" placeholder="Übung suchen" value="${escapeHtmlAttr(progressAllQuery)}" autocomplete="off">
-    <div class="ex-chips">${chips}</div>
-    <div id="exAllBody">${body}</div>
-    <div class="history-empty" id="exAllEmpty" style="display:none;">Keine Übung gefunden.</div>
-  </div>`;
-}
-// Filter per DOM (kein Neuaufbau): Tastatur und Fokus bleiben beim Tippen erhalten.
-function applyAllExercisesFilter(){
-  const q = progressAllQuery.trim().toLowerCase();
-  let any = false;
-  document.querySelectorAll('#exAllBody .ex-group').forEach(grp => {
-    const groupOk = progressAllGroup === 'all' || grp.dataset.g === progressAllGroup;
-    let shown = 0;
-    grp.querySelectorAll('.ex-row').forEach(r => {
-      const ok = groupOk && (!q || r.dataset.search.includes(q));
-      r.style.display = ok ? '' : 'none';
-      if (ok) shown++;
-    });
-    grp.style.display = shown ? '' : 'none';
-    if (shown) any = true;
-  });
-  const empty = document.getElementById('exAllEmpty');
-  if (empty) empty.style.display = any ? 'none' : '';
-}
-function renderProgressList(){
+// Gruppiert alle Übungen mit protokollierten Daten nach Muskelgruppe.
+function progressExerciseGroups(){
   const names = [...new Set([
     ...plan.exercises.map(e => e.name),
     ...sessions.flatMap(s => s.entries.map(e => e.name))
   ])].filter(name => exerciseHistory(name).length > 0);
-
   const groups = {};
   names.forEach(name => {
     const ex = plan.exercises.find(e => e.name === name);
     const g = (ex && ex.muscleGroup) || 'Sonstige';
     (groups[g] = groups[g] || []).push(name);
   });
-  const orderedGroups = MUSCLE_GROUP_ORDER.filter(g => groups[g]);
-  Object.keys(groups).forEach(g => { if (!orderedGroups.includes(g)) orderedGroups.push(g); });
-
-  const rows = allExercisesHTML(groups, orderedGroups);
-
+  const ordered = MUSCLE_GROUP_ORDER.filter(g => groups[g]);
+  Object.keys(groups).forEach(g => { if (!ordered.includes(g)) ordered.push(g); });
+  return { groups, ordered, total: names.length };
+}
+// Eigene Seite „Alle Übungen“: Suche + aufklappbare Muskelgruppen mit Übungskarten.
+function renderProgressAll(){
+  const { groups, ordered, total } = progressExerciseGroups();
+  app.innerHTML = `
+    <div class="back-row" style="margin-top:0;">
+      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+    </div>
+    <div class="ex-all">
+      <div class="ex-all-head"><h2>Alle Übungen</h2><div class="ex-all-sub">${total} ${total === 1 ? 'Übung' : 'Übungen'} mit Verlauf · ${ordered.length} ${ordered.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'}</div></div>
+      <input type="search" id="exAllSearch" class="ex-search" placeholder="Übung suchen" value="${escapeHtmlAttr(progressAllQuery)}" autocomplete="off">
+      <div id="exAllBody"></div>
+    </div>`;
+  document.getElementById('btnBack').onclick = () => history.back();
+  function draw(){
+    const q = progressAllQuery.trim().toLowerCase();
+    const html = ordered.map(g => {
+      const color = muscleGroupColor(g);
+      const names = groups[g].filter(n => !q || n.toLowerCase().includes(q));
+      if (!names.length) return '';
+      const isOpen = q ? true : progressGroupOpen.has(g);
+      return `<div class="ex-group ex-acc ${isOpen ? 'open' : ''}" style="--c:${color}">
+        <button class="muscle-group-header ex-acc-head" data-group="${escapeHtmlAttr(g)}" type="button">
+          <i></i><b>${esc(g)}</b><span>${names.length} ${names.length === 1 ? 'Übung' : 'Übungen'}</span><em class="ex-acc-arrow">${isOpen ? '▾' : '▸'}</em>
+        </button>
+        <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
+          ${names.map(n => exOverviewRowHTML(n, color)).join('')}
+        </div>
+      </div>`;
+    }).join('');
+    document.getElementById('exAllBody').innerHTML = html || '<div class="history-empty">Keine Übung gefunden.</div>';
+    app.querySelectorAll('#exAllBody .muscle-group-header').forEach(btn => {
+      btn.onclick = () => {
+        const g = btn.dataset.group;
+        if (progressGroupOpen.has(g)) progressGroupOpen.delete(g); else progressGroupOpen.add(g);
+        draw();
+      };
+    });
+    app.querySelectorAll('#exAllBody .progress-row').forEach(row => {
+      row.onclick = () => goProgressDetail(row.dataset.name);
+    });
+  }
+  const search = document.getElementById('exAllSearch');
+  search.oninput = () => { progressAllQuery = search.value; draw(); };
+  draw();
+}
+function renderProgressList(){
   const dashTiles = dashboardTiles();
   const recentNames = dashRecentExerciseNames(3);
   app.innerHTML = `
@@ -136,9 +141,8 @@ function renderProgressList(){
       ${recentNames.length ? `
       <div class="dash-ex-list">
         ${recentNames.map(dashExerciseRowHTML).join('')}
-        <button type="button" class="dash-ex-more" id="btnAllExercises">${progressAllExercisesOpen ? 'Weniger anzeigen' : 'Alle Übungen'}</button>
+        <button type="button" class="dash-ex-more" id="btnAllExercises">Alle Übungen</button>
       </div>` : '<div class="history-empty">Noch keine Übung mit protokollierten Daten.</div>'}
-      ${progressAllExercisesOpen && rows ? `<div class="dash-all-ex">${rows}</div>` : ''}
     </div>
     <button class="btn btn-ghost btn-icon-label" id="btnProgressExportPdf" style="margin-top:18px;">
       <svg class="btn-icon-label-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v4a1 1 0 0 0 1 1h4"></path><path d="M5 13v-8a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-6.5"></path><path d="M3 19h9"></path><path d="M9 16l3 3l-3 3"></path></svg>
@@ -153,7 +157,7 @@ function renderProgressList(){
   });
   document.getElementById('cardMuscleBalance').onclick = () => goMuscleBalance();
   const btnAllEx = document.getElementById('btnAllExercises');
-  if (btnAllEx) btnAllEx.onclick = () => { progressAllExercisesOpen = !progressAllExercisesOpen; renderProgressList(); };
+  if (btnAllEx) btnAllEx.onclick = () => goProgressAll();
   document.getElementById('btnProgressExportPdf').onclick = async () => {
     await ensureJsPdfLoaded();
     let blob = null;
@@ -164,16 +168,6 @@ function renderProgressList(){
       alert('PDF-Export ist gerade nicht verfügbar (Bibliothek konnte nicht geladen werden). Bitte Internetverbindung prüfen und erneut versuchen.');
     }
   };
-  const exSearch = document.getElementById('exAllSearch');
-  if (exSearch) exSearch.oninput = () => { progressAllQuery = exSearch.value; applyAllExercisesFilter(); };
-  app.querySelectorAll('.ex-chip').forEach(c => {
-    c.onclick = () => {
-      progressAllGroup = c.dataset.g;
-      app.querySelectorAll('.ex-chip').forEach(x => x.classList.toggle('on', x === c));
-      applyAllExercisesFilter();
-    };
-  });
-  applyAllExercisesFilter();
   app.querySelectorAll('.progress-row').forEach(row => {
     row.onclick = () => goProgressDetail(row.dataset.name);
   });

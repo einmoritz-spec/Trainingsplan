@@ -109,6 +109,10 @@ function goProgressList(push){
   if (push !== false) pushView('progressList');
   ensureSessionsFullyLoaded().then(renderProgressList);
 }
+function goProgressAll(push){
+  if (push !== false) pushView('progressAll');
+  ensureSessionsFullyLoaded().then(renderProgressAll);
+}
 function goMuscleBalance(push){
   if (push !== false) pushView('muscleBalance');
   ensureSessionsFullyLoaded().then(renderMuscleBalance);
@@ -289,6 +293,7 @@ function renderViewByState(state){
     case 'plan': renderPlanEditor(); break;
     case 'settings': renderSettings(); break;
     case 'progressList': ensureSessionsFullyLoaded().then(renderProgressList); break;
+    case 'progressAll': ensureSessionsFullyLoaded().then(renderProgressAll); break;
     case 'muscleBalance': ensureSessionsFullyLoaded().then(renderMuscleBalance); break;
     case 'intensityStats': ensureSessionsFullyLoaded().then(renderIntensityStats); break;
     case 'kcalStats': Promise.all([ensureSessionsFullyLoaded(), isFoodTrackerEnabled() ? ftEnsureLoaded() : null]).then(renderKcalStats); break;
