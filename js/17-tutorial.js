@@ -1,0 +1,453 @@
+// Tutorialmodus (Einstellungen → Allgemein → Tutorial).
+// Führt beim ersten Besuch jeder wichtigen Ansicht durch die Bedienung: das jeweilige Element
+// wird hervorgehoben (Spotlight) und eine kleine Karte erklärt es. Zwei Arten von Schritten:
+//  • Info-Schritt:     "Weiter" geht zum nächsten Schritt.
+//  • Mitmach-Schritt:  (do: 'tap' | 'longpress' | 'drag') — man muss es selbst tun. Nur das
+//                      hervorgehobene Element ist dann bedienbar; öffnet die Aktion ein Popup,
+//                      blendet sich die Tour aus und macht danach weiter. Führt die Aktion in eine
+//                      andere Ansicht, übernimmt dort das nächste Kapitel.
+// Die Ansicht wird rein über charakteristische Elemente in #app erkannt (MutationObserver),
+// dadurch brauchen die Render-Funktionen (auch der nachgeladene Essenstracker) nichts zu wissen.
+// Erledigte Kapitel stehen in plan.tutorialDone. Bei einer frischen Installation startet die
+// Tour automatisch (erster Schritt mit "Überspringen"), sonst über die Einstellungen.
+
+const TUTORIAL_CHAPTERS = [
+  {
+    id: 'home', detect: '#btnStart',
+    steps: [
+      { title: 'Willkommen!', text: 'Diese kurze Tour führt dich einmal durch die App – du probierst alles direkt selbst aus. Du kannst sie überspringen und jederzeit in den Einstellungen wieder starten.' },
+      { sel: '.week-strip', title: 'Kalender', text: 'Deine Trainingstage der letzten Wochen. Nach links wischen für ältere Wochen, antippen für die Monatsübersicht.' },
+      { sel: '#btnHistoryLabel, #btnHomeHistoryToggle', title: 'Verlauf', text: 'Hier erscheinen deine letzten Einheiten – antippen zeigt alle Details.' },
+      { sel: '#btnProgress', title: 'Statistiken', text: 'Fortschritt pro Übung, Rekorde, Muskelbalance und Körpergewicht.' },
+      { sel: '#btnPlan', title: 'Übungen', text: 'Alle deine Übungen: bearbeiten, Bilder hinzufügen oder neue anlegen.' },
+      { sel: '#btnSettings', title: 'Einstellungen', text: 'Design, Zahleneingabe, Performancemodus, Backup – und das Tutorial.' },
+      { sel: '#btnFoodTracker', title: 'Essenstracker', text: 'Öffnet deinen Ernährungstracker. Beim ersten Öffnen gibt es dort eine eigene kurze Tour.', when: () => isFoodTrackerEnabled() },
+      { sel: '#btnStart', do: 'tap', title: 'Los geht’s', text: 'Tippe auf „Training starten“.' }
+    ]
+  },
+  {
+    id: 'startSelect', detect: '#startGrid',
+    steps: [
+      { sel: '#startGrid', title: 'Kategorien', text: 'Jede Kachel ist eine Trainingsart. Bei A/B-Kacheln startet A oder B sofort das passende Training.' },
+      { sel: '.start-cell[data-editmode]', do: 'longpress', title: 'Gedrückt halten', text: 'Halte eine Kachel gedrückt: Dort kannst du sie umbenennen, einfärben oder ausblenden. Probier’s aus – und schließ das Fenster danach wieder.' },
+      { sel: '#btnAddCategory', title: 'Mehr hinzufügen', text: 'Mit + legst du eine eigene Kategorie an oder trägst ein vergangenes Training nach.' },
+      { sel: '.split-cell-top, .start-edit-btn', do: 'tap', title: 'Übungen festlegen', text: 'Tippe auf den Namen einer Kachel (bzw. auf ✎), um festzulegen, welche Übungen drankommen.' }
+    ]
+  },
+  {
+    id: 'modeEdit', detect: '#btnModeAddExercise',
+    steps: [
+      { sel: '.period-btn[data-tab]', title: 'Split A / B', text: 'Zwei Trainingspläne zum Abwechseln. Die App merkt sich, welcher als Nächstes dran ist.' },
+      { sel: '#modeEditRows .muscle-group-header', do: 'tap', title: 'Übungen auswählen', text: 'Tippe auf eine Muskelgruppe, um sie aufzuklappen.' },
+      { sel: '#modeEditRows .free-row:not(.checked)', do: 'tap', title: 'Antippen = auswählen', text: 'Tippe eine Übung an – sie wird ausgewählt (oder wieder abgewählt).' },
+      { sel: '.mode-sel-list .free-row, #modeEditRows:not(:has(.muscle-group-header)) .free-row.checked', watch: '#modeEditRows', do: 'drag', title: 'Reihenfolge', text: 'Die ausgewählten Übungen kommen in dieser Reihenfolge dran. Halte eine gedrückt und zieh sie an eine andere Stelle.', when: () => document.querySelectorAll('#modeEditRows .free-row.checked').length > 1 },
+      { sel: '#btnModeAddExercise', title: 'Neue Übung', text: 'Hier legst du eigene Übungen an oder wählst aus den Vorlagen – sie landen direkt im Split.' },
+      { sel: '#btnBack', do: 'tap', title: 'Fertig', text: 'Alles wird automatisch gespeichert. Tippe auf ← zurück.' }
+    ]
+  },
+  {
+    id: 'startTraining', detect: '#startGrid', after: ['modeEdit'],
+    steps: [
+      { sel: '.split-cell-btn, .start-option:not(.frei)', do: 'tap', title: 'Erstes Training', text: 'Tippe jetzt auf eine Kategorie (bei A/B auf A oder B), um ein Training zu starten.' }
+    ]
+  },
+  {
+    id: 'active', detect: '#thumbAdd',
+    steps: [
+      { sel: '.thumb-strip', title: 'Deine Übungen', text: 'Antippen springt zu einer Übung. Gedrückt halten und ziehen sortiert sie um.' },
+      { sel: '#currentSets', title: 'Sätze', text: 'Gewicht und Wiederholungen eintragen und den Satz abhaken. Vom letzten Mal ist alles schon vorausgefüllt.' },
+      { sel: '#btnAddSet', do: 'tap', title: 'Satz hinzufügen', text: 'Tippe hier, um einen weiteren Satz hinzuzufügen.' },
+      { sel: '#plateEl', title: 'Pause', text: 'Nach jedem abgehakten Satz läuft hier die Pause herunter. Antippen für eine andere Pausenlänge.' },
+      { sel: '#btnActiveTools', title: 'Trainingstools', text: 'Hilfen wie Scheibenrechner und Aufwärmsätze.' },
+      { sel: '#thumbAdd', do: 'tap', title: 'Übung dazunehmen', text: 'Tippe auf +, um spontan eine Übung dazuzunehmen – mit Suche. Schließ das Fenster danach einfach wieder.' },
+      { sel: '#btnActiveBack', title: 'Zwischendurch raus', text: 'Führt zur Startseite – das Training läuft im Hintergrund weiter und ist oben jederzeit wieder erreichbar.' },
+      { title: 'Training beenden', text: 'Bei der letzten Übung (oder sobald alles abgehakt ist) erscheint unten „Training beenden“. Danach gibt es eine Zusammenfassung mit deinen Rekorden. Viel Spaß beim Training!' }
+    ]
+  },
+  {
+    id: 'summary', detect: '#btnSummaryDone',
+    steps: [
+      { sel: '#btnSummaryPdf, #btnSummaryShare', title: 'Teilen & PDF', text: 'Die Einheit als PDF sichern oder teilen.' },
+      { sel: '#btnSummaryDone', do: 'tap', title: 'Geschafft!', text: 'Tippe auf „Fertig“ – die Einheit steht jetzt im Verlauf.' }
+    ]
+  },
+  {
+    id: 'homeAfter', detect: '#btnStart', after: ['summary'],
+    steps: [
+      { sel: '#btnProgress', do: 'tap', title: 'Fortschritt', text: 'Schau dir deine Statistiken an – tippe auf „Statistiken“.' }
+    ]
+  },
+  {
+    id: 'progress', detect: '#cardMuscleBalance',
+    steps: [
+      { sel: '#cardWeightStats, #cardTimeStats', title: 'Übersicht', text: 'Kennzahlen deines Trainings. Karten antippen für Diagramme.' },
+      { sel: '#cardMuscleBalance', title: 'Muskelbalance', text: 'Zeigt, welche Muskelgruppen du viel oder wenig trainierst.' },
+      { sel: '#app .muscle-group-header', do: 'tap', title: 'Pro Übung', text: 'Tippe auf eine Muskelgruppe – darin findest du jede Übung mit Verlauf und Rekorden.' },
+      { sel: '#btnProgressExportPdf', title: 'Export', text: 'Deine Statistik als PDF. Das war’s mit dem Rundgang – Einstellungen und Übungen werden erklärt, sobald du sie öffnest.' }
+    ]
+  },
+  {
+    id: 'plan', detect: '#planSearch',
+    steps: [
+      { sel: '#planSearch', title: 'Suchen', text: 'Nach Übung oder Muskel filtern.' },
+      { sel: '#planRowsContainer .muscle-group-header', do: 'tap', title: 'Gruppe öffnen', text: 'Tippe auf eine Muskelgruppe.' },
+      { sel: '#planRowsContainer .muscle-group-body', title: 'Übung bearbeiten', text: 'Übung antippen: Sätze, Wiederholungen, Gewichtsschritte, Bild und mehr ändern.' },
+      { sel: '#btnAdd', title: 'Übung hinzufügen', text: 'Eigene Übung Schritt für Schritt anlegen oder fertige aus den Vorlagen wählen.' }
+    ]
+  },
+  {
+    id: 'settings', detect: '#tutorialToggle',
+    steps: [
+      { sel: '#foodTrackerToggle', title: 'Essenstracker', text: 'Schaltet den Ernährungstracker ein – er erscheint dann oben auf der Startseite.' },
+      { sel: '#perfModeToggle', title: 'Performancemodus', text: 'Schlägt dir automatisch mehr Wiederholungen oder Gewicht vor, wenn du stagnierst.' },
+      { sel: '#rpeToggle', title: 'RPE', text: 'Pro Satz die gefühlte Anstrengung erfassen – fließt in die Vorschläge ein.' },
+      { sel: '#btnExport', title: 'Backup', text: 'Sichere regelmäßig deine Daten als Datei – und spiel sie bei Bedarf wieder ein.' },
+      { sel: '#tutorialToggle', title: 'Tutorial', text: 'Hier schaltest du die Tour aus – oder später wieder ein, um alles noch einmal zu sehen.' }
+    ]
+  },
+  {
+    id: 'food', detect: '#ftStatsBtn', when: () => isFoodTrackerEnabled(),
+    steps: [
+      { title: 'Essenstracker', text: 'Hier erfasst du, was du isst – Kalorien und Makros pro Tag.' },
+      { sel: '#dLabel', title: 'Tag wechseln', text: 'Pfeile oder Wischen blättern durch die Tage, Datum antippen öffnet den Kalender.' },
+      { sel: '#ftStatsBtn', title: 'Tagesübersicht', text: 'Kalorien und Makros von heute. Antippen öffnet die Statistik.' },
+      { sel: '#ftCopyPrevBtn', title: 'Wie gestern', text: 'Übernimmt die Einträge vom Vortag mit einem Tipp.' },
+      { sel: '#settingsBtn', title: 'Ziele', text: 'Kalorien- und Makroziele festlegen, Daten sichern.' },
+      { sel: '.meal-add', do: 'tap', title: 'Essen eintragen', text: 'Tippe bei einer Mahlzeit auf +.' }
+    ]
+  },
+  {
+    id: 'foodAdd', detect: '#ftFoodSearchInput', when: () => isFoodTrackerEnabled(),
+    steps: [
+      { sel: '#ftFoodSearchInput', title: 'Suchen', text: 'Lebensmittel eintippen – erst aus deinen eigenen, auf Wunsch auch online.' },
+      { sel: '#ftScanBtn', title: 'Barcode', text: 'Verpackung scannen und Nährwerte automatisch übernehmen.' },
+      { sel: '#ftNewCustomFoodBtn', title: 'Eigenes Lebensmittel', text: 'Selbst anlegen, wenn es nichts Passendes gibt. Viel Spaß!' }
+    ]
+  }
+];
+
+const TUTORIAL_POPUP_SEL = '.add-exercise-overlay, .centered-overlay';
+let tutorialRunning = null;   // { chapter, index, waiting, holdWatch }
+let tutorialCheckTimer = null;
+
+function isTutorialOn(){
+  if (!plan) return false;
+  // Noch nie entschieden: bei einer frischen Installation (keine Einheiten, keine Werte)
+  // startet die Tour automatisch; wer die App schon nutzt, schaltet sie in den Einstellungen ein.
+  if (plan.tutorialMode === undefined){
+    const fresh = (!Array.isArray(sessions) || !sessions.length) &&
+      !(typeof lastPerformance === 'object' && lastPerformance && Object.keys(lastPerformance).length);
+    plan.tutorialMode = fresh;
+    plan.tutorialDone = [];
+    saveJSON('plan', plan);
+  }
+  return !!plan.tutorialMode;
+}
+
+// Essenstracker-Kapitel kommen auch nach Ende der Tour noch, sobald man den Tracker zum ersten
+// Mal öffnet — außer die Tour wurde per "Überspringen/Tutorial beenden" abgebrochen.
+const TUTORIAL_FOOD_CHAPTERS = ['food', 'foodAdd'];
+function tutorialFoodPending(){
+  return !!(plan && !plan.tutorialMode && !plan.tutorialStopped && isFoodTrackerEnabled() &&
+    Array.isArray(plan.tutorialDone) && plan.tutorialDone.length &&
+    TUTORIAL_FOOD_CHAPTERS.some(id => !plan.tutorialDone.includes(id)));
+}
+function tutorialChapterEligible(c){
+  return isTutorialOn() || (TUTORIAL_FOOD_CHAPTERS.includes(c.id) && tutorialFoodPending());
+}
+
+function tutorialVisible(el){
+  if (!el || el.closest('#tutorialOverlay')) return false;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+}
+function tutorialFind(sel){
+  if (!sel) return null;
+  return Array.from(document.querySelectorAll(sel)).find(tutorialVisible) || null;
+}
+function tutorialPopupOpen(){ return !!document.querySelector(TUTORIAL_POPUP_SEL); }
+
+function scheduleTutorialCheck(){
+  if (tutorialRunning){
+    // Gleiche Ansicht neu gerendert → Spotlight nachziehen; Ansicht verlassen → siehe unten.
+    clearTimeout(tutorialCheckTimer);
+    tutorialCheckTimer = setTimeout(onTutorialViewChanged, 120);
+    return;
+  }
+  if (!isTutorialOn() && !tutorialFoodPending()) return;
+  clearTimeout(tutorialCheckTimer);
+  tutorialCheckTimer = setTimeout(checkTutorial, 600);
+}
+
+function checkTutorial(){
+  if ((!isTutorialOn() && !tutorialFoodPending()) || tutorialRunning) return;
+  // Popup offen (z. B. Körpergewicht-Abfrage beim ersten Start): später erneut prüfen.
+  if (tutorialPopupOpen()){ clearTimeout(tutorialCheckTimer); tutorialCheckTimer = setTimeout(checkTutorial, 1000); return; }
+  const done = new Set(plan.tutorialDone || []);
+  const chapter = TUTORIAL_CHAPTERS.find(c =>
+    !done.has(c.id) && tutorialChapterEligible(c) && (!c.when || c.when()) &&
+    (!c.after || c.after.every(a => done.has(a))) && tutorialFind(c.detect));
+  if (!chapter) return;
+  tutorialRunning = { chapter, index: -1, waiting: false, holdWatch: false };
+  advanceTutorial();
+}
+
+// Nächsten passenden Schritt suchen (Elemente können erst durch die vorige Aktion entstehen).
+function advanceTutorial(){
+  const run = tutorialRunning;
+  if (!run) return;
+  const steps = run.chapter.steps;
+  let i = run.index + 1;
+  while (i < steps.length){
+    const s = steps[i];
+    if ((!s.when || s.when()) && (!s.sel || tutorialFind(s.sel))) break;
+    i++;
+  }
+  if (i >= steps.length){ endTutorialChapter(); return; }
+  run.index = i;
+  run.waiting = false;
+  run.holdWatch = false;
+  renderTutorialStep();
+}
+
+function onTutorialViewChanged(){
+  const run = tutorialRunning;
+  if (!run) return;
+  if (!tutorialFind(run.chapter.detect)){
+    // Ansicht verlassen: kam das durch die Mitmach-Aktion (oder war gerade eine dran), gilt
+    // das Kapitel als erledigt; sonst beim nächsten Besuch erneut zeigen.
+    const step = currentTutorialStep();
+    const finished = run.waiting || (step && step.do);
+    tutorialRunning = null;
+    removeTutorialOverlay();
+    if (finished) markTutorialChapterDone(run.chapter.id).then(scheduleTutorialCheck);
+    else scheduleTutorialCheck();
+    return;
+  }
+  if (!run.waiting) positionTutorialStep();
+}
+
+async function markTutorialChapterDone(id){
+  const done = new Set(plan.tutorialDone || []);
+  done.add(id);
+  plan.tutorialDone = Array.from(done);
+  // Fertig, sobald alle Trainings-Kapitel gesehen sind (Essenstracker siehe tutorialFoodPending()).
+  const remaining = TUTORIAL_CHAPTERS.filter(c => !done.has(c.id) &&
+    !(TUTORIAL_FOOD_CHAPTERS.includes(c.id) && !isFoodTrackerEnabled()));
+  if (plan.tutorialMode && !remaining.length){
+    plan.tutorialMode = false;
+    if (typeof showTopToast === 'function') showTopToast('Tutorial abgeschlossen');
+    const tg = document.getElementById('tutorialToggle');
+    if (tg){ tg.classList.remove('on'); tg.setAttribute('aria-checked', 'false'); }
+  }
+  await saveJSON('plan', plan);
+}
+
+function endTutorialChapter(){
+  if (!tutorialRunning) return;
+  const id = tutorialRunning.chapter.id;
+  tutorialRunning = null;
+  removeTutorialOverlay();
+  markTutorialChapterDone(id).then(scheduleTutorialCheck);
+}
+
+async function stopTutorialCompletely(){
+  tutorialRunning = null;
+  removeTutorialOverlay();
+  plan.tutorialMode = false;
+  plan.tutorialStopped = true;
+  await saveJSON('plan', plan);
+  if (typeof showTopToast === 'function') showTopToast('Tutorial aus – in den Einstellungen wieder aktivierbar');
+}
+
+function removeTutorialOverlay(){
+  const el = document.getElementById('tutorialOverlay');
+  if (el) el.remove();
+  window.removeEventListener('resize', positionTutorialStep);
+}
+
+function currentTutorialStep(){
+  const run = tutorialRunning;
+  return run && run.index >= 0 ? run.chapter.steps[run.index] : null;
+}
+
+function renderTutorialStep(){
+  const run = tutorialRunning;
+  const step = currentTutorialStep();
+  if (!step) return;
+  removeTutorialOverlay();
+  const visibleSteps = run.chapter.steps.filter(s => !s.when || s.when());
+  const pos = Math.max(1, visibleSteps.indexOf(step) + 1);
+  const isFirstEver = run.chapter.id === 'home' && run.index === 0;
+  const isLast = !run.chapter.steps.slice(run.index + 1).some(s => !s.when || s.when());
+
+  const overlay = document.createElement('div');
+  overlay.id = 'tutorialOverlay';
+  overlay.className = 'tutorial-overlay';
+  overlay.innerHTML = `
+    <div class="tutorial-spot${step.do ? ' tutorial-spot-action' : ''}" id="tutorialSpot"></div>
+    <div class="tutorial-card" id="tutorialCard" role="dialog" aria-live="polite">
+      <div class="tutorial-count">${pos} / ${visibleSteps.length}</div>
+      <div class="tutorial-title">${step.title}</div>
+      <div class="tutorial-text">${step.text}</div>
+      <div class="tutorial-actions">
+        <button type="button" class="tutorial-skip" id="tutorialStop">${isFirstEver ? 'Überspringen' : 'Tutorial beenden'}</button>
+        ${step.do
+          ? `<button type="button" class="tutorial-skip tutorial-skip-step" id="tutorialNext">Schritt überspringen ›</button>`
+          : `<button type="button" class="btn btn-primary btn-small" id="tutorialNext">${isFirstEver ? 'Los geht’s' : isLast ? 'Verstanden' : 'Weiter'}</button>`}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  document.getElementById('tutorialNext').onclick = () => advanceTutorial();
+  document.getElementById('tutorialStop').onclick = stopTutorialCompletely;
+
+  const target = tutorialFind(step.sel);
+  if (target){
+    const r = target.getBoundingClientRect();
+    if (r.top < 70 || r.bottom > window.innerHeight - 220){
+      target.scrollIntoView({ block: 'center', behavior: 'instant' });
+    }
+  }
+  positionTutorialStep();
+  window.addEventListener('resize', positionTutorialStep);
+  requestAnimationFrame(() => overlay.classList.add('show'));
+}
+
+function positionTutorialStep(){
+  const step = currentTutorialStep();
+  const spot = document.getElementById('tutorialSpot');
+  const card = document.getElementById('tutorialCard');
+  if (!step || !spot || !card) return;
+  const target = tutorialFind(step.sel);
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cw = Math.min(340, vw - 24);
+  card.style.width = cw + 'px';
+  if (!target){
+    spot.style.display = 'none';
+    card.classList.add('tutorial-card-center');
+    card.style.left = Math.round((vw - cw) / 2) + 'px';
+    card.style.top = Math.round(vh / 2 - card.offsetHeight / 2) + 'px';
+    return;
+  }
+  card.classList.remove('tutorial-card-center');
+  const pad = 6;
+  const r = target.getBoundingClientRect();
+  const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+  const w = Math.min(vw - 4 - left, r.right + pad - left), h = Math.min(vh - 4 - top, r.bottom + pad - top);
+  spot.style.display = 'block';
+  Object.assign(spot.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
+  const ch = card.offsetHeight;
+  let cTop = top + h + 12;
+  if (cTop + ch > vh - 8) cTop = top - ch - 12;
+  if (cTop < 8) cTop = Math.max(8, vh - ch - 16);
+  let cLeft = r.left + r.width / 2 - cw / 2;
+  cLeft = Math.max(12, Math.min(vw - cw - 12, cLeft));
+  card.style.top = Math.round(cTop) + 'px';
+  card.style.left = Math.round(cLeft) + 'px';
+}
+
+// ── Eingaben während der Tour ────────────────────────────────────────────────────────────
+// Info-Schritt: nur die Karte ist bedienbar. Mitmach-Schritt: zusätzlich das hervorgehobene
+// Element (jedes passende, z. B. jede Kachel). Alles andere wird abgefangen.
+function tutorialEventAllowed(ev){
+  const t = ev.target;
+  if (!(t instanceof Element)) return true;
+  if (t.closest('#tutorialCard')) return true;
+  if (t.closest(TUTORIAL_POPUP_SEL)) return true; // Popups, die die Aktion geöffnet hat
+  const step = currentTutorialStep();
+  if (step && step.do && step.sel){
+    const hit = t.closest(step.sel);
+    if (hit && tutorialVisible(hit)) return true;
+  }
+  return false;
+}
+
+['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'contextmenu'].forEach(type => {
+  document.addEventListener(type, (ev) => {
+    const run = tutorialRunning;
+    if (!run || run.waiting || !document.getElementById('tutorialOverlay')) return;
+    if (!tutorialEventAllowed(ev)){
+      ev.stopPropagation();
+      if (type === 'click' || type === 'contextmenu') ev.preventDefault();
+      return;
+    }
+    const step = currentTutorialStep();
+    const onTarget = step && step.do && ev.target instanceof Element &&
+      ev.target.closest(step.sel) && !ev.target.closest('#tutorialCard');
+    if (!onTarget) return;
+    if (step.do === 'tap' && type === 'click') tutorialActionDone();
+    if (type === 'pointerdown' || type === 'touchstart') tutorialWatchHold(step, ev.target.closest(step.sel));
+  }, true);
+});
+
+// Gedrückt halten / Ziehen: erfolgreich, sobald ein Popup aufgeht (Long-Press) bzw. sich nach
+// dem Loslassen etwas an der Liste geändert hat (Drag). Ein kurzer Tipp zählt nicht.
+// Tipp: zählt auch ohne click-Event (manche Listen arbeiten nur mit Pointer-Events), sobald
+// sich das angetippte Element danach verändert hat oder verschwunden ist.
+function tutorialWatchHold(step, hitEl){
+  const run = tutorialRunning;
+  if (!run || run.holdWatch) return;
+  const startedAt = Date.now();
+  const target = tutorialFind(step.watch || step.sel);
+  const before = target ? target.innerHTML : '';
+  const hitBefore = hitEl ? hitEl.outerHTML : '';
+  run.holdWatch = true;
+  const onUp = () => {
+    document.removeEventListener('pointerup', onUp, true);
+    document.removeEventListener('touchend', onUp, true);
+    setTimeout(() => {
+      if (tutorialRunning !== run || run.waiting) return;
+      run.holdWatch = false;
+      const nowEl = tutorialFind(step.watch || step.sel);
+      const changed = nowEl && nowEl.innerHTML !== before;
+      if (step.do === 'drag' && Date.now() - startedAt > 400 && changed) tutorialActionDone();
+      if (step.do === 'tap' && hitEl && (!hitEl.isConnected || hitEl.outerHTML !== hitBefore)) tutorialActionDone();
+    }, 450);
+  };
+  document.addEventListener('pointerup', onUp, true);
+  document.addEventListener('touchend', onUp, true);
+  if (step.do === 'longpress'){
+    const poll = setInterval(() => {
+      if (tutorialRunning !== run || run.waiting){ clearInterval(poll); return; }
+      if (tutorialPopupOpen()){ clearInterval(poll); tutorialActionDone(); }
+      else if (Date.now() - startedAt > 3000) clearInterval(poll);
+    }, 100);
+  }
+}
+
+// Aktion ausgeführt: Tour ausblenden, warten bis Popups zu sind und die Ansicht steht, dann
+// im selben Kapitel weitermachen — oder, falls in eine andere Ansicht gewechselt wurde, das
+// dortige Kapitel übernehmen lassen (siehe onTutorialViewChanged()).
+function tutorialActionDone(){
+  const run = tutorialRunning;
+  if (!run || run.waiting) return;
+  run.waiting = true;
+  const overlay = document.getElementById('tutorialOverlay');
+  if (overlay) overlay.classList.remove('show');
+  const startedAt = Date.now();
+  const poll = setInterval(() => {
+    if (tutorialRunning !== run){ clearInterval(poll); return; }
+    if (Date.now() - startedAt < 500 || tutorialPopupOpen()) return;
+    clearInterval(poll);
+    if (!tutorialFind(run.chapter.detect)){ onTutorialViewChanged(); return; }
+    advanceTutorial();
+  }, 150);
+}
+
+// Einstellungen: Tutorial ein-/ausschalten. Beim Einschalten von vorn beginnen.
+async function setTutorialMode(on){
+  plan.tutorialMode = !!on;
+  plan.tutorialStopped = !on;
+  if (on) plan.tutorialDone = [];
+  await saveJSON('plan', plan);
+  if (on) goHome();
+  else { tutorialRunning = null; removeTutorialOverlay(); }
+}
+
+(function initTutorialObserver(){
+  const appEl = document.getElementById('app');
+  if (!appEl) return;
+  new MutationObserver(scheduleTutorialCheck).observe(appEl, { childList: true });
+  scheduleTutorialCheck();
+})();

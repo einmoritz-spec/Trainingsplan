@@ -968,6 +968,13 @@ function renderSettings(){
     </div>
 
     <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
+      <span class="mg-name">Tutorial</span>
+      <button class="toggle-switch ${plan.tutorialMode ? 'on' : ''}" id="tutorialToggle" type="button" role="switch" aria-checked="${!!plan.tutorialMode}" aria-label="Tutorial">
+        <span class="toggle-knob"></span>
+      </button>
+    </div>
+
+    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
       <span class="mg-name">Essenstracker</span>
       <button class="toggle-switch ${foodTrackerEnabled ? 'on' : ''}" id="foodTrackerToggle" type="button" role="switch" aria-checked="${foodTrackerEnabled}" aria-label="Essenstracker">
         <span class="toggle-knob"></span>
@@ -1253,6 +1260,11 @@ function renderSettings(){
     plan.weekStripEnabled = !weekStripEnabled;
     await saveJSON('plan', plan);
     renderSettings();
+  };
+
+  document.getElementById('tutorialToggle').onclick = async () => {
+    if (plan.tutorialMode) { await setTutorialMode(false); renderSettings(); }
+    else await setTutorialMode(true);
   };
 
   document.getElementById('foodTrackerToggle').onclick = async () => {
