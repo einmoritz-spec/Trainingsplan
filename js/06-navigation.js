@@ -262,7 +262,7 @@ function resetAllAccordions(){
   progressGroupOpen = new Set();
   planGroupOpen = new Set();
   statsChartOpen = new Set();
-  exerciseProgressChartOpen = new Set();
+  exerciseProgressChartOpen = new Set(); exerciseProgressAutoFor = null;
   muscleBalanceDrilldown = null;
   timeBalanceDrilldown = null;
 }

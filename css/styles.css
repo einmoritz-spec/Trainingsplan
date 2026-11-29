@@ -2797,3 +2797,72 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .dash-pr{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--accent); border:1px solid var(--accent); border-radius:5px; padding:1px 5px; opacity:.9; }
 .dash-ex-more{ display:block; width:100%; background:none; border:none; color:var(--muted); font-size:13px; padding:12px 0; cursor:pointer; }
 .dash-all-ex{ margin-top:12px; }
+
+/* =========================================================================
+   Übungen: Gesamtübersicht (Statistik → Alle Übungen) und Übungsdetail
+   ========================================================================= */
+.ex-all{ margin-top:6px; }
+.ex-all-head h2{ font-size:26px; font-weight:700; letter-spacing:-.01em; margin:0; color:var(--text); }
+.ex-all-sub{ font-size:13px; color:var(--muted); margin:2px 0 14px; }
+.ex-search{
+  width:100%; background:var(--surface); border:1px solid var(--border); border-radius:12px;
+  padding:11px 13px; font-size:14px; color:var(--text); margin-bottom:12px; outline:none;
+}
+.ex-search:focus{ border-color:var(--accent); }
+.ex-chips{ display:flex; gap:7px; margin:0 -16px 6px; padding:0 16px 4px; overflow-x:auto; scrollbar-width:none; }
+.ex-chips::-webkit-scrollbar{ display:none; }
+.ex-chip{
+  flex:none; display:flex; align-items:center; gap:7px; padding:7px 12px; border-radius:99px;
+  border:1px solid var(--border); background:none; color:var(--muted); font-size:13px;
+}
+.ex-chip i{ width:8px; height:8px; border-radius:50%; background:var(--c); }
+.ex-chip.on{ border-color:var(--accent); color:var(--accent); background:rgba(217,199,74,.08); }
+.ex-group{ margin-top:6px; }
+.ex-group-head{ display:flex; align-items:center; gap:9px; margin:16px 2px 8px; }
+.ex-group-head i{ width:9px; height:9px; border-radius:50%; background:var(--c); }
+.ex-group-head b{ font:600 11.5px 'JetBrains Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+.ex-group-head span{ margin-left:auto; font-size:12px; color:var(--muted); opacity:.7; }
+.ex-row{
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:12px;
+  background:var(--surface); border:1px solid var(--border); border-left:3px solid var(--c);
+  border-radius:12px; padding:12px 14px 12px 13px; margin-bottom:7px; cursor:pointer;
+}
+.ex-row:active{ background:var(--surface-2); }
+.ex-row-name{ font-size:16px; font-weight:600; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ex-row-hint{ font-size:12.5px; color:var(--muted); margin-top:1px; }
+.ex-row-meta{ display:flex; align-items:center; gap:8px; margin-top:3px; font:12px 'JetBrains Mono', monospace; color:var(--muted); }
+.ex-row-val{ display:flex; align-items:center; gap:12px; white-space:nowrap; }
+.ex-row-num{ text-align:right; }
+.ex-row-num b{ display:block; font:700 17px 'JetBrains Mono', monospace; color:var(--text); }
+.ex-row-num b u{ text-decoration:none; font:400 11px var(--font-app, 'Inter', sans-serif); color:var(--muted); }
+.ex-d{ display:block; font:600 11.5px 'JetBrains Mono', monospace; font-style:normal; color:#7cc576; }
+.ex-d.neg{ color:var(--accent-2); }
+.ex-d.flat{ color:var(--muted); }
+.ex-spark{ display:block; flex:none; }
+
+/* Übungsdetail: Kopfbereich mit Kennzahlen */
+.ex-hero{
+  display:block; margin:4px 0 12px; padding:16px; border-radius:16px; border:1px solid var(--border);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, transparent), transparent 62%), var(--surface);
+  color:var(--text); font-family:inherit; font-size:inherit; gap:0;
+}
+.ex-hero-group{ display:inline-flex; align-items:center; gap:7px; font:600 11px 'JetBrains Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--c); }
+.ex-hero-group i{ width:8px; height:8px; border-radius:50%; background:var(--c); }
+.ex-hero-title{ margin:6px 0 0; font-size:26px; line-height:1.15; font-weight:700; letter-spacing:-.01em; }
+.ex-hero-hint{ font-size:17px; font-weight:400; color:var(--muted); }
+.ex-kpis{ display:grid; grid-template-columns:1.4fr .85fr 1.45fr; gap:8px; margin-top:14px; }
+.ex-kpi{ background:rgba(0,0,0,.25); border-radius:11px; padding:10px 11px; min-width:0; }
+html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
+.ex-kpi small{ display:block; font:10px 'JetBrains Mono', monospace; letter-spacing:.04em; color:var(--muted); }
+.ex-kpi b{ display:block; font:700 18px 'JetBrains Mono', monospace; white-space:nowrap; color:var(--text); }
+.ex-kpi.wide b{ font-size:15px; padding-top:3px; }
+/* Zeitraum als Segment-Schalter */
+.ex-hero ~ .period-row{ gap:0; padding:3px; background:var(--surface); border:1px solid var(--border); border-radius:11px; margin:0 0 12px; }
+.ex-hero ~ .period-row .period-btn{ border:none; background:none; padding:8px 4px; border-radius:8px; }
+.ex-hero ~ .period-row .period-btn.active{ background:var(--surface-2); color:var(--accent); }
+/* Statistik-Zeilen mit Mini-Verlauf */
+#exerciseStatsList .muscle-group{ margin-top:8px !important; margin-bottom:0; }
+#exerciseStatsList .muscle-group-header{ border-radius:13px; padding:12px 14px; gap:10px; }
+#exerciseStatsList .mg-name{ font-size:14px; color:var(--muted); font-weight:500; flex:1; min-width:0; line-height:1.25; }
+#exerciseStatsList .mg-meta{ display:flex; align-items:center; gap:8px; flex:none; }
+.ex-kpi b u{ text-decoration:none; font-size:12px; font-weight:500; color:var(--muted); }

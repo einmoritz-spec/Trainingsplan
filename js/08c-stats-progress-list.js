@@ -9,6 +9,102 @@
 --------------------------------------------------- */
 // "Alle Übungen" (Liste nach Muskelgruppen) unter dem Dashboard auf-/zugeklappt
 let progressAllExercisesOpen = false;
+
+/* ---------- Neues Design: Übungsübersicht + Übungsdetail ---------- */
+// Kleiner Verlauf (Linie + Endpunkt) für Zeilen und Kennzahlen.
+function exSparkSVG(series, color, w, h){
+  w = w || 62; h = h || 26;
+  const d = (series || []).filter(v => typeof v === 'number' && isFinite(v));
+  if (d.length < 2) return '';
+  const mn = Math.min(...d), mx = Math.max(...d), r = (mx - mn) || 1;
+  const pts = d.map((v, i) => [i * (w - 4) / (d.length - 1) + 2, h - 3 - (v - mn) / r * (h - 8)]);
+  const ln = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('');
+  const e = pts[pts.length - 1];
+  return `<svg class="ex-spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path d="${ln}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${e[0].toFixed(1)}" cy="${e[1].toFixed(1)}" r="2.6" fill="${color}"/></svg>`;
+}
+function exDaysAgoText(dateIso){
+  const d = new Date(dateIso); if (isNaN(d)) return '–';
+  const a = new Date(); a.setHours(0,0,0,0); d.setHours(0,0,0,0);
+  const n = Math.round((a - d) / 86400000);
+  if (n <= 0) return 'heute';
+  if (n === 1) return 'gestern';
+  return `vor ${n} Tagen`;
+}
+let progressAllQuery = '';
+let progressAllGroup = 'all';
+// Eine Zeile der Gesamtübersicht: Gruppenfarbe links, Name + Ausrüstung, Einheiten (+ Rekord),
+// rechts Verlauf, Bestwert und Veränderung zur vorigen Einheit.
+function exOverviewRowHTML(name, color){
+  const hist = exerciseHistory(name);
+  if (!hist.length) return '';
+  const last = hist[hist.length - 1];
+  const isTime = !!last.isTime;
+  const val = h => isTime ? h.maxSeconds : h.maxWeight;
+  const series = hist.map(val);
+  const prev = hist.length > 1 ? val(hist[hist.length - 2]) : null;
+  const cur = val(last);
+  const before = series.slice(0, -1);
+  const isPR = before.length > 0 && cur > Math.max(...before);
+  let deltaHTML = '';
+  if (prev !== null){
+    const dlt = Math.round((cur - prev) * 100) / 100;
+    if (dlt === 0) deltaHTML = '<em class="ex-d flat">±0</em>';
+    else if (dlt > 0) deltaHTML = `<em class="ex-d">▲ ${isTime ? fmtSec(dlt) : formatGermanNumber(dlt)}</em>`;
+    else deltaHTML = `<em class="ex-d neg">▼ ${isTime ? fmtSec(Math.abs(dlt)) : formatGermanNumber(Math.abs(dlt))}</em>`;
+  }
+  let main, unit = '';
+  if (isTime) main = fmtSec(cur);
+  else { main = formatGermanNumber(cur); unit = ' kg'; }
+  const m = name.match(NAME_TRAILING_PAREN);
+  const title = m ? esc(m[1]) : esc(name);
+  const hint = EXERCISE_NAME_HINTS[name] || (m ? m[2] : '');
+  return `<div class="ex-row progress-row" data-name="${escapeHtmlAttr(name)}" data-search="${escapeHtmlAttr(name.toLowerCase())}" role="button" tabindex="0" style="--c:${color}">
+    <div class="ex-row-text">
+      <div class="ex-row-name">${title}</div>
+      ${hint ? `<div class="ex-row-hint">${esc(hint)}</div>` : ''}
+      <div class="ex-row-meta"><span>${hist.length} ${hist.length === 1 ? 'Einheit' : 'Einheiten'}</span>${isPR ? '<span class="dash-pr">Rekord</span>' : ''}</div>
+    </div>
+    <div class="ex-row-val">${exSparkSVG(series.slice(-8), color, 62, 28)}<div class="ex-row-num"><b>${main}<u>${unit}</u></b>${deltaHTML}</div></div>
+  </div>`;
+}
+// Gesamtübersicht: Suche + Gruppen-Chips + nach Muskelgruppe gegliederte Zeilen.
+function allExercisesHTML(groups, orderedGroups){
+  const total = orderedGroups.reduce((n, g) => n + groups[g].length, 0);
+  const chips = [`<button type="button" class="ex-chip ${progressAllGroup === 'all' ? 'on' : ''}" data-g="all">Alle</button>`]
+    .concat(orderedGroups.map(g => `<button type="button" class="ex-chip ${progressAllGroup === g ? 'on' : ''}" data-g="${escapeHtmlAttr(g)}" style="--c:${muscleGroupColor(g)}"><i></i>${esc(g)}</button>`)).join('');
+  const body = orderedGroups.map(g => {
+    const color = muscleGroupColor(g);
+    return `<div class="ex-group" data-g="${escapeHtmlAttr(g)}" style="--c:${color}">
+      <div class="ex-group-head"><i></i><b>${esc(g)}</b><span>${groups[g].length} ${groups[g].length === 1 ? 'Übung' : 'Übungen'}</span></div>
+      ${groups[g].map(n => exOverviewRowHTML(n, color)).join('')}
+    </div>`;
+  }).join('');
+  return `<div class="ex-all">
+    <div class="ex-all-head"><h2>Übungen</h2><div class="ex-all-sub">${total} ${total === 1 ? 'Übung' : 'Übungen'} mit Verlauf · ${orderedGroups.length} ${orderedGroups.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'}</div></div>
+    <input type="search" id="exAllSearch" class="ex-search" placeholder="Übung suchen" value="${escapeHtmlAttr(progressAllQuery)}" autocomplete="off">
+    <div class="ex-chips">${chips}</div>
+    <div id="exAllBody">${body}</div>
+    <div class="history-empty" id="exAllEmpty" style="display:none;">Keine Übung gefunden.</div>
+  </div>`;
+}
+// Filter per DOM (kein Neuaufbau): Tastatur und Fokus bleiben beim Tippen erhalten.
+function applyAllExercisesFilter(){
+  const q = progressAllQuery.trim().toLowerCase();
+  let any = false;
+  document.querySelectorAll('#exAllBody .ex-group').forEach(grp => {
+    const groupOk = progressAllGroup === 'all' || grp.dataset.g === progressAllGroup;
+    let shown = 0;
+    grp.querySelectorAll('.ex-row').forEach(r => {
+      const ok = groupOk && (!q || r.dataset.search.includes(q));
+      r.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    grp.style.display = shown ? '' : 'none';
+    if (shown) any = true;
+  });
+  const empty = document.getElementById('exAllEmpty');
+  if (empty) empty.style.display = any ? 'none' : '';
+}
 function renderProgressList(){
   const names = [...new Set([
     ...plan.exercises.map(e => e.name),
@@ -24,34 +120,7 @@ function renderProgressList(){
   const orderedGroups = MUSCLE_GROUP_ORDER.filter(g => groups[g]);
   Object.keys(groups).forEach(g => { if (!orderedGroups.includes(g)) orderedGroups.push(g); });
 
-  const rows = orderedGroups.map(g => {
-    const groupNames = groups[g];
-    const isOpen = progressGroupOpen.has(g);
-    const itemsHTML = groupNames.map(name => {
-      const hist = exerciseHistory(name);
-      const last = hist[hist.length - 1];
-      const meta = `${hist.length} x · zuletzt ${last.isTime ? fmtSec(last.maxSeconds) : last.maxWeight + ' kg'}`;
-      return `
-        <div class="progress-row" data-name="${name}" role="button" tabindex="0">
-          <div>
-            <div class="progress-name">${exerciseNameHTML(name)}</div>
-            <div class="progress-meta">${meta}</div>
-          </div>
-          <span class="progress-chevron">›</span>
-        </div>`;
-    }).join('');
-    return `
-      <div class="muscle-group">
-        <button class="muscle-group-header" data-group="${g}" type="button">
-          <span class="mg-name">${g}</span>
-          <span class="mg-meta">${groupNames.length} Übung${groupNames.length === 1 ? '' : 'en'} <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
-        </button>
-        <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
-          ${itemsHTML}
-        </div>
-      </div>
-    `;
-  }).join('');
+  const rows = allExercisesHTML(groups, orderedGroups);
 
   const dashTiles = dashboardTiles();
   const recentNames = dashRecentExerciseNames(3);
@@ -95,13 +164,16 @@ function renderProgressList(){
       alert('PDF-Export ist gerade nicht verfügbar (Bibliothek konnte nicht geladen werden). Bitte Internetverbindung prüfen und erneut versuchen.');
     }
   };
-  app.querySelectorAll('.muscle-group-header').forEach(btn => {
-    btn.onclick = () => {
-      const g = btn.dataset.group;
-      if (progressGroupOpen.has(g)) progressGroupOpen.delete(g); else progressGroupOpen.add(g);
-      renderProgressList();
+  const exSearch = document.getElementById('exAllSearch');
+  if (exSearch) exSearch.oninput = () => { progressAllQuery = exSearch.value; applyAllExercisesFilter(); };
+  app.querySelectorAll('.ex-chip').forEach(c => {
+    c.onclick = () => {
+      progressAllGroup = c.dataset.g;
+      app.querySelectorAll('.ex-chip').forEach(x => x.classList.toggle('on', x === c));
+      applyAllExercisesFilter();
     };
   });
+  applyAllExercisesFilter();
   app.querySelectorAll('.progress-row').forEach(row => {
     row.onclick = () => goProgressDetail(row.dataset.name);
   });
@@ -110,6 +182,7 @@ function renderProgressList(){
 let exerciseProgressPeriod = 'month';
 
 let exerciseProgressChartOpen = new Set();
+let exerciseProgressAutoFor = null;
 // ---------- Statistik-Liste der Übungsdetailseite: entfernbar + per Drag umsortierbar ----------
 // Standardreihenfolge der Statistik-Akkordeons — getrennt nach Kraft-/Gewichtsübungen ("weight")
 // und Zeit-Übungen wie Plank ("time", siehe isTime-Zweig in renderExerciseProgress()).
@@ -365,6 +438,12 @@ function renderExerciseProgress(name){
   const planExForName = plan.exercises.find(e => e.name === name);
   const isTime = hist.length ? hist[0].isTime : (planExForName?.type === 'time');
   const period = exerciseProgressPeriod;
+  // Statistik-Zeile (Akkordeon) mit Mini-Verlauf im Kopf: grün = zuletzt besser, rot = schlechter.
+  const exAcc = (key, title, pts, color, fmt, chart) => {
+    const vals = pts.map(p => p.value);
+    const up = vals.length < 2 || vals[vals.length - 1] >= vals[vals.length - 2];
+    return chartAccordionHTML(exerciseProgressChartOpen, key, title, pts, color, fmt, chart, exSparkSVG(vals.slice(-8), up ? '#7cc576' : 'var(--accent-2)', 50, 22));
+  };
   const agg = (key) => aggregateHistoryPoints(hist.map(h => ({ date: h.date, value: h[key] })), period)
     .map(p => ({ label: p.label || shortDate(p.date), value: p.value, date: p.date }));
 
@@ -381,8 +460,8 @@ function renderExerciseProgress(name){
     summaryLine = `Bestwert: ${fmtSec(best)}`;
     labels = PROGRESS_STAT_LABELS.time;
     chartsMap = {
-      maxTime: () => chartAccordionHTML(exerciseProgressChartOpen, 'maxTime', labels.maxTime, points, cssVar('--accent'), fmtSec, buildLineChart(points, cssVar('--accent'), fmtSec)),
-      totalTime: () => chartAccordionHTML(exerciseProgressChartOpen, 'totalTime', labels.totalTime, totalPoints, cssVar('--accent'), fmtSec, buildLineChart(totalPoints, cssVar('--accent'), fmtSec))
+      maxTime: () => exAcc('maxTime', labels.maxTime, points, cssVar('--accent'), fmtSec, buildLineChart(points, cssVar('--accent'), fmtSec)),
+      totalTime: () => exAcc('totalTime', labels.totalTime, totalPoints, cssVar('--accent'), fmtSec, buildLineChart(totalPoints, cssVar('--accent'), fmtSec))
     };
   } else {
     statType = 'weight';
@@ -396,8 +475,8 @@ function renderExerciseProgress(name){
     const repsAvgPoints = agg('repsAvg').map(p => ({ ...p, value: Math.round(p.value * 10) / 10 }));
     labels = PROGRESS_STAT_LABELS.weight;
     chartsMap = {
-      repsMax: () => chartAccordionHTML(exerciseProgressChartOpen, 'repsMax', labels.repsMax, repsMaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE'), buildLineChart(repsMaxPoints, cssVar('--accent'))),
-      repsAvg: () => chartAccordionHTML(exerciseProgressChartOpen, 'repsAvg', labels.repsAvg, repsAvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE'), buildLineChart(repsAvgPoints, cssVar('--accent')))
+      repsMax: () => exAcc('repsMax', labels.repsMax, repsMaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE'), buildLineChart(repsMaxPoints, cssVar('--accent'))),
+      repsAvg: () => exAcc('repsAvg', labels.repsAvg, repsAvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE'), buildLineChart(repsAvgPoints, cssVar('--accent')))
     };
     if (usesExtraWeight){
       const weightPoints = agg('maxWeight');
@@ -414,18 +493,18 @@ function renderExerciseProgress(name){
       let runningTotal = 0;
       const cumulativeVolumePoints = volumePoints.map(p => { runningTotal += p.value; return { ...p, value: Math.round(runningTotal) }; });
       Object.assign(chartsMap, {
-        maxWeight: () => chartAccordionHTML(exerciseProgressChartOpen, 'maxWeight', labels.maxWeight, weightPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(weightPoints, cssVar('--accent'))),
-        cumulativeVolume: () => chartAccordionHTML(exerciseProgressChartOpen, 'cumulativeVolume', labels.cumulativeVolume, cumulativeVolumePoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(cumulativeVolumePoints, cssVar('--accent'))),
-        volume: () => chartAccordionHTML(exerciseProgressChartOpen, 'volume', labels.volume, volumePoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(volumePoints, cssVar('--accent'))),
-        volumeMax: () => chartAccordionHTML(exerciseProgressChartOpen, 'volumeMax', labels.volumeMax, volumeMaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(volumeMaxPoints, cssVar('--accent'))),
-        volumeAvg: () => chartAccordionHTML(exerciseProgressChartOpen, 'volumeAvg', labels.volumeAvg, volumeAvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(volumeAvgPoints, cssVar('--accent'))),
-        rm10Max: () => chartAccordionHTML(exerciseProgressChartOpen, 'rm10Max', labels.rm10Max, rm10MaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm10MaxPoints, cssVar('--accent'))),
-        rm10Avg: () => chartAccordionHTML(exerciseProgressChartOpen, 'rm10Avg', labels.rm10Avg, rm10AvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm10AvgPoints, cssVar('--accent'))),
-        rm1Max: () => chartAccordionHTML(exerciseProgressChartOpen, 'rm1Max', labels.rm1Max, rm1MaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm1MaxPoints, cssVar('--accent'))),
-        rm1Avg: () => chartAccordionHTML(exerciseProgressChartOpen, 'rm1Avg', labels.rm1Avg, rm1AvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm1AvgPoints, cssVar('--accent')))
+        maxWeight: () => exAcc('maxWeight', labels.maxWeight, weightPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(weightPoints, cssVar('--accent'))),
+        cumulativeVolume: () => exAcc('cumulativeVolume', labels.cumulativeVolume, cumulativeVolumePoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(cumulativeVolumePoints, cssVar('--accent'))),
+        volume: () => exAcc('volume', labels.volume, volumePoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(volumePoints, cssVar('--accent'))),
+        volumeMax: () => exAcc('volumeMax', labels.volumeMax, volumeMaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(volumeMaxPoints, cssVar('--accent'))),
+        volumeAvg: () => exAcc('volumeAvg', labels.volumeAvg, volumeAvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(volumeAvgPoints, cssVar('--accent'))),
+        rm10Max: () => exAcc('rm10Max', labels.rm10Max, rm10MaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm10MaxPoints, cssVar('--accent'))),
+        rm10Avg: () => exAcc('rm10Avg', labels.rm10Avg, rm10AvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm10AvgPoints, cssVar('--accent'))),
+        rm1Max: () => exAcc('rm1Max', labels.rm1Max, rm1MaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm1MaxPoints, cssVar('--accent'))),
+        rm1Avg: () => exAcc('rm1Avg', labels.rm1Avg, rm1AvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm1AvgPoints, cssVar('--accent')))
       });
       const best = hist.length ? Math.max(...hist.map(h => h.maxWeight)) : 0;
-      summaryLine = `Bestwert: ${best} kg`;
+      summaryLine = `Bestwert: ${formatGermanNumber(best)} kg`;
     } else {
       const bestReps = hist.length ? Math.max(...hist.map(h => h.repsMax)) : 0;
       summaryLine = `Bestwert: ${bestReps} Wdh`;
@@ -433,6 +512,14 @@ function renderExerciseProgress(name){
   }
 
   let order = progressStatsOrder(statType);
+  // Erste sichtbare Statistik beim Betreten der Seite einmal aufgeklappt (großer Verlauf direkt sichtbar)
+  if (exerciseProgressAutoFor !== name){
+    exerciseProgressAutoFor = name;
+    if (!exerciseProgressChartOpen.size){
+      const first = order.find(k => chartsMap[k] && progressStatVisibleForExercise(statType, name, k));
+      if (first) exerciseProgressChartOpen.add(first);
+    }
+  }
   // Baut nur den Inhalt von #exerciseStatsList frisch auf (nicht die ganze Seite) — wichtig für
   // wireProgressStatsReorder(), siehe Kommentar dort. Berücksichtigt sowohl die globale
   // Grundauswahl (Einstellungen) als auch den Pro-Übung-Override (openProgressStatsEditPrompt).
@@ -441,16 +528,25 @@ function renderExerciseProgress(name){
     return visible.map(k => chartsMap[k]()).join('');
   }
 
+  const exGroup = (planExForName && planExForName.muscleGroup) || '';
+  const exGroupColor = exGroup ? muscleGroupColor(exGroup) : 'var(--muted)';
+  const exLast = hist.length ? hist[hist.length - 1] : null;
+  const exBestText = summaryLine.replace(/^Bestwert:\s*/, '');
+  const exM = name.match(NAME_TRAILING_PAREN);
+  const exTitle = exM ? esc(exM[1]) : esc(name);
+  const exHint = EXERCISE_NAME_HINTS[name] || (exM ? exM[2] : '');
   app.innerHTML = `
-    <div class="brand">
-      <h1>${exerciseNameHTML(name)}</h1>
-    </div>
-    <div class="back-row">
+    <div class="back-row" style="margin-top:0;">
       <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
     </div>
-    <div class="progress-summary">
-      <span>${hist.length} Einheiten</span>
-      <span>${summaryLine}</span>
+    <div class="progress-summary ex-hero" style="--c:${exGroupColor}">
+      ${exGroup ? `<span class="ex-hero-group"><i></i>${esc(exGroup)}</span>` : ''}
+      <h1 class="ex-hero-title">${exTitle}${exHint ? ` <span class="ex-hero-hint">${esc(exHint)}</span>` : ''}</h1>
+      <div class="ex-kpis">
+        <div class="ex-kpi"><small>BESTWERT</small><b>${esc(exBestText).replace(/\s(kg|Wdh)$/, ' <u>$1</u>')}</b></div>
+        <div class="ex-kpi"><small>EINHEITEN</small><b>${hist.length}</b></div>
+        <div class="ex-kpi wide"><small>ZULETZT</small><b>${exLast ? exDaysAgoText(exLast.date) : '–'}</b></div>
+      </div>
     </div>
     <div class="period-row">
       ${Object.keys(PERIOD_LABELS).map(p => `

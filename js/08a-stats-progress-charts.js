@@ -615,7 +615,7 @@ function renderExerciseSessionDetail(sessionId, exerciseId){
 // Kopfzeilen-Muster wie in den Einstellungen (settingsAccordionSection()): Titel links, der
 // hervorgehobene letzte Wert (in der Diagrammfarbe) + Pfeil rechts, auch im zugeklappten
 // Zustand sichtbar — Diagramme selbst nehmen so keinen Platz weg, bis man sie antippt.
-function chartAccordionHTML(openSet, key, title, points, color, formatter, chartSVG){
+function chartAccordionHTML(openSet, key, title, points, color, formatter, chartSVG, sparkHTML){
   const isOpen = openSet.has(key);
   const fmt = formatter || (v => v);
   const last = points.length ? points[points.length - 1].value : null;
@@ -631,7 +631,7 @@ function chartAccordionHTML(openSet, key, title, points, color, formatter, chart
     <div class="muscle-group" style="margin-top:10px;">
       <button class="muscle-group-header" data-chartacc="${key}" data-group="${key}" type="button">
         <span class="mg-name">${title}</span>
-        <span class="mg-meta">${last !== null ? `<span style="font-family:'JetBrains Mono', monospace; font-weight:700; color:${color};">${fmt(last)}</span>${deltaHTML}` : ''} <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
+        <span class="mg-meta">${sparkHTML || ''}${last !== null ? `<span style="font-family:'JetBrains Mono', monospace; font-weight:700; color:${color};">${fmt(last)}</span>${deltaHTML}` : ''} <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
       </button>
       <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
         ${chartSVG}
