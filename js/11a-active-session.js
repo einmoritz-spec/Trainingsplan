@@ -160,14 +160,12 @@ function notificationsUsable(){
     && 'serviceWorker' in navigator;
 }
 
-// Standard AN (Nutzer, die die Berechtigung schon erteilt haben, sollen die Benachrichtigung
-// nicht plötzlich verlieren) — explizit über Einstellungen → Training abschaltbar, für alle,
-// bei denen sie (v. a. auf iOS/Apple, siehe Nutzer-Feedback) bei jeder Übung erneut ganz oben
-// aufploppt statt sich nur unauffällig zu aktualisieren. Ein einmal erteilter Berechtigungs-
-// Status bleibt davon unberührt — der Schalter steuert nur, ob showActiveTrainingNotification()
+// Standard AUS — nur wer den Schalter (Einstellungen → Training) bewusst einschaltet, bekommt
+// die Benachrichtigung mit der aktuellen Übung. Ein einmal erteilter Berechtigungs-Status
+// bleibt davon unberührt — der Schalter steuert nur, ob showActiveTrainingNotification()
 // die Berechtigung überhaupt NUTZT.
 function trainingNotificationEnabled(){
-  return !(plan && plan.trainingNotificationEnabled === false);
+  return !!(plan && plan.trainingNotificationEnabled === true);
 }
 
 // Fragt die Berechtigung an — bewusst NICHT beim App-Start, sondern erst beim ersten

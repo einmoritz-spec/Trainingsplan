@@ -1298,7 +1298,7 @@ function renderSettings(){
 
   const trainingNotificationToggleEl = document.getElementById('trainingNotificationToggle');
   if (trainingNotificationToggleEl) trainingNotificationToggleEl.onclick = async () => {
-    const wasEnabled = trainingNotificationEnabled(); // Standard AN (undefined zählt als an)
+    const wasEnabled = trainingNotificationEnabled(); // Standard AUS (undefined zählt als aus)
     plan.trainingNotificationEnabled = !wasEnabled;
     // Direkt reagieren, falls gerade ein Training läuft: beim Ausschalten die gerade
     // angezeigte Benachrichtigung sofort entfernen, beim Einschalten sofort neu setzen —
