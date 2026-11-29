@@ -2958,3 +2958,12 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .plan-card .plan-row-media{ margin-left:0; width:62px; }
 .ex-all .ex-acc-head{ padding-left:15px; }
 .ex-all .ex-row{ padding-left:14px; }
+/* Farbstreifen als Innenschatten: folgt der Rundung und läuft in den Ecken weich aus */
+.plan-all .ex-group .plan-row.plan-card, .ex-all .ex-acc-head, .ex-all .ex-row{ border-left:1px solid var(--border); overflow:visible; position:relative; }
+.plan-all .ex-group .plan-row.plan-card::before, .ex-all .ex-acc-head::before, .ex-all .ex-row::before{
+  content:''; display:block; position:absolute; inset:-1px; width:auto; height:auto; background:none;
+  border-radius:12px; box-shadow:inset 5px 0 0 -1px var(--c); pointer-events:none; z-index:2;
+}
+.ex-all .ex-acc-head::before{ border-radius:13px; }
+.plan-card .plan-row-media{ border-radius:11px 0 0 11px; overflow:hidden; }
+.plan-card .plan-row-thumb, .plan-card .plan-row-thumb-fallback{ border-radius:0; }
