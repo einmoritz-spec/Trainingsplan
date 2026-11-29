@@ -422,6 +422,8 @@ function renderTutorialStep(){
   overlay.id = 'tutorialOverlay';
   overlay.className = 'tutorial-overlay';
   overlay.innerHTML = `
+    <div class="tutorial-shade" data-shade="t"></div><div class="tutorial-shade" data-shade="b"></div>
+    <div class="tutorial-shade" data-shade="l"></div><div class="tutorial-shade" data-shade="r"></div>
     <div class="tutorial-spot${step.do ? ' tutorial-spot-action' : ''}" id="tutorialSpot"></div>
     <div class="tutorial-card" id="tutorialCard" role="dialog" aria-live="polite">
       <div class="tutorial-count">${pos} / ${visibleSteps.length}</div>
@@ -451,6 +453,22 @@ function renderTutorialStep(){
   requestAnimationFrame(() => overlay.classList.add('show'));
 }
 
+function setTutorialShades(hole){
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const boxes = !hole
+    ? { t: [0, 0, vw, vh], b: [0, 0, 0, 0], l: [0, 0, 0, 0], r: [0, 0, 0, 0] }
+    : {
+        t: [0, 0, vw, hole.top],
+        b: [0, hole.top + hole.h, vw, vh - hole.top - hole.h],
+        l: [0, hole.top, hole.left, hole.h],
+        r: [hole.left + hole.w, hole.top, vw - hole.left - hole.w, hole.h]
+      };
+  document.querySelectorAll('#tutorialOverlay [data-shade]').forEach(el => {
+    const [x, y, w, h] = boxes[el.dataset.shade];
+    Object.assign(el.style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
+  });
+}
+
 function positionTutorialStep(){
   const step = currentTutorialStep();
   const spot = document.getElementById('tutorialSpot');
@@ -462,26 +480,33 @@ function positionTutorialStep(){
   card.style.width = cw + 'px';
   if (!target){
     spot.style.display = 'none';
-    card.classList.add('tutorial-card-center');
+    setTutorialShades(null);
+    card.removeAttribute('data-place');
     card.style.left = Math.round((vw - cw) / 2) + 'px';
     card.style.top = Math.round(vh / 2 - card.offsetHeight / 2) + 'px';
     return;
   }
-  card.classList.remove('tutorial-card-center');
   const pad = 6;
   const r = target.getBoundingClientRect();
-  const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
-  const w = Math.min(vw - 4 - left, r.right + pad - left), h = Math.min(vh - 4 - top, r.bottom + pad - top);
+  const top = Math.max(2, r.top - pad), left = Math.max(2, r.left - pad);
+  const w = Math.min(vw - 2 - left, r.right + pad - left), h = Math.min(vh - 2 - top, r.bottom + pad - top);
   spot.style.display = 'block';
-  Object.assign(spot.style, { top: top + 'px', left: left + 'px', width: w + 'px', height: h + 'px' });
+  Object.assign(spot.style, { top: (top - 3) + 'px', left: (left - 3) + 'px', width: (w + 6) + 'px', height: (h + 6) + 'px' });
+  setTutorialShades({ top, left, w, h });
   const ch = card.offsetHeight;
-  let cTop = top + h + 12;
-  if (cTop + ch > vh - 8) cTop = top - ch - 12;
-  if (cTop < 8) cTop = Math.max(8, vh - ch - 16);
+  let place = 'below';
+  let cTop = top + h + 16;
+  if (cTop + ch > vh - 8){ cTop = top - ch - 16; place = 'above'; }
+  if (cTop < 8){ cTop = Math.max(8, vh - ch - 16); place = ''; }
   let cLeft = r.left + r.width / 2 - cw / 2;
   cLeft = Math.max(12, Math.min(vw - cw - 12, cLeft));
   card.style.top = Math.round(cTop) + 'px';
   card.style.left = Math.round(cLeft) + 'px';
+  if (place){
+    card.dataset.place = place;
+    const arrowX = Math.max(20, Math.min(cw - 20, r.left + r.width / 2 - cLeft));
+    card.style.setProperty('--arrow-x', Math.round(arrowX) + 'px');
+  } else card.removeAttribute('data-place');
 }
 
 // ── Eingaben während der Tour ────────────────────────────────────────────────────────────
