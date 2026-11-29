@@ -1013,10 +1013,19 @@ function renderSettings(){
         </button>
       </div>
       <div class="muscle-group-body" style="display:${perfModeOn ? 'block' : 'none'}">
-        <div style="padding:14px 16px 14px; text-align:left; font-size:14px; line-height:1.6;">
+        <div class="perf-setting-row">
+          <span>Wdh.-Bereich</span>
+          <span><input type="number" inputmode="numeric" min="1" max="50" class="inline-plain-input" id="perfRepsMinInput" enterkeyhint="done" value="${perfRepsRange().min}"> – <input type="number" inputmode="numeric" min="1" max="50" class="inline-plain-input" id="perfRepsMaxInput" enterkeyhint="done" value="${perfRepsRange().max}"></span>
+        </div>
+        <div class="perf-setting-row">
+          <span>Steigern nach</span>
+          <span class="perf-repeat-group">${[1, 2, 3].map(n => `<button type="button" class="perf-repeat-btn ${perfRepeatCount() === n ? 'active' : ''}" data-perf-repeat="${n}">${n}×</button>`).join('')}</span>
+        </div>
+        <div style="padding:6px 16px 14px; text-align:left; font-size:14px; line-height:1.6;">
           Bei Kardio-Übungen: Steigerung vorschlagen ab <input type="number" inputmode="numeric" min="2" max="20" step="1" class="inline-plain-input" id="perfThresholdInput" enterkeyhint="done" value="${perfThreshold}"> mal gleicher Dauer.
         </div>
         <div style="padding:0 16px 14px;">
+          <div style="font-size:13px; color:var(--muted); text-align:left; margin-bottom:2px;">Übungen mit Vorschlag pro Training</div>
           <div style="display:flex; align-items:center; gap:10px;">
             <input type="range" id="perfPercentageSlider" min="10" max="100" step="10" value="${perfPercentage}" style="flex:1; accent-color: var(--accent);">
             <span style="font-size:13px; color:var(--text); min-width:38px; text-align:right;" id="perfPercentageValue">${perfPercentage}%</span>
@@ -1398,6 +1407,32 @@ function renderSettings(){
     await saveJSON('plan', plan);
     renderSettings();
   };
+
+  const wirePerfRepsInput = (id, key) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.onkeydown = (ev) => { if (ev.key === 'Enter'){ ev.preventDefault(); el.blur(); } };
+    el.onchange = async () => {
+      let v = parseInt(el.value, 10);
+      if (!Number.isFinite(v)) v = key === 'perfRepsMin' ? 8 : 12;
+      plan[key] = Math.max(1, Math.min(50, v));
+      // Bereich immer gültig halten (min ≤ max)
+      const r = perfRepsRange();
+      if (key === 'perfRepsMin' && plan.perfRepsMin > r.max) plan.perfRepsMax = plan.perfRepsMin;
+      if (key === 'perfRepsMax' && plan.perfRepsMax < (Number.isInteger(plan.perfRepsMin) ? plan.perfRepsMin : 8)) plan.perfRepsMin = plan.perfRepsMax;
+      await saveJSON('plan', plan);
+      renderSettings();
+    };
+  };
+  wirePerfRepsInput('perfRepsMinInput', 'perfRepsMin');
+  wirePerfRepsInput('perfRepsMaxInput', 'perfRepsMax');
+  document.querySelectorAll('[data-perf-repeat]').forEach(btn => {
+    btn.onclick = async () => {
+      plan.perfRepeatCount = parseInt(btn.dataset.perfRepeat, 10);
+      await saveJSON('plan', plan);
+      renderSettings();
+    };
+  });
 
   const perfThresholdInputEl = document.getElementById('perfThresholdInput');
   if (perfThresholdInputEl){

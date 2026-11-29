@@ -116,7 +116,7 @@ const TUTORIAL_CHAPTERS = [
     id: 'settings', detect: '#tutorialToggle',
     steps: [
       { sel: '#foodTrackerToggle', title: 'Essenstracker', text: 'Schaltet den Ernährungstracker ein – er erscheint dann oben auf der Startseite.' },
-      { sel: '#perfModeToggle', title: 'Performancemodus', text: 'Schlägt dir automatisch mehr Wiederholungen oder Gewicht vor, wenn du stagnierst.' },
+      { sel: '#perfModeToggle', title: 'Performancemodus', text: 'Schlägt im Training automatisch vor: erst mehr Wiederholungen bis zum oberen Ende deines Bereichs, dann mehr Gewicht. Bereich und „Steigern nach“ stellst du hier ein.' },
       { sel: '#rpeToggle', title: 'RPE', text: 'Pro Satz die gefühlte Anstrengung erfassen – fließt in die Vorschläge ein.' },
       { sel: '#btnExport', title: 'Backup', text: 'Sichere regelmäßig deine Daten als Datei – und spiel sie bei Bedarf wieder ein.' },
       { sel: '#tutorialToggle', title: 'Tutorial', text: 'Hier schaltest du die Tour aus – oder später wieder ein, um alles noch einmal zu sehen.' }

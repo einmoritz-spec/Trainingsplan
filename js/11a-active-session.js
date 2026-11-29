@@ -739,36 +739,60 @@ function requiredMatchesFor(assisted){
   return assisted ? base + 1 : base;
 }
 
+// Wdh.-Bereich des Performancemodus (Einstellungen → Performancemodus, z. B. 8–12 oder 6–10).
+// Gilt für alle Kraftübungen gleich; Standard 8–12.
+function perfRepsRange(){
+  let min = Number.isInteger(plan.perfRepsMin) ? plan.perfRepsMin : 8;
+  let max = Number.isInteger(plan.perfRepsMax) ? plan.perfRepsMax : 12;
+  min = Math.max(1, Math.min(50, min));
+  max = Math.max(min, Math.min(50, max));
+  return { min, max };
+}
+// Nach wie vielen gleichen Einheiten (gleiches Gewicht + gleiche Wdh.) gesteigert wird: 1–5,
+// Standard 2 (Einstellungen → Performancemodus).
+function perfRepeatCount(){
+  const v = plan.perfRepeatCount;
+  return Number.isInteger(v) && v >= 1 && v <= 5 ? v : 2;
+}
+
+// Doppelte Progression im Wdh.-Bereich der Einstellungen:
+//  • Wurde in den letzten N Einheiten (N = perfRepeatCount()) in JEDEM Satz dasselbe Gewicht
+//    mit mindestens denselben Wdh. geschafft (= die vorausgefüllten Werte weight/reps),
+//    gibt es einen Vorschlag:
+//      – Wdh. noch unter dem oberen Rand → gleiches Gewicht, 1 Wdh. mehr
+//      – oberer Rand erreicht          → nächste Gewichtsstufe, Wdh. zurück auf den unteren Rand
+//  • Assistierte Übungen (Klimmzugmaschine, Dips): "mehr Gewicht" heißt dort weniger
+//    Unterstützung (nextGridWeight(..., -1)).
+//  • Übungen ohne Gewicht: nur Wdh. steigern (ohne Obergrenze).
+//  • RPE (falls aktiv): letzter Satz sehr hart (≥ RPE_HIGH_THRESHOLD) → kein Vorschlag;
+//    letzter Satz leicht (≤ 7) → eine Einheit weniger nötig.
 function checkPerformanceSuggestion(exerciseId, si, weight, reps, planEx){
-  if (weight == null || reps == null) return null;
+  if (reps == null) return null;
+  const noWeight = !!(planEx && planEx.noWeight);
+  const w = noWeight ? null : (weight == null ? 0 : weight);
   const assisted = !!(planEx && planEx.assisted);
-  const { min: repsMin, max: repsMax } = repsRangeFor(planEx);
+  const { min: repsMin, max: repsMax } = perfRepsRange();
   const history = lastPerformance[exerciseId];
-  // Doppelte Progression: erst wenn WIRKLICH JEDER Satz der letzten protokollierten Einheit
-  // (nicht nur der erste) den oberen Rand des Wdh.-Zielbereichs erreicht hat — UND dabei
-  // durchgehend dasselbe Gewicht genutzt wurde (sonst lässt sich "eine Stufe höher" nicht sauber
-  // ableiten) — gilt die aktuelle Gewichtsstufe als ausgereizt. Erst dann wird der nächste
-  // Gewichtsschritt vorgeschlagen, mit dem Wdh.-Ziel zurück auf den unteren Rand des Bereichs.
-  // Liegt auch nur ein Satz noch darunter, gibt es KEINEN Vorschlag — dort soll beim gleichen
-  // Gewicht einfach an den Wiederholungen weitergearbeitet werden, ganz ohne Popup dafür.
-  const lastSets = Array.isArray(history) && Array.isArray(history[0]) ? history[0] : null;
-  if (!lastSets || !lastSets.length) return null;
-  const baseWeight = lastSets[0].weight;
-  if (baseWeight == null) return null;
-  const allAtTop = lastSets.every(s => s && s.weight === baseWeight && s.reps != null && s.reps >= repsMax);
-  if (!allAtTop) return null;
-  // RPE-bewusste Bremse (nur wirksam, wenn RPE-Erfassung aktiv ist, siehe rpeEnabled() in
-  // 04-utils.js): war der letzte Satz der letzten Einheit bereits sehr hart
-  // (RPE >= RPE_HIGH_THRESHOLD, praktisch Muskelversagen/kurz davor), auch wenn formal alle
-  // Sätze den oberen Rand erreicht haben, ist das eher die aktuelle Belastungsgrenze als
-  // Spielraum für mehr Gewicht — eine Steigerung würde hier eher zu Formverlust/
-  // Verletzungsrisiko führen als zu echtem Fortschritt. Fehlt der RPE-Wert, bleibt das
-  // Verhalten unverändert — die Bremse greift nur bei einem tatsächlich eingetragenen, hohen Wert.
-  if (rpeEnabled()){
-    const lastSet = lastSets[lastSets.length - 1];
-    if (lastSet && typeof lastSet.rpe === 'number' && lastSet.rpe >= RPE_HIGH_THRESHOLD) return null;
+  if (!Array.isArray(history) || !Array.isArray(history[0]) || !history[0].length) return null;
+
+  let needed = perfRepeatCount();
+  const lastSets = history[0];
+  const lastRpe = lastSets[lastSets.length - 1] && lastSets[lastSets.length - 1].rpe;
+  if (rpeEnabled() && typeof lastRpe === 'number'){
+    if (lastRpe >= RPE_HIGH_THRESHOLD) return null;
+    if (lastRpe <= 7) needed = Math.max(1, needed - 1);
   }
-  const newWeight = nextGridWeight(baseWeight, assisted ? -1 : 1, planEx);
+  if (history.length < needed) return null;
+  const sameWeight = (a) => noWeight || (a == null ? 0 : a) === w;
+  for (let i = 0; i < needed; i++){
+    const sets = history[i];
+    if (!Array.isArray(sets) || !sets.length) return null;
+    const ok = sets.every(st => st && sameWeight(st.weight) && st.reps != null && st.reps >= reps);
+    if (!ok) return null;
+  }
+  if (noWeight) return { weight, reps: reps + 1 };
+  if (reps < repsMax) return { weight: w, reps: reps + 1 };
+  const newWeight = nextGridWeight(w, assisted ? -1 : 1, planEx);
   if (newWeight == null) return null;
   return { weight: newWeight, reps: repsMin };
 }
