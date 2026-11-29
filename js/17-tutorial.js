@@ -16,7 +16,7 @@ const TUTORIAL_CHAPTERS = [
     id: 'home', detect: '#btnStart',
     steps: [
       { title: 'Willkommen!', text: 'Diese kurze Tour führt dich einmal durch die App – du probierst alles direkt selbst aus. Du kannst sie überspringen und jederzeit in den Einstellungen wieder starten.' },
-      { sel: '.week-strip', title: 'Kalender', text: 'Deine Trainingstage der letzten Wochen. Nach links wischen für ältere Wochen, antippen für die Monatsübersicht.' },
+      { sel: '.week-strip-wrap', title: 'Kalender', text: 'Deine Trainingstage der letzten Wochen. Nach links wischen für ältere Wochen, antippen für die Monatsübersicht.' },
       { sel: '#backupReminder', title: 'Backup-Erinnerung', text: 'Erinnert dich, wenn dein letztes Backup zu lange her ist – „Jetzt sichern“ speichert alle Daten als Datei.' },
       { sel: '#btnHistoryLabel, #btnHomeHistoryToggle', title: 'Verlauf', text: 'Hier erscheinen deine letzten Einheiten – antippen zeigt alle Details.' },
       { sel: '#btnProgress', title: 'Statistiken', text: 'Fortschritt pro Übung, Rekorde, Muskelbalance und Körpergewicht.' },
@@ -299,9 +299,15 @@ function tutorialVisible(el){
   const r = el.getBoundingClientRect();
   return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
 }
+// Bevorzugt Elemente, die waagerecht wirklich im Bild liegen (z. B. bei seitlich scrollenden
+// Leisten nicht die links herausgescrollte Woche), sonst das erste sichtbare.
 function tutorialFind(sel){
   if (!sel) return null;
-  return Array.from(document.querySelectorAll(sel)).find(tutorialVisible) || null;
+  const list = Array.from(document.querySelectorAll(sel)).filter(tutorialVisible);
+  const vw = window.innerWidth;
+  return list.find(el => { const r = el.getBoundingClientRect(); return r.left >= -1 && r.right <= vw + 1; })
+    || list.find(el => { const r = el.getBoundingClientRect(); return r.right > 0 && r.left < vw; })
+    || list[0] || null;
 }
 function tutorialPopupOpen(){ return !!document.querySelector(TUTORIAL_POPUP_SEL); }
 

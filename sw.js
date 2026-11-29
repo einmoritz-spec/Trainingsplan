@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v105: Tutorial markiert die Kalender-Leiste korrekt (sichtbare Woche statt herausgescrollter).
  * v104: Tutorial-Markierung deutlicher (Rest abgedunkelt + unscharf, leuchtender Rahmen, Pfeil).
  * v103: Tutorial: Startseite erweitert (Verlauf + Gedrückt-halten-Menü, Backup, Mahlzeiten, laufendes Training).
  * v102: Tutorial erklärt auch Kalender, Monatsbericht und alle Statistik-Unterseiten beim ersten Öffnen.
@@ -300,7 +301,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v104';
+const CACHE_NAME = 'trainingsplan-cache-v105';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
