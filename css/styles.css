@@ -2794,7 +2794,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .dash-ex-name{ font-size:14px; display:flex; align-items:center; gap:8px; color:var(--text); }
 .dash-ex-meta{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); margin-top:2px; }
 .dash-ex-spark{ width:76px; flex-shrink:0; }
-.dash-pr{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--accent); border:1px solid var(--accent); border-radius:5px; padding:1px 5px; opacity:.9; }
+.dash-pr{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--accent); border:1px solid var(--accent); border-radius:5px; padding:3px 6px 0; box-sizing:border-box; height:17px; line-height:1; display:inline-flex; align-items:center; justify-content:center; opacity:.9; }
 .dash-ex-more{ display:block; width:100%; background:none; border:none; color:var(--muted); font-size:13px; padding:12px 0; cursor:pointer; }
 .dash-all-ex{ margin-top:12px; }
 
@@ -2850,7 +2850,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .ex-hero-group i{ width:8px; height:8px; border-radius:50%; background:var(--c); }
 .ex-hero-title{ margin:6px 0 0; font-size:26px; line-height:1.15; font-weight:700; letter-spacing:-.01em; }
 .ex-hero-hint{ font-size:17px; font-weight:400; color:var(--muted); }
-.ex-kpis{ display:grid; grid-template-columns:1.4fr .85fr 1.45fr; gap:8px; margin-top:14px; }
+.ex-kpis{ display:grid; grid-template-columns:1.3fr .8fr 1.65fr; gap:8px; margin-top:14px; }
 .ex-kpi{ background:rgba(0,0,0,.25); border-radius:11px; padding:10px 11px; min-width:0; }
 html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ex-kpi small{ display:block; font:10px 'JetBrains Mono', monospace; letter-spacing:.04em; color:var(--muted); }
@@ -2932,3 +2932,5 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ex-all .ex-acc-head span:not(.ex-acc-star){ margin-left:auto; font-size:12.5px; color:var(--muted); }
 .ex-all .ex-acc-arrow{ font-style:normal; color:var(--muted); font-size:13px; width:12px; text-align:center; }
 .ex-all .ex-acc .muscle-group-body{ padding-top:8px; }
+.ex-kpi{ padding:10px 10px; }
+.ex-kpi.wide b{ font-size:14px; padding-top:4px; }
