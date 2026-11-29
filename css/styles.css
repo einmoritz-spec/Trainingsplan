@@ -2952,3 +2952,9 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ex-all .ex-acc-head::before, .ex-all .ex-row::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--c); }
 .ex-all .ex-acc-head{ padding-left:17px; }
 .ex-all .ex-row{ padding-left:16px; }
+/* Farbiger Rand folgt der Rundung der Karte; Inhalt (Bild) wird exakt an der Innenrundung abgeschnitten */
+.plan-all .ex-group .plan-row.plan-card, .ex-all .ex-acc-head, .ex-all .ex-row{ border-left:3px solid var(--c); overflow:hidden; }
+.plan-all .ex-group .plan-row.plan-card::before, .ex-all .ex-acc-head::before, .ex-all .ex-row::before{ display:none; content:none; }
+.plan-card .plan-row-media{ margin-left:0; width:62px; }
+.ex-all .ex-acc-head{ padding-left:15px; }
+.ex-all .ex-row{ padding-left:14px; }
