@@ -2041,7 +2041,6 @@ function openNewExerciseModal(onAdded){
   render();
 }
 
-let planGroupFilter = 'all';
 // Kurzfassung der Planwerte einer Übung für die Karte, z. B. "3 × 8–12 · 40 kg" oder "3 × 30–60 s".
 function planExSummary(ex){
   if (ex.type === 'time'){
@@ -2078,7 +2077,6 @@ function renderPlanEditor(){
     <div class="ex-all plan-all">
       <div class="ex-all-head"><h2>Übungen</h2><div class="ex-all-sub" id="planSub"></div></div>
       <input type="search" id="planSearch" class="ex-search" placeholder="Übung oder Muskel suchen" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" autocomplete="off">
-      <div class="ex-chips" id="planChips"></div>
       <div id="planRowsContainer"></div>
       <button type="button" class="plan-add-card" id="btnAdd"><span>+</span> Neue Übung hinzufügen</button>
     </div>
@@ -2100,33 +2098,41 @@ function renderPlanEditor(){
     const groupNames = MUSCLE_GROUP_ORDER.filter(g => allGroups[g]);
     Object.keys(allGroups).forEach(g => { if (!groupNames.includes(g)) groupNames.push(g); });
     const hasFav = all.some(({ ex }) => isExerciseFavorite(ex.id));
-    if (planGroupFilter !== 'all' && planGroupFilter !== '__favorites__' && !allGroups[planGroupFilter]) planGroupFilter = 'all';
-    if (planGroupFilter === '__favorites__' && !hasFav) planGroupFilter = 'all';
-
     document.getElementById('planSub').textContent = `${all.length} ${all.length === 1 ? 'Übung' : 'Übungen'} im Plan`;
-    document.getElementById('planChips').innerHTML =
-      `<button type="button" class="ex-chip ${planGroupFilter === 'all' ? 'on' : ''}" data-g="all">Alle</button>` +
-      (hasFav ? `<button type="button" class="ex-chip ${planGroupFilter === '__favorites__' ? 'on' : ''}" data-g="__favorites__">★ Favoriten</button>` : '') +
-      groupNames.map(g => `<button type="button" class="ex-chip ${planGroupFilter === g ? 'on' : ''}" data-g="${esc(g)}" style="--c:${muscleGroupColor(g)}"><i></i>${esc(g)}</button>`).join('');
 
-    const visible = all.filter(({ ex }) => matchesSearch(ex, q) &&
-      (planGroupFilter === 'all' || (planGroupFilter === '__favorites__' ? isExerciseFavorite(ex.id) : (ex.muscleGroup || 'Sonstige') === planGroupFilter)));
+    const visible = all.filter(({ ex }) => matchesSearch(ex, q));
     const groups = {};
     visible.forEach(item => { const g = item.ex.muscleGroup || 'Sonstige'; (groups[g] = groups[g] || []).push(item); });
     const orderedGroups = groupNames.filter(g => groups[g]);
+    const favItems = visible.filter(({ ex }) => isExerciseFavorite(ex.id));
 
+    // Aufklappbare Gruppen (Favoriten immer ganz oben); bei aktiver Suche alle offen.
+    const accHTML = (key, label, color, items, dotHTML) => {
+      const isOpen = q ? true : planGroupOpen.has(key);
+      return `
+        <div class="ex-group ex-acc ${isOpen ? 'open' : ''}" style="--c:${color}">
+          <button class="muscle-group-header ex-acc-head" data-group="${esc(key)}" type="button">
+            ${dotHTML}<b>${esc(label)}</b><span>${items.length} ${items.length === 1 ? 'Übung' : 'Übungen'}</span><em class="ex-acc-arrow">${isOpen ? '▾' : '▸'}</em>
+          </button>
+          <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
+            ${items.map(({ ex, i }) => planCardHTML(ex, i)).join('')}
+          </div>
+        </div>`;
+    };
     if (!orderedGroups.length){
       container.innerHTML = '<div class="history-empty">Keine Übungen gefunden.</div>';
     } else {
-      container.innerHTML = orderedGroups.map(g => `
-        <div class="ex-group" style="--c:${muscleGroupColor(g)}">
-          <div class="ex-group-head"><i></i><b>${esc(g)}</b><span>${groups[g].length} ${groups[g].length === 1 ? 'Übung' : 'Übungen'}</span></div>
-          ${groups[g].map(({ ex, i }) => planCardHTML(ex, i)).join('')}
-        </div>`).join('');
+      container.innerHTML =
+        (favItems.length ? accHTML('__favorites__', 'Favoriten', 'var(--accent)', favItems, '<span class="ex-acc-star">★</span>') : '') +
+        orderedGroups.map(g => accHTML(g, g, muscleGroupColor(g), groups[g], '<i></i>')).join('');
     }
 
-    document.querySelectorAll('#planChips .ex-chip').forEach(c => {
-      c.onclick = () => { planGroupFilter = c.dataset.g; renderPlanRows(); };
+    container.querySelectorAll('.muscle-group-header').forEach(btn => {
+      btn.onclick = () => {
+        const g = btn.dataset.group;
+        if (planGroupOpen.has(g)) planGroupOpen.delete(g); else planGroupOpen.add(g);
+        renderPlanRows();
+      };
     });
     container.querySelectorAll('[data-edit]').forEach(card => {
       const open = () => openPlanRowEditPopup(Number(card.dataset.edit), renderPlanRows);

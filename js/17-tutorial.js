@@ -109,8 +109,8 @@ const TUTORIAL_CHAPTERS = [
     id: 'plan', detect: '#planSearch',
     steps: [
       { sel: '#planSearch', title: 'Suchen', text: 'Nach Übung oder Muskel filtern.' },
-      { sel: '#planChips', title: 'Nach Gruppe filtern', text: 'Tippe auf eine Muskelgruppe oder auf Favoriten.' },
-      { sel: '#planRowsContainer .plan-card', title: 'Übung bearbeiten', text: 'Übung antippen: Sätze, Wiederholungen, Gewichtsschritte, Bild und mehr ändern.' },
+      { sel: '#planRowsContainer .muscle-group-header', do: 'tap', title: 'Gruppe öffnen', text: 'Tippe auf eine Muskelgruppe.' },
+      { sel: '#planRowsContainer .muscle-group-body', title: 'Übung bearbeiten', text: 'Übung antippen: Sätze, Wiederholungen, Gewichtsschritte, Bild und mehr ändern.' },
       { sel: '#btnAdd', title: 'Übung hinzufügen', text: 'Eigene Übung Schritt für Schritt anlegen oder fertige aus den Vorlagen wählen.' }
     ]
   },
