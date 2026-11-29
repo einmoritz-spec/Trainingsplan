@@ -2934,3 +2934,6 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ex-all .ex-acc .muscle-group-body{ padding-top:8px; }
 .ex-kpi{ padding:10px 10px; }
 .ex-kpi.wide b{ font-size:14px; padding-top:4px; }
+/* Akkordeon-Kopf: statt Farbpunkt ein farbiger linker Rand wie bei den Übungskarten */
+.ex-all .ex-acc-head{ border-left:3px solid var(--c); padding-left:13px; }
+.ex-all .ex-acc-head i{ display:none; }
