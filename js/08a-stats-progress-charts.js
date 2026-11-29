@@ -63,31 +63,9 @@ function weekBucket(d){
   const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
   return { key: `${d.getFullYear()}-W${week}`, label: `KW ${week}`, sortKey: d.getFullYear()*100 + week };
 }
-// Ab wie vielen Punkten der 'total'-Verlauf (siehe aggregateSessions()/
-// aggregateSessionsForGroup() unten) statt eines Punkts PRO EINHEIT auf einen Punkt PRO
-// KALENDERMONAT umgestellt wird. Unterhalb der Schwelle bleibt die bisherige feingranulare
-// Darstellung (ein Punkt je Einheit) erhalten, weil sie dort noch gut lesbar ist. Oberhalb
-// würde buildLineChart() (viele hundert Punkte bei jahrelanger Nutzung) nur noch eine
-// verwaschene Strichcode-Linie ohne erkennbaren Trend zeichnen.
-const TOTAL_BUCKET_THRESHOLD = 60;
 const MONTH_SHORT_NAMES = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 function monthShortLabel(d){
   return `${MONTH_SHORT_NAMES[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
-}
-// Baut aus chronologisch sortierten Sessions eine kumulative Verlaufslinie, aber mit
-// höchstens einem Punkt pro Kalendermonat (Wert = Summe/"running" bis EINSCHLIESSLICH des
-// jeweiligen Monats) statt einem Punkt pro einzelner Einheit. Der kumulative Charakter
-// bleibt dabei erhalten — nur die Auflösung der X-Achse wird gröber.
-function bucketedCumulativePoints(sorted, getValue){
-  let running = 0;
-  const byMonth = new Map();
-  sorted.forEach(s => {
-    running += getValue(s);
-    const d = new Date(s.date);
-    const mk = d.getFullYear() * 100 + d.getMonth();
-    byMonth.set(mk, { label: monthShortLabel(d), value: running, date: s.date });
-  });
-  return Array.from(byMonth.values());
 }
 // 'month'/'year' sind ein ROLLIERENDES Zeitfenster (letzte 30/365 Tage, siehe
 // statsPeriodToDays() weiter unten — derselbe Zeitraum-Filter wie beim Zeit-Donut auf
@@ -95,10 +73,10 @@ function bucketedCumulativePoints(sorted, getValue){
 // Einheit ihren eigenen Punkt (vorher wurden alle Einheiten desselben Kalendermonats zu
 // einem einzigen Punkt summiert — bei z. B. 3 Einheiten im selben Monat blieb dadurch nur
 // 1 Punkt übrig und der Trend verschwand, obwohl der Hinweistext "ab der zweiten geloggten
-// Einheit" etwas anderes verspricht). Bei 'total' UND mehr als TOTAL_BUCKET_THRESHOLD
-// Einheiten wird dagegen bewusst auf Monats-Buckets umgeschaltet (siehe
-// bucketedCumulativePoints() oben) — sonst wird die Linie bei jahrelanger Nutzung
-// unlesbar dicht.
+// Einheit" etwas anderes verspricht). Auch 'total' zeigt einen Punkt PRO EINHEIT (früher eine
+// aufsummierte, nur steigende Linie, an der man weder Entwicklung noch Trend ablesen konnte);
+// bei vielen Einheiten wird das Diagramm breiter und seitlich scrollbar (siehe buildLineChart()),
+// die gestrichelte Trendlinie zeigt die Gesamtrichtung.
 function aggregateSessions(getValue, period){
   const days = statsPeriodToDays(period);
   const cutoff = days ? Date.now() - days * 86400000 : null;
@@ -106,11 +84,6 @@ function aggregateSessions(getValue, period){
     .filter(s => !cutoff || new Date(s.date).getTime() >= cutoff)
     .slice()
     .sort((a,b) => new Date(a.date) - new Date(b.date));
-  if (period === 'total'){
-    if (sorted.length > TOTAL_BUCKET_THRESHOLD) return bucketedCumulativePoints(sorted, getValue);
-    let running = 0;
-    return sorted.map(s => { running += getValue(s); return { label: shortDate(s.date), value: running, date: s.date }; });
-  }
   return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date }));
 }
 
@@ -141,11 +114,6 @@ function aggregateSessionsForGroup(group, getValue, period){
     .filter(s => (!cutoff || new Date(s.date).getTime() >= cutoff) && sessionTrainsGroup(s, group))
     .slice()
     .sort((a,b) => new Date(a.date) - new Date(b.date));
-  if (period === 'total'){
-    if (sorted.length > TOTAL_BUCKET_THRESHOLD) return bucketedCumulativePoints(sorted, getValue);
-    let running = 0;
-    return sorted.map(s => { running += getValue(s); return { label: shortDate(s.date), value: running, date: s.date }; });
-  }
   return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date }));
 }
 
@@ -177,6 +145,9 @@ function renderStatsChart(metric){
   const points = aggregateSessions(getValue, statsPeriod);
   const chartPoints = points.map(p => ({ label: p.label, value: p.value }));
   const formatter = isTime ? fmtDuration : (v => v.toLocaleString('de-DE'));
+  // Y-Achse knapp unter dem kleinsten Wert beginnen statt bei 0 — sonst wirkt die Linie pro
+  // Training fast flach und Entwicklung/Trend sind kaum zu erkennen.
+  const yMinFor = (pts) => pts.length ? Math.floor(Math.min(...pts.map(p => p.value)) * 0.85) : undefined;
   const totalValue = points.reduce((a,p) => a + p.value, 0);
   const totalLabel = isTime ? fmtDuration(totalValue) : totalValue.toLocaleString('de-DE') + ' kg';
 
@@ -210,7 +181,7 @@ function renderStatsChart(metric){
     const groupTotal = groupPoints.reduce((a,p) => a + p.value, 0);
     if (!groupTotal) return ''; // Muskelgruppen ganz ohne protokolliertes Gewicht werden nicht mit angezeigt
     return chartAccordionHTML(statsChartOpen, `group-${g}`, g, groupPoints, muscleGroupColor(g), v => v.toLocaleString('de-DE') + ' kg',
-      buildLineChart(groupPoints, muscleGroupColor(g), v => v.toLocaleString('de-DE')));
+      buildLineChart(groupPoints, muscleGroupColor(g), v => v.toLocaleString('de-DE'), yMinFor(groupPoints)));
   }).join('');
 
   // Körpergewichtstrend zusätzlich innerhalb von "Bewegtes Gewicht" (nicht bei "Trainingszeit"):
@@ -241,7 +212,7 @@ function renderStatsChart(metric){
         <button class="period-btn ${statsPeriod === p ? 'active' : ''}" data-period="${p}">${PERIOD_LABELS[p]}</button>
       `).join('')}
     </div>
-    ${chartAccordionHTML(statsChartOpen, 'main', title, chartPoints, color, formatter, buildLineChart(chartPoints, color, formatter))}
+    ${chartAccordionHTML(statsChartOpen, 'main', title, chartPoints, color, formatter, buildLineChart(chartPoints, color, formatter, yMinFor(chartPoints)))}
     ${widgetHTML}
     ${bodyWeightTrendHTML}
     ${groupChartsHTML ? `<div class="section-label" style="margin-top:18px;">Nach Muskelgruppe</div>${groupChartsHTML}` : ''}
