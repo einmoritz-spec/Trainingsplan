@@ -19,7 +19,7 @@ function computeWeekStreak(){
 function computeSessionTrends(session){
   // sessionsForStats(): als "Anderes Gym"/"Verletzt" markierte Einheiten fließen nicht als
   // Vergleichsbasis ein (siehe 04-utils.js).
-  const priorSessions = sessionsForStats()
+  const priorSessions = sessionsForRecords()
     .filter(s => s.id !== session.id && new Date(s.date) < new Date(session.date))
     .sort((a,b) => new Date(b.date) - new Date(a.date)); // neueste zuerst
 
@@ -70,6 +70,8 @@ function computeExerciseHighlights(session){
   const highlights = [];
   let starCount = 0;
   let improvedCount = 0;
+  // Deload-Einheit: bewusst leichter, daher keine Rekorde/Verbesserungen auszeichnen.
+  if (session.deloadUsed) return { highlights, starCount, improvedCount };
   session.entries.forEach(e => {
     const result = computeExerciseMetricComparison(session, e.exerciseId);
     if (result && result.current.hasData){

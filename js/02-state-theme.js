@@ -37,7 +37,9 @@ function rebuildLastPerformance(){
   // für Steigerungs-Vorschläge (checkPerformanceSuggestion()) zählen — genau wie beim Löschen
   // einer Einheit fällt eine Übung, die ausschließlich in einer markierten Einheit vorkam,
   // dadurch wieder auf "noch nie durchgeführt" zurück.
-  const eligible = sessionsForStats();
+  // Deload-Einheiten (sessionsForRecords) dienen ebenfalls nicht als Referenz — das nächste
+  // normale Training startet wieder mit den echten Arbeitsgewichten.
+  const eligible = sessionsForRecords();
   for (let i = eligible.length - 1; i >= 0; i--){
     const session = eligible[i];
     if (!session || !session.entries) continue;

@@ -84,7 +84,7 @@ function aggregateSessions(getValue, period){
     .filter(s => !cutoff || new Date(s.date).getTime() >= cutoff)
     .slice()
     .sort((a,b) => new Date(a.date) - new Date(b.date));
-  return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date }));
+  return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date, deload: !!s.deloadUsed }));
 }
 
 // Wie aggregateSessions(), aber NUR für die Muskelgruppen-Diagramme: Eine Session darf nur
@@ -114,7 +114,7 @@ function aggregateSessionsForGroup(group, getValue, period){
     .filter(s => (!cutoff || new Date(s.date).getTime() >= cutoff) && sessionTrainsGroup(s, group))
     .slice()
     .sort((a,b) => new Date(a.date) - new Date(b.date));
-  return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date }));
+  return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date, deload: !!s.deloadUsed }));
 }
 
 let statsPeriod = 'month';
@@ -303,6 +303,7 @@ function exerciseHistory(name){
         const valid = e.sets.filter(st => st.seconds);
         return {
           date: s.date,
+          deload: !!s.deloadUsed,
           isTime: true,
           maxSeconds: Math.max(...valid.map(st => st.seconds)),
           totalSeconds: valid.reduce((a,st) => a + st.seconds, 0)
@@ -311,6 +312,7 @@ function exerciseHistory(name){
       const m = computeExerciseMetrics(e, planEx);
       return {
         date: s.date,
+        deload: !!s.deloadUsed,
         isTime: false,
         maxWeight: m.hasData ? m.weightMax : 0,
         extraWeightMax: m.hasData ? m.extraWeightMax : 0,
@@ -430,7 +432,7 @@ function computeExerciseMetricComparison(session, exerciseId){
 
   // sessionsForStats(): eine als "Anderes Gym"/"Verletzt" markierte Einheit darf nicht als
   // Vergleichsbasis für "letztes Mal"/Rekorde einer ANDEREN Einheit dienen (siehe 04-utils.js).
-  const priorSessions = sessionsForStats()
+  const priorSessions = sessionsForRecords()
     .filter(s => s.id !== session.id && new Date(s.date) < new Date(session.date))
     .sort((a,b) => new Date(b.date) - new Date(a.date)); // neueste zuerst
 
@@ -733,10 +735,12 @@ function buildLineChart(points, color, valueFormatter, yMinOverride){
   // noch ein/aus, ohne selbst Koordinaten ausrechnen zu müssen.
   const dots = coords.map((c,i) =>
     `<circle class="chart-dot" data-dot="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="12" fill="transparent"/>` +
-    `<circle class="chart-dot-visible" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${color}"/>`
+    (c.deload
+      ? `<circle class="chart-dot-visible chart-dot-deload" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="var(--bg, #111)" stroke="${color}" stroke-width="1.8"/>`
+      : `<circle class="chart-dot-visible" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.5" fill="${color}"/>`)
   ).join('');
   const tooltips = coords.map((c,i) => {
-    const dateLabel = c.date ? new Date(c.date).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' }) : c.label;
+    const dateLabel = (c.date ? new Date(c.date).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' }) : c.label) + (c.deload ? ' · Deload' : '');
     const valueLabel = String(fmt(c.value));
     const boxW = Math.max(56, 8 * valueLabel.length, 8 * dateLabel.length);
     const boxX = Math.min(Math.max(c.x - boxW/2, padL), w - padR - boxW);

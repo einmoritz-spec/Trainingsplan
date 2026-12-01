@@ -391,9 +391,11 @@ function openDayTrainingPopup(year, month, day, skipPush){
     const exclusionBadgeHTML = session.excludeFromStats
       ? `<span class="day-popup-exclusion-badge">${SESSION_EXCLUSION_LABELS[session.exclusionReason] || 'Ausgeschlossen'}</span>`
       : '';
+    // Deload: zählt voll für bewegtes Gewicht/Zeit usw., aber nicht als Rekord-/Vergleichsbasis.
+    const deloadBadgeHTML = session.deloadUsed ? '<span class="day-popup-exclusion-badge">Deload</span>' : '';
     return `
       <div class="day-popup-block day-popup-session-block" data-session-id="${session.id}">
-        <div class="day-popup-tile-name">${modeDisplayLabelHTML(session.mode)}${exclusionBadgeHTML}</div>
+        <div class="day-popup-tile-name">${modeDisplayLabelHTML(session.mode)}${exclusionBadgeHTML}${deloadBadgeHTML}</div>
         <div class="day-popup-stats">
           ${statsHTML}
         </div>

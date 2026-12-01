@@ -534,6 +534,14 @@ function pdfImageFormatFor(dataUrl){
 function sessionsForStats(list){
   return (list || sessions).filter(s => !s.excludeFromStats);
 }
+// Deload-Einheiten (session.deloadUsed, siehe endSession()) zählen ganz normal für bewegtes
+// Gewicht, Trainingszeit, Muskelbalance usw. (bleiben also in sessionsForStats()), dienen aber
+// NICHT als Referenz für Rekorde, "letztes Mal"/Vorbelegung und Steigerungsvorschläge — man hat
+// bewusst unter dem Maximalgewicht trainiert. Zusätzlich werden sie in Diagrammen als hohler
+// Punkt markiert (Feld .deload an den Datenpunkten).
+function sessionsForRecords(list){
+  return sessionsForStats(list).filter(s => !s.deloadUsed);
+}
 const SESSION_EXCLUSION_LABELS = { gym: 'Anderes Gym', injured: 'Verletzt' };
 
 function rpeEnabled(){

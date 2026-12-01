@@ -41,8 +41,8 @@ function exOverviewRowHTML(name, color){
   const series = hist.map(val);
   const prev = hist.length > 1 ? val(hist[hist.length - 2]) : null;
   const cur = val(last);
-  const before = series.slice(0, -1);
-  const isPR = before.length > 0 && cur > Math.max(...before);
+  const before = hist.slice(0, -1).filter(h => !h.deload).map(val);
+  const isPR = !last.deload && before.length > 0 && cur > Math.max(...before);
   let deltaHTML = '';
   if (prev !== null){
     const dlt = Math.round((cur - prev) * 100) / 100;
@@ -60,7 +60,7 @@ function exOverviewRowHTML(name, color){
     <div class="ex-row-text">
       <div class="ex-row-name">${title}</div>
       ${hint ? `<div class="ex-row-hint">${esc(hint)}</div>` : ''}
-      <div class="ex-row-meta"><span>${hist.length} ${hist.length === 1 ? 'Einheit' : 'Einheiten'}</span>${isPR ? '<span class="dash-pr">Rekord</span>' : ''}</div>
+      <div class="ex-row-meta"><span>${hist.length} ${hist.length === 1 ? 'Einheit' : 'Einheiten'}${last.deload ? ' · Deload' : ''}</span>${isPR ? '<span class="dash-pr">Rekord</span>' : ''}</div>
     </div>
     <div class="ex-row-val">${exSparkSVG(series.slice(-8), color, 62, 28)}<div class="ex-row-num"><b>${main}<u>${unit}</u></b>${deltaHTML}</div></div>
   </div>`;
@@ -438,8 +438,8 @@ function renderExerciseProgress(name){
     const up = vals.length < 2 || vals[vals.length - 1] >= vals[vals.length - 2];
     return chartAccordionHTML(exerciseProgressChartOpen, key, title, pts, color, fmt, chart, exSparkSVG(vals.slice(-8), up ? '#7cc576' : 'var(--accent-2)', 50, 22));
   };
-  const agg = (key) => aggregateHistoryPoints(hist.map(h => ({ date: h.date, value: h[key] })), period)
-    .map(p => ({ label: p.label || shortDate(p.date), value: p.value, date: p.date }));
+  const agg = (key) => aggregateHistoryPoints(hist.map(h => ({ date: h.date, value: h[key], deload: h.deload })), period)
+    .map(p => ({ label: p.label || shortDate(p.date), value: p.value, date: p.date, deload: p.deload }));
 
   // chartsMap enthält bewusst Bau-Funktionen statt fertigem HTML: chartAccordionHTML() liest
   // isOpen live aus exerciseProgressChartOpen aus, daher müssen die Akkordeons bei jedem
@@ -450,7 +450,8 @@ function renderExerciseProgress(name){
     statType = 'time';
     const points = agg('maxSeconds');
     const totalPoints = agg('totalSeconds');
-    const best = hist.length ? Math.max(...hist.map(h => h.maxSeconds)) : 0;
+    const realHist = hist.filter(h => !h.deload), bestSrc = realHist.length ? realHist : hist;
+    const best = bestSrc.length ? Math.max(...bestSrc.map(h => h.maxSeconds)) : 0;
     summaryLine = `Bestwert: ${fmtSec(best)}`;
     labels = PROGRESS_STAT_LABELS.time;
     chartsMap = {
@@ -497,10 +498,12 @@ function renderExerciseProgress(name){
         rm1Max: () => exAcc('rm1Max', labels.rm1Max, rm1MaxPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm1MaxPoints, cssVar('--accent'))),
         rm1Avg: () => exAcc('rm1Avg', labels.rm1Avg, rm1AvgPoints, cssVar('--accent'), v => v.toLocaleString('de-DE') + ' kg', buildLineChart(rm1AvgPoints, cssVar('--accent')))
       });
-      const best = hist.length ? Math.max(...hist.map(h => h.maxWeight)) : 0;
+      const realHistW = hist.filter(h => !h.deload), bestSrcW = realHistW.length ? realHistW : hist;
+      const best = bestSrcW.length ? Math.max(...bestSrcW.map(h => h.maxWeight)) : 0;
       summaryLine = `Bestwert: ${formatGermanNumber(best)} kg`;
     } else {
-      const bestReps = hist.length ? Math.max(...hist.map(h => h.repsMax)) : 0;
+      const realHistR = hist.filter(h => !h.deload), bestSrcR = realHistR.length ? realHistR : hist;
+      const bestReps = bestSrcR.length ? Math.max(...bestSrcR.map(h => h.repsMax)) : 0;
       summaryLine = `Bestwert: ${bestReps} Wdh`;
     }
   }

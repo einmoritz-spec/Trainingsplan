@@ -269,18 +269,18 @@ function dashExerciseRowHTML(name){
   if (last.isTime){
     meta = `${fmtSec(last.maxSeconds)} · ${hist.length} ${hist.length === 1 ? 'Einheit' : 'Einheiten'}`;
     series = hist.map(h => h.maxSeconds);
-    const before = hist.slice(0, -1).map(h => h.maxSeconds);
-    isPR = before.length > 0 && last.maxSeconds > Math.max(...before);
+    const before = hist.slice(0, -1).filter(h => !h.deload).map(h => h.maxSeconds);
+    isPR = !last.deload && before.length > 0 && last.maxSeconds > Math.max(...before);
   } else {
     meta = `${formatGermanNumber(last.maxWeight)} kg · ${hist.length} ${hist.length === 1 ? 'Einheit' : 'Einheiten'}`;
     series = hist.map(h => h.maxWeight);
-    const before = hist.slice(0, -1).map(h => h.maxWeight);
-    isPR = before.length > 0 && last.maxWeight > Math.max(...before);
+    const before = hist.slice(0, -1).filter(h => !h.deload).map(h => h.maxWeight);
+    isPR = !last.deload && before.length > 0 && last.maxWeight > Math.max(...before);
   }
   return `<div class="dash-ex-row progress-row" data-name="${escapeHtmlAttr(name)}" role="button" tabindex="0">
     <div class="dash-ex-text">
       <div class="dash-ex-name">${exerciseNameHTML(name)}${isPR ? '<span class="dash-pr">Rekord</span>' : ''}</div>
-      <div class="dash-ex-meta">${meta}</div>
+      <div class="dash-ex-meta">${meta}${last.deload ? ' · Deload' : ''}</div>
     </div>
     <div class="dash-ex-spark">${series.length >= 2 ? dashSparkline(series.slice(-8), color, 26).replace(/<path d="[^"]*" fill="url[^>]*>/, '').replace(/<line[^>]*class="dash-trend"\/>/, '') : ''}</div>
   </div>`;

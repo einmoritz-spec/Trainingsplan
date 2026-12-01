@@ -410,7 +410,8 @@ async function endSession(){
   }
   sessions.push(session);
   session.entries.forEach(e => {
-    if (e.exerciseId && e.sets.length){
+    // Deload-Einheiten fließen nicht in "letztes Mal"/Vorschläge ein (siehe sessionsForRecords()).
+    if (e.exerciseId && e.sets.length && !session.deloadUsed){
       const history = Array.isArray(lastPerformance[e.exerciseId]) && Array.isArray(lastPerformance[e.exerciseId][0])
         ? lastPerformance[e.exerciseId]
         : (lastPerformance[e.exerciseId] ? [lastPerformance[e.exerciseId]] : []); // alte Struktur (nur 1 Session) migrieren
