@@ -548,7 +548,7 @@ function isSystemKeyboardOnlyField(input){
   if (!!input && input.closest && input.closest('#ftOverlays')){
     return true;
   }
-  if (!!input && input.closest && input.closest('#sessionEntryEditorOverlay')){
+  if (!!input && input.closest && (input.closest('#sessionEntryEditorOverlay') || input.closest('#sessionDurationOverlay'))){
     // Die kg/Wdh/Sekunden-Felder im "Übung bearbeiten"-Popup (abgeschlossene Einheit,
     // siehe openSessionEntryEditor) laufen NICHT über Scroll-Rad/Ziffernblock — dieses
     // Popup ist bereits selbst ein Overlay mit eigenem History-Eintrag (pushOverlayState);

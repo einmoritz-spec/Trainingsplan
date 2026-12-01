@@ -79,7 +79,7 @@ function renderSessionDetail(id){
       <h2>Trainingseinheit</h2>
       <div class="detail-stats">
         <span>${fmtDate(s.date)}</span>
-        <span>${fmtDuration(s.durationSec)}</span>
+        <span id="btnEditDuration" role="button" tabindex="0" class="detail-duration-edit" aria-label="Dauer anpassen">${fmtDuration(s.durationSec)} ✎</span>
         <span>${s.entries.length} Übungen · ${totalSets} Sätze</span>
         ${estimatedKcal != null ? `<span>≈ ${estimatedKcal.toLocaleString('de-DE')} kcal</span>` : ''}
       </div>
@@ -136,6 +136,8 @@ function renderSessionDetail(id){
     btn.setAttribute('aria-expanded', String(!isOpen));
   };
 
+  const btnEditDuration = document.getElementById('btnEditDuration');
+  if (btnEditDuration) btnEditDuration.onclick = () => openSessionDurationPrompt(s);
   const btnAddPastExercise = document.getElementById('btnAddPastExercise');
   if (btnAddPastExercise) btnAddPastExercise.onclick = () => openAddExerciseToSessionPrompt(s);
 
@@ -252,6 +254,61 @@ function wireSessionRowLongPress(session){
       if (longPressFired){ ev.preventDefault(); ev.stopPropagation(); longPressFired = false; }
     }, true);
   });
+}
+
+// Kürzt die getrackten Übungszeiten (entry.timeSpentSec), falls sie zusammen länger sind als die
+// (nachträglich verkürzte) Gesamtdauer — der Überhang wird zuerst von der LETZTEN Übung
+// abgezogen (dort läuft die Uhr typischerweise unbemerkt weiter, wenn man vergisst, das Training
+// zu beenden), dann ggf. von der davor usw.
+function trimEntryTimesToDuration(session){
+  let excess = session.entries.reduce((a,e) => a + (e.timeSpentSec || 0), 0) - (session.durationSec || 0);
+  for (let i = session.entries.length - 1; i >= 0 && excess > 0; i--){
+    const e = session.entries[i];
+    const cut = Math.min(e.timeSpentSec || 0, excess);
+    e.timeSpentSec = (e.timeSpentSec || 0) - cut;
+    excess -= cut;
+  }
+}
+
+// Dauer einer abgeschlossenen Einheit nachträglich ändern (z. B. wenn das Training versehentlich
+// weiterlief) — antippen der Dauer in der Trainingsdetailseite.
+function openSessionDurationPrompt(session){
+  const existing = document.getElementById('sessionDurationOverlay');
+  if (existing) existing.remove();
+  const overlay = document.createElement('div');
+  overlay.className = 'add-exercise-overlay centered-overlay';
+  overlay.id = 'sessionDurationOverlay';
+  overlay.innerHTML = `
+    <div class="add-exercise-modal" style="max-height:none;">
+      <div class="add-exercise-modal-header">
+        <div class="add-exercise-modal-title">Dauer anpassen</div>
+        <button class="add-exercise-modal-close" id="sessionDurationClose" aria-label="Abbrechen">✕</button>
+      </div>
+      <div class="new-exercise-modal-body">
+        <label class="field-label" for="sessionDurationInput" style="margin-top:0;">Dauer in Minuten</label>
+        <input type="number" inputmode="numeric" enterkeyhint="done" min="1" id="sessionDurationInput" value="${Math.max(1, Math.round((session.durationSec || 0) / 60))}" style="width:100%;">
+        <button class="btn btn-primary" id="sessionDurationSave" style="width:100%; margin-top:14px;">Speichern</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  pushOverlayState(remove);
+  function remove(){ const el = document.getElementById('sessionDurationOverlay'); if (el) el.remove(); }
+  const close = () => { popOverlayStateIfOpen(); remove(); };
+  document.getElementById('sessionDurationClose').onclick = close;
+  overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+  const input = document.getElementById('sessionDurationInput');
+  input.focus(); input.select();
+  const save = async () => {
+    const min = Math.round(Number(input.value));
+    if (!(min >= 1)) { input.focus(); return; }
+    session.durationSec = min * 60;
+    trimEntryTimesToDuration(session);
+    await saveSessionAt(session);
+    close();
+    renderSessionDetail(session.id);
+  };
+  document.getElementById('sessionDurationSave').onclick = save;
+  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') save(); });
 }
 
 // Bearbeiten einer bereits gespeicherten Übung innerhalb einer abgeschlossenen Einheit —
