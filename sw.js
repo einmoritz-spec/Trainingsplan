@@ -306,7 +306,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v123';
+const CACHE_NAME = 'trainingsplan-cache-v124';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -565,7 +565,46 @@ self.addEventListener('fetch', (event) => {
 // neuen nicht sichtbar. Erst wenn gar kein Fenster mehr existiert, wird eines geöffnet; der
 // Query-Parameter ?resume=training signalisiert der frisch startenden App, direkt zur aktiven
 // Trainingsseite zu springen (siehe Auswertung in js/14-app-init.js).
+// Pausentimer-Backup: Die Seite meldet das Pausenende; der SW hält die Wartezeit per
+// event.waitUntil() am Leben und zeigt die Benachrichtigung (mit Ton/Vibration), falls die
+// Seite im Hintergrund eingefroren wurde und selbst nichts mehr anzeigen konnte. Eine bereits
+// von der Seite gezeigte Meldung (gleicher Tag) wird nicht doppelt ausgelöst.
+let restTimerToken = 0;
+self.addEventListener('message', (event) => {
+  const msg = event.data || {};
+  if (msg.type === 'rest-cancel'){ restTimerToken++; return; }
+  if (msg.type !== 'rest-start' || !msg.endTime) return;
+  const token = ++restTimerToken;
+  const wait = Math.max(0, msg.endTime - Date.now()) + 1500;
+  event.waitUntil(new Promise(resolve => setTimeout(resolve, wait)).then(async () => {
+    if (token !== restTimerToken) return;
+    if (self.Notification && Notification.permission !== 'granted') return;
+    const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (clientsList.some(c => c.visibilityState === 'visible')) return;
+    const existing = await self.registration.getNotifications({ tag: 'trainingsplan-rest-timer' });
+    if (existing.length) return;
+    await self.registration.showNotification('Pause beendet 💪', {
+      body: 'Weiter geht\'s mit dem nächsten Satz.',
+      icon: 'assets/icons/icon-192.png',
+      badge: 'assets/icons/icon-192.png',
+      tag: 'trainingsplan-rest-timer',
+      renotify: true,
+      silent: false,
+      vibrate: [250, 120, 250]
+    });
+  }));
+});
+
 self.addEventListener('notificationclick', (event) => {
+  if (event.notification.tag === 'trainingsplan-rest-timer'){
+    event.notification.close();
+    event.waitUntil((async () => {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of all){ if ('focus' in c) return c.focus(); }
+      if (self.clients.openWindow) return self.clients.openWindow('./?resume=training');
+    })());
+    return;
+  }
   if (event.notification.tag !== 'training-active') return;
   event.notification.close();
   event.waitUntil((async () => {

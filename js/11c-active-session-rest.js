@@ -41,6 +41,7 @@ function startRest(seconds){
   restNotifyTimeout = setTimeout(() => {
     if (restState) showRestEndNotification();
   }, seconds * 1000);
+  postRestToServiceWorker({ type: 'rest-start', endTime: restState.endTime });
   const rest = document.getElementById('plateRest');
   const ring = document.getElementById('restRing');
   const box = document.getElementById('plateEl');
@@ -70,17 +71,50 @@ function showRestEndNotification(){
   if (restNotifiedAlready) return;
   restNotifiedAlready = true;
   if (document.hidden && window.Notification && Notification.permission === 'granted'){
-    try{
-      const n = new Notification('Pause beendet 💪', {
-        body: 'Weiter geht\'s mit dem nächsten Satz.',
-        icon: ICON_HISTORY,
-        tag: 'trainingsplan-rest-timer',
-        renotify: true,
-      });
-      n.onclick = () => { window.focus(); n.close(); };
-    }catch(err){ /* Notification nicht verfügbar (z. B. iOS Safari) — kein Problem, Ton reicht dann als Fallback */ }
+    const opts = {
+      body: 'Weiter geht\'s mit dem nächsten Satz.',
+      icon: 'assets/icons/icon-192.png',
+      badge: 'assets/icons/icon-192.png',
+      tag: REST_NOTIFICATION_TAG,
+      renotify: true,
+      silent: false,              // System-Standardton der Benachrichtigung (auch bei gesperrtem Gerät)
+      vibrate: [250, 120, 250],
+    };
+    // Auf Android (Chrome/PWA) ist "new Notification()" nicht erlaubt (wirft) — dort geht nur
+    // ServiceWorkerRegistration.showNotification(), daher zuerst dieser Weg.
+    const viaSw = ('serviceWorker' in navigator)
+      ? navigator.serviceWorker.ready.then(reg => reg.showNotification('Pause beendet 💪', opts))
+      : Promise.reject();
+    viaSw.catch(() => {
+      try{
+        const n = new Notification('Pause beendet 💪', opts);
+        n.onclick = () => { window.focus(); n.close(); };
+      }catch(err){ /* keine Benachrichtigungen verfügbar — der In-App-Ton bleibt als Fallback */ }
+    });
   }
 }
+
+const REST_NOTIFICATION_TAG = 'trainingsplan-rest-timer';
+
+// Meldet dem Service Worker Start/Abbruch der Pause. Der SW hält einen eigenen Timer (siehe
+// sw.js, 'rest-start') als Absicherung, falls die Seite im Hintergrund eingefroren wird und
+// ihr setTimeout deshalb nicht feuert — das ist der Grund, warum der Ton/die Meldung außerhalb
+// der App sonst ausbleiben konnte.
+function postRestToServiceWorker(msg){
+  try{
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.ready.then(reg => { if (reg.active) reg.active.postMessage(msg); });
+  }catch(e){}
+}
+
+// Beim Zurückkehren in die App eine noch angezeigte "Pause beendet"-Meldung wegräumen.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.ready
+    .then(reg => reg.getNotifications({ tag: REST_NOTIFICATION_TAG }))
+    .then(list => list.forEach(n => n.close()))
+    .catch(() => {});
+});
 
 // Richtet den Pausen-Fortschrittsring ein UND korrigiert ihn ein zweites Mal, sobald die
 // Größenänderung der Box (padding-Transition beim Wechsel in/aus "resting", siehe
@@ -199,6 +233,10 @@ function tickRest(){
 function endRest(playSound){
   restState = null;
   clearTimeout(restNotifyTimeout);
+  // Sichtbar beendet/abgebrochen → SW-Backup-Timer verwerfen. Ist die Seite beim regulären
+  // Ablauf im Hintergrund (document.hidden), bleibt er bewusst aktiv (zeigt nur, falls die
+  // Seitenmeldung nicht schon da ist).
+  if (!(playSound && document.hidden)) postRestToServiceWorker({ type: 'rest-cancel' });
   const ring = document.getElementById('restRing');
   if (ring) ring.classList.remove('visible');
   const box = document.getElementById('plateEl');
