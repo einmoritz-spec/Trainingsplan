@@ -92,8 +92,7 @@ function computeExerciseBreakdownForGroup(group, periodDays){
     if (cutoff && new Date(s.date).getTime() < cutoff) return;
     s.entries.forEach(e => {
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      const g = (planEx && planEx.muscleGroup) || 'Sonstige';
-      if (g !== group) return;
+      if (!exerciseMuscleGroups(planEx).includes(group)) return;
       const validCount = e.type === 'time'
         ? (e.sets || []).filter(st => st.seconds !== null && st.seconds !== undefined).length
         : (e.sets || []).filter(st => st.reps !== null && st.reps !== undefined).length;
@@ -322,12 +321,13 @@ function computeMuscleGroupSetCountsForSessions(sessionList){
   sessionList.forEach(s => {
     s.entries.forEach(e => {
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      const g = (planEx && planEx.muscleGroup) || 'Sonstige';
-      if (g === 'Kardio') return;
       const validCount = e.type === 'time'
         ? (e.sets || []).filter(st => st.seconds !== null && st.seconds !== undefined).length
         : (e.sets || []).filter(st => st.reps !== null && st.reps !== undefined).length;
-      counts[g] = (counts[g] || 0) + validCount;
+      exerciseMuscleGroups(planEx).forEach(g => {
+        if (g === 'Kardio') return;
+        counts[g] = (counts[g] || 0) + validCount;
+      });
     });
   });
   return counts;
@@ -340,8 +340,6 @@ function computeMuscleGroupSetCounts(periodDays){
     if (cutoff && new Date(s.date).getTime() < cutoff) return;
     s.entries.forEach(e => {
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      const g = (planEx && planEx.muscleGroup) || 'Sonstige';
-      if (g === 'Kardio') return;
       // Bei Wiederholungs-Übungen zählt nur die Wdh.-Zahl als "gemacht" — bei
       // Eigenkörpergewicht-Übungen ohne Gewichtsfeld (z. B. Situps, noWeight: true) bleibt
       // weight für immer leer, ein zusätzlicher weight-Check würde solche Sätze hier fälschlich
@@ -349,7 +347,10 @@ function computeMuscleGroupSetCounts(periodDays){
       const validCount = e.type === 'time'
         ? (e.sets || []).filter(st => st.seconds !== null && st.seconds !== undefined).length
         : (e.sets || []).filter(st => st.reps !== null && st.reps !== undefined).length;
-      counts[g] = (counts[g] || 0) + validCount;
+      exerciseMuscleGroups(planEx).forEach(g => {
+        if (g === 'Kardio') return;
+        counts[g] = (counts[g] || 0) + validCount;
+      });
     });
   });
   return counts;
@@ -378,10 +379,10 @@ function computeMuscleGroupVolumeSums(periodDays){
     if (cutoff && new Date(s.date).getTime() < cutoff) return;
     s.entries.forEach(e => {
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      const g = (planEx && planEx.muscleGroup) || 'Sonstige';
-      if (g === 'Kardio') return;
       const vol = (e.sets || []).reduce((a,st) => a + setVolumeKg(planEx, st.reps, st.weight), 0);
-      if (vol > 0) sums[g] = (sums[g] || 0) + vol;
+      if (vol > 0) exerciseMuscleGroups(planEx).forEach(g => {
+        if (g !== 'Kardio') sums[g] = (sums[g] || 0) + vol;
+      });
     });
   });
   return sums;
@@ -443,9 +444,7 @@ function computeMuscleGroupsWithWeightField(periodDays){
       if (e.type === 'time') return; // Zeit-Sätze haben nie ein Gewichtsfeld
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
       if (planEx && planEx.noWeight) return; // reines Eigenkörpergewicht ohne Gewichtsfeld
-      const g = (planEx && planEx.muscleGroup) || 'Sonstige';
-      if (g === 'Kardio') return;
-      if ((e.sets || []).length) groups.add(g);
+      if ((e.sets || []).length) exerciseMuscleGroups(planEx).forEach(g => { if (g !== 'Kardio') groups.add(g); });
     });
   });
   return groups;

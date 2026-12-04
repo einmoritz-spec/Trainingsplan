@@ -623,6 +623,13 @@ async function init(){
     // Bild (DEFAULT_PLAN), übernehmen es bestehende Installationen hier bei jedem Start — aber nur,
     // wenn in der eigenen Kopie noch gar kein Bild gesetzt ist (ein selbst hochgeladenes Foto
     // bleibt unangetastet). Neue Bilder brauchen dadurch keine eigene Migrationsstufe mehr.
+    // Weitere Muskelgruppen (z. B. Dips: Brust + Arme) für bereits hinzugefügte Standard-/
+    // Bibliotheks-Übungen nachliefern, solange das Feld in der eigenen Kopie fehlt.
+    if (ex.secondaryGroups === undefined){
+      const defSG = DEFAULT_PLAN.exercises.find(d => d.id === ex.id)
+        || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null);
+      if (defSG && Array.isArray(defSG.secondaryGroups)){ ex.secondaryGroups = [...defSG.secondaryGroups]; planChanged = true; }
+    }
     if (!ex.imageData){
       // Auch Bibliotheks-Übungen (EXERCISE_LIBRARY), die schon früher ohne Bild hinzugefügt wurden
       // (z. B. Dips an der Klimmzugmaschine), bekommen ihr Bild nachgeliefert.

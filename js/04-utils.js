@@ -539,6 +539,15 @@ function sessionsForStats(list){
 // NICHT als Referenz für Rekorde, "letztes Mal"/Vorbelegung und Steigerungsvorschläge — man hat
 // bewusst unter dem Maximalgewicht trainiert. Zusätzlich werden sie in Diagrammen als hohler
 // Punkt markiert (Feld .deload an den Datenpunkten).
+// Muskelgruppen einer Übung: Hauptgruppe (muscleGroup) plus optionale weitere Gruppen
+// (secondaryGroups, z. B. Dips: Brust + Arme). In den Muskelgruppen-Statistiken (Sätze/Gewicht,
+// Gruppen-Verläufe) zählt die Übung vollständig in JEDER dieser Gruppen; Trainingszeit bleibt
+// dagegen nur bei der Hauptgruppe (echte Zeit lässt sich nicht doppelt verbringen).
+function exerciseMuscleGroups(planEx){
+  const main = (planEx && planEx.muscleGroup) || 'Sonstige';
+  const extra = (planEx && Array.isArray(planEx.secondaryGroups)) ? planEx.secondaryGroups : [];
+  return [main, ...extra.filter(g => g && g !== main)];
+}
 function sessionsForRecords(list){
   return sessionsForStats(list).filter(s => !s.deloadUsed);
 }

@@ -616,7 +616,7 @@ function buildProgressPdfBlob(){
   function sessionVolumeKgForGroupPdf(s, group){
     return s.entries.reduce((a,e) => {
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      if (((planEx && planEx.muscleGroup) || 'Sonstige') !== group) return a;
+      if (!exerciseMuscleGroups(planEx).includes(group)) return a;
       return a + e.sets.reduce((a2,st) => a2 + setVolumeKg(planEx, st.reps, st.weight), 0);
     }, 0);
   }

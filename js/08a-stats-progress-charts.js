@@ -103,7 +103,7 @@ function aggregateSessions(getValue, period){
 function sessionTrainsGroup(s, group){
   return s.entries.some(e => {
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-    if (((planEx && planEx.muscleGroup) || 'Sonstige') !== group) return false;
+    if (!exerciseMuscleGroups(planEx).includes(group)) return false;
     return (e.sets || []).some(st => st.reps && st.weight);
   });
 }
@@ -172,7 +172,7 @@ function renderStatsChart(metric){
   function sessionVolumeKgForGroup(s, group){
     return s.entries.reduce((a,e) => {
       const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      if (((planEx && planEx.muscleGroup) || 'Sonstige') !== group) return a;
+      if (!exerciseMuscleGroups(planEx).includes(group)) return a;
       return a + e.sets.reduce((a2,st) => a2 + setVolumeKg(planEx, st.reps, st.weight), 0);
     }, 0);
   }
