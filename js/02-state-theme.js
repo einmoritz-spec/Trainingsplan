@@ -624,7 +624,10 @@ async function init(){
     // wenn in der eigenen Kopie noch gar kein Bild gesetzt ist (ein selbst hochgeladenes Foto
     // bleibt unangetastet). Neue Bilder brauchen dadurch keine eigene Migrationsstufe mehr.
     if (!ex.imageData){
-      const def = DEFAULT_PLAN.exercises.find(d => d.id === ex.id);
+      // Auch Bibliotheks-Übungen (EXERCISE_LIBRARY), die schon früher ohne Bild hinzugefügt wurden
+      // (z. B. Dips an der Klimmzugmaschine), bekommen ihr Bild nachgeliefert.
+      const def = DEFAULT_PLAN.exercises.find(d => d.id === ex.id)
+        || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null);
       if (def && def.imageData){
         ex.imageData = def.imageData;
         planChanged = true;

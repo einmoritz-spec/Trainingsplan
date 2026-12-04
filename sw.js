@@ -306,7 +306,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v124';
+const CACHE_NAME = 'trainingsplan-cache-v125';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -395,6 +395,7 @@ const APP_SHELL = [
   './assets/exercises/e96.webp',
   './assets/exercises/e97.webp',
   './assets/exercises/e98.webp',
+  './assets/exercises/e100.webp',
   './assets/exercises/e101.webp',
   './assets/exercises/e102.webp',
   './assets/exercises/e103.webp',
