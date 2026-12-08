@@ -2052,6 +2052,36 @@ function planExSummary(ex){
   const w = Number(ex.weight) > 0 ? ` · ${formatGermanNumber(Number(ex.weight))} kg` : '';
   return `${ex.sets} × ${ex.repsMin}–${ex.repsMax}${w}`;
 }
+// ⋯-Menü einer Übung in der Übungsliste: Bearbeiten oder Ausblenden (statt direktem ✕, damit
+// nichts versehentlich verschwindet).
+function openPlanRowMenu(i, onDone){
+  const ex = plan.exercises[i];
+  if (!ex) return;
+  const existing = document.getElementById('planRowMenuOverlay');
+  if (existing) existing.remove();
+  const overlay = document.createElement('div');
+  overlay.className = 'add-exercise-overlay centered-overlay';
+  overlay.id = 'planRowMenuOverlay';
+  overlay.innerHTML = `
+    <div class="add-exercise-modal" style="max-height:none;">
+      <div class="add-exercise-modal-header">
+        <div class="add-exercise-modal-title">${exerciseNameHTML(ex.name)}</div>
+        <button class="add-exercise-modal-close" id="planRowMenuClose" aria-label="Schließen">✕</button>
+      </div>
+      <div class="new-exercise-modal-body">
+        <button class="btn btn-ghost" id="planRowMenuEdit" type="button">Bearbeiten</button>
+        <button class="btn btn-ghost pl-danger" id="planRowMenuHide" type="button">Ausblenden</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  pushOverlayState(remove);
+  function remove(){ const el = document.getElementById('planRowMenuOverlay'); if (el) el.remove(); }
+  const close = () => { popOverlayStateIfOpen(); remove(); };
+  document.getElementById('planRowMenuClose').onclick = close;
+  overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+  document.getElementById('planRowMenuEdit').onclick = () => { close(); setTimeout(() => openPlanRowEditPopup(i, onDone), 0); };
+  document.getElementById('planRowMenuHide').onclick = async () => { close(); await hideExerciseFromPlan(i); if (onDone) onDone(); };
+}
 function planCardHTML(ex, i){
   const color = ex.muscleGroup ? muscleGroupColor(ex.muscleGroup) : 'var(--muted)';
   const m = ex.name.match(NAME_TRAILING_PAREN);
@@ -2067,8 +2097,8 @@ function planCardHTML(ex, i){
         <div class="ex-row-name">${title}${hint ? ` <span class="ex-row-hint-inline">${esc(hint)}</span>` : ''}</div>
         <div class="plan-card-sub">${esc(planExSummary(ex))}</div>
       </div>
-      <button type="button" class="exercise-fav-btn" data-fav="${ex.id}" aria-label="${fav ? 'Favorit entfernen' : 'Als Favorit markieren'}">${starIconSVG(fav)}</button>
-      <button type="button" class="plan-row-delete-btn" data-hide="${i}" aria-label="Übung ausblenden">✕</button>
+      <button type="button" class="exercise-fav-btn pl-fav${fav ? ' on' : ''}" data-fav="${ex.id}" aria-label="${fav ? 'Favorit entfernen' : 'Als Favorit markieren'}">${starIconSVG(fav)}</button>
+      <button type="button" class="pl-more" data-more="${i}" aria-label="Weitere Aktionen">⋯</button>
     </div>`;
 }
 function renderPlanEditor(){
@@ -2078,7 +2108,11 @@ function renderPlanEditor(){
     </div>
     <div class="ex-all plan-all">
       <div class="ex-all-head"><h2>Übungen</h2></div>
-      <input type="search" id="planSearch" class="ex-search" placeholder="Übung oder Muskel suchen" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" autocomplete="off">
+      <label class="pl-search">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="planSearch" placeholder="Übung oder Muskel suchen" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="pl-search-clear" id="planSearchClear" aria-label="Suche leeren" ${planSearchQuery ? '' : 'hidden'}>✕</button>
+      </label>
       <div id="planRowsContainer"></div>
       <button type="button" class="plan-add-link" id="btnAdd">+ Neue Übung</button>
     </div>
@@ -2107,31 +2141,39 @@ function renderPlanEditor(){
     const favItems = visible.filter(({ ex }) => isExerciseFavorite(ex.id));
 
     // Aufklappbare Gruppen (Favoriten immer ganz oben); bei aktiver Suche alle offen.
+    // Variante A: alle Gruppen in EINER Karte; Auf-/Zuklappen animiert per Klasse (kein Neuaufbau).
     const accHTML = (key, label, color, items, dotHTML) => {
       const isOpen = q ? true : planGroupOpen.has(key);
       return `
-        <div class="ex-group ex-acc ${isOpen ? 'open' : ''}" style="--c:${color}">
-          <button class="muscle-group-header ex-acc-head" data-group="${esc(key)}" type="button">
-            ${dotHTML}<b>${esc(label)}</b><span>${items.length} ${items.length === 1 ? 'Übung' : 'Übungen'}</span><em class="ex-acc-arrow">${isOpen ? '▾' : '▸'}</em>
+        <div class="pl-group ${isOpen ? 'open' : ''}" style="--c:${color}">
+          <button class="pl-group-h" data-group="${esc(key)}" type="button">
+            ${dotHTML}<b>${esc(label)}</b><span>${items.length}</span><em class="pl-chev"></em>
           </button>
-          <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
+          <div class="pl-group-b"><div class="pl-group-inner">
             ${items.map(({ ex, i }) => planCardHTML(ex, i)).join('')}
-          </div>
+          </div></div>
         </div>`;
     };
     if (!orderedGroups.length){
       container.innerHTML = '<div class="history-empty">Keine Übungen gefunden.</div>';
     } else {
-      container.innerHTML =
-        (favItems.length ? accHTML('__favorites__', 'Favoriten', 'var(--accent)', favItems, '<span class="ex-acc-star">★</span>') : '') +
-        orderedGroups.map(g => accHTML(g, g, muscleGroupColor(g), groups[g], '<i></i>')).join('');
+      container.innerHTML = '<div class="pl-groups">' +
+        (favItems.length ? accHTML('__favorites__', 'Favoriten', 'var(--accent)', favItems, '<span class="pl-star">★</span>') : '') +
+        orderedGroups.map(g => accHTML(g, g, muscleGroupColor(g), groups[g], '<i class="pl-dot"></i>')).join('') + '</div>';
     }
 
-    container.querySelectorAll('.muscle-group-header').forEach(btn => {
+    container.querySelectorAll('.pl-group-h').forEach(btn => {
       btn.onclick = () => {
         const g = btn.dataset.group;
         if (planGroupOpen.has(g)) planGroupOpen.delete(g); else planGroupOpen.add(g);
-        renderPlanRows();
+        btn.parentElement.classList.toggle('open');
+      };
+    });
+    container.querySelectorAll('[data-more]').forEach(btn => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation();
+        const i = Number(btn.dataset.more);
+        openPlanRowMenu(i, renderPlanRows);
       };
     });
     container.querySelectorAll('[data-edit]').forEach(card => {
@@ -2165,8 +2207,18 @@ function renderPlanEditor(){
 
   renderPlanRows();
 
+  const planSearchClear = document.getElementById('planSearchClear');
   document.getElementById('planSearch').oninput = (e) => {
     planSearchQuery = e.target.value;
+    planSearchClear.hidden = !planSearchQuery;
+    renderPlanRows();
+  };
+  planSearchClear.onclick = (ev) => {
+    ev.preventDefault();
+    planSearchQuery = '';
+    const inp = document.getElementById('planSearch');
+    inp.value = '';
+    planSearchClear.hidden = true;
     renderPlanRows();
   };
   document.getElementById('btnBack').onclick = async () => { await saveJSON('plan', plan); history.back(); };
