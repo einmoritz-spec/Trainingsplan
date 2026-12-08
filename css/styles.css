@@ -9,6 +9,8 @@
   --text: #ece9e4;
   --muted: #8a8e95;
   --accent: #d9c74a;
+  --record: #d9c74a;
+  --improve: #8fbf78;
   --accent-2: #b3453a;
   --accent-3: #6f9bd1;
   --border: #33363b;
@@ -27,6 +29,8 @@
    Werte drehen sich um — jede Stelle in der App, die bereits var(--bg)/var(--text)/etc.
    nutzt, funktioniert dadurch automatisch auch im Light Mode ohne weitere Anpassung. */
 html[data-theme="light"]{
+  --record: #b39a12;
+  --improve: #4e9a3a;
   color-scheme: light;
   --bg: #f5f4f1;
   --surface: #ffffff;
@@ -2794,7 +2798,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .dash-ex-name{ font-size:14px; display:flex; align-items:center; gap:8px; color:var(--text); }
 .dash-ex-meta{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); margin-top:2px; }
 .dash-ex-spark{ width:76px; flex-shrink:0; }
-.dash-pr{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--accent); border:1px solid var(--accent); border-radius:5px; padding:3px 6px 0; box-sizing:border-box; height:17px; line-height:1; display:inline-flex; align-items:center; justify-content:center; opacity:.9; }
+.dash-pr{ font-family:'JetBrains Mono', monospace; font-size:10px; color:var(--record); border:1px solid var(--record); border-radius:5px; padding:3px 6px 0; box-sizing:border-box; height:17px; line-height:1; display:inline-flex; align-items:center; justify-content:center; opacity:.9; }
 .dash-ex-more{ display:block; width:100%; background:none; border:none; color:var(--muted); font-size:13px; padding:12px 0; cursor:pointer; }
 .dash-all-ex{ margin-top:12px; }
 
@@ -3111,8 +3115,8 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .sdx-t small{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:1px; }
 .sdx-chev{ color:var(--muted); font-size:11px; width:12px; text-align:center; flex-shrink:0; }
 .sdx-badge{ font:11px 'JetBrains Mono', monospace; padding:2px 7px; border-radius:6px; white-space:nowrap; }
-.sdx-badge.y{ color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
-.sdx-badge.g{ color:#8fbf78; background:rgba(127,176,105,.12); }
+.sdx-badge.y{ color:var(--record); background:color-mix(in srgb, var(--record) 14%, transparent); }
+.sdx-badge.g{ color:var(--improve); background:color-mix(in srgb, var(--improve) 14%, transparent); }
 .sdx-acc{ border-top:1px solid var(--border); }
 .sdx-b{ padding:0 14px 12px; }
 .sdx-chips{ display:flex; flex-wrap:wrap; gap:5px; }
@@ -3208,7 +3212,9 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .sdx-ex-name .dash-pr{ vertical-align:1px; margin-left:4px; }
 .sdx-pills{ display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
 .sdx-pills i{ font-style:normal; font:11.5px 'JetBrains Mono', monospace; color:var(--text); background:var(--surface-2); border-radius:6px; padding:3px 6px; }
-.sdx-pills i.pr{ color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
+.sdx-pills i.pr{ color:var(--record); background:color-mix(in srgb, var(--record) 14%, transparent); }
+.sdx-pills i.up{ color:var(--improve); background:color-mix(in srgb, var(--improve) 14%, transparent); }
+.dash-pr.up{ color:var(--improve); border-color:var(--improve); }
 .sdx-ex-h .sdx-chev{ padding-top:4px; }
 .sdx-ex-b{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding:0 14px 12px 70px; font-size:12.5px; color:var(--muted); }
 .sdx-ex-b[hidden]{ display:none; }

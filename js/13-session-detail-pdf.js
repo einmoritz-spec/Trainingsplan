@@ -111,7 +111,9 @@ function renderSessionDetail(id){
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
     const img = planEx && planEx.imageData;
     const maxW = e.type === 'time' ? Math.max(0, ...e.sets.map(x => x.seconds || 0)) : Math.max(0, ...e.sets.map(x => x.weight || 0));
-    const isTop = st => h && h.records && maxW > 0 && (e.type === 'time' ? st.seconds === maxW : st.weight === maxW);
+    // Rekord hat Vorrang vor Steigerung: gelb bei Rekord, sonst grün bei Steigerung.
+    const exKind = h && h.records ? 'pr' : (h && h.improved ? 'up' : '');
+    const isTop = st => exKind && maxW > 0 && (e.type === 'time' ? st.seconds === maxW : st.weight === maxW);
     const rpes = e.sets.map(x => x.rpe).filter(v => typeof v === 'number');
     const cardio = planEx && planEx.cardioMachine ? e.sets.map(st => cardioSetSummary(planEx, st)).filter(Boolean).join(' · ') : '';
     const extra = [rpes.length ? `RPE Ø ${fmtRpe(rpes.reduce((a, v) => a + v, 0) / rpes.length)}` : '', cardio ? esc(cardio) : ''].filter(Boolean);
@@ -119,8 +121,8 @@ function renderSessionDetail(id){
       <button class="sdx-ex-h" type="button">
         ${img ? `<img class="sdx-thumb" src="${img}" alt="" loading="lazy">` : `<span class="sdx-thumb sdx-thumb-fb">${initials(e.name)}</span>`}
         <span class="sdx-ex-main">
-          <span class="sdx-ex-name">${exerciseNameHTML(e.name)}${h && h.records ? ' <span class="dash-pr">Rekord</span>' : ''}</span>
-          <span class="sdx-pills">${e.sets.map(st => `<i class="${isTop(st) ? 'pr' : ''}">${sdPill(e, st)}</i>`).join('')}</span>
+          <span class="sdx-ex-name">${exerciseNameHTML(e.name)}${exKind === 'pr' ? ' <span class="dash-pr">Rekord</span>' : (exKind === 'up' ? ' <span class="dash-pr up">Steigerung</span>' : '')}</span>
+          <span class="sdx-pills">${e.sets.map(st => `<i class="${isTop(st) ? exKind : ''}">${sdPill(e, st)}</i>`).join('')}</span>
         </span>
         <span class="sdx-chev">▸</span>
       </button>
