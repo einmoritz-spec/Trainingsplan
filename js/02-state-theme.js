@@ -1057,6 +1057,29 @@ async function init(){
 // Pausen-Buttons erreichbar (siehe wireRestButtonLongPress() in renderActive()). Mit dem
 // grünen Haken bestätigen startet die Pause direkt mit der eingegebenen Sekundenzahl,
 // genau wie ein Tap auf einen der festen 30s/60s/90s-Buttons.
+
+// Zahlenfeld im Popup (.pop-num): kein blaues Markieren mehr. Der Wert steht in Akzentfarbe
+// "bereit zum Überschreiben" da – die erste getippte Ziffer ersetzt ihn, Löschen entfernt ihn.
+function wirePopNum(input){
+  if (!input) return;
+  const wrap = input.closest('.pop-num');
+  let fresh = input.value !== '';
+  const setFresh = (v) => { fresh = v; if (wrap) wrap.classList.toggle('fresh', v); };
+  setFresh(fresh);
+  if (wrap) wrap.addEventListener('click', (ev) => { if (ev.target !== input) input.focus(); });
+  const fit = () => { input.style.width = Math.max(2, (input.value || input.placeholder || '').length + 0.6) + 'ch'; };
+  fit();
+  input.addEventListener('beforeinput', (ev) => {
+    if (!fresh) return;
+    if (ev.inputType && ev.inputType.startsWith('insert')){ input.value = ''; }
+    else if (ev.inputType && ev.inputType.startsWith('delete')){ ev.preventDefault(); input.value = ''; fit(); }
+    setFresh(false);
+  });
+  input.addEventListener('input', () => { input.value = input.value.replace(/[^0-9]/g, ''); setFresh(false); fit(); });
+  input.addEventListener('pointerdown', () => setFresh(false));
+  setTimeout(() => { input.focus({ preventScroll: true }); const n = input.value.length; try{ input.setSelectionRange(n, n); }catch(e){} }, 30);
+}
+
 function openCustomRestPrompt(){
   const existing = document.getElementById('customRestOverlay');
   if (existing) existing.remove();
@@ -1071,7 +1094,7 @@ function openCustomRestPrompt(){
         <button class="add-exercise-modal-close" id="customRestClose" aria-label="Abbrechen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <div class="pop-num"><input type="number" inputmode="numeric" id="customRestSeconds" min="1" placeholder="45"><span>Sek.</span></div>
+        <div class="pop-num"><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" id="customRestSeconds" placeholder="45"><span>Sek.</span></div>
         <div class="pop-chips">${[45, 75, 120, 180].map(v => `<button type="button" data-restquick="${v}">${v}</button>`).join('')}</div>
       </div>
       <div class="pop-actions">
@@ -1086,7 +1109,7 @@ function openCustomRestPrompt(){
   const close = () => { popOverlayStateIfOpen(); remove(); };
 
   const input = document.getElementById('customRestSeconds');
-  input.focus();
+  wirePopNum(input);
   let submitted = false;
   const submit = () => {
     if (submitted) return; // verhindert doppeltes Starten, falls Enter/change kurz hintereinander feuern

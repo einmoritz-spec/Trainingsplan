@@ -3266,10 +3266,14 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .centered-overlay input:focus, .centered-overlay textarea:focus{ outline:none; border-color:var(--accent); }
 .pop-actions{ display:flex; gap:8px; padding:6px 18px 18px; }
 .pop-actions .btn{ flex:1; width:auto; margin:0; }
-.pop-num{ display:flex; align-items:baseline; justify-content:center; gap:6px; background:var(--surface-2); border-radius:14px; padding:8px 14px; }
-.centered-overlay .pop-num input{ background:none; border:none; width:110px; text-align:right; font:600 32px 'JetBrains Mono', monospace; letter-spacing:-1px; color:var(--text); padding:4px 0; -moz-appearance:textfield; }
+.pop-num{ display:flex; align-items:baseline; justify-content:center; gap:8px; background:var(--surface-2); border:1.5px solid transparent; border-radius:16px; padding:14px 14px 12px; transition:border-color .15s; cursor:text; }
+.pop-num:focus-within{ border-color:color-mix(in srgb, var(--accent) 55%, transparent); }
+.centered-overlay .pop-num input{ background:none !important; border:none !important; outline:none; box-shadow:none; width:3ch; min-width:2ch; max-width:6ch; text-align:center; font:600 36px/1.1 'JetBrains Mono', monospace; letter-spacing:-1px; color:var(--text); padding:0; margin:0; caret-color:var(--accent); -moz-appearance:textfield; transition:color .15s; }
+.pop-num.fresh input{ color:var(--accent); }
+.pop-num input::selection{ background:transparent; }
+.pop-num input::placeholder{ color:var(--muted); opacity:.5; }
 .pop-num input::-webkit-outer-spin-button, .pop-num input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
-.pop-num span{ color:var(--muted); font-size:14px; min-width:40px; }
+.pop-num span{ color:var(--muted); font-size:15px; }
 .pop-chips{ display:flex; gap:6px; margin-top:10px; }
 .pop-chips button{ flex:1; padding:9px 0; border-radius:10px; border:none; background:var(--surface-2); color:var(--text); font:12.5px 'JetBrains Mono', monospace; cursor:pointer; }
 /* Auswahl-Knöpfe IM Popup-Inhalt (nicht in der Fußzeile) als ruhige Flächen */

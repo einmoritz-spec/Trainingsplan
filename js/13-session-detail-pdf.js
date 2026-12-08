@@ -321,7 +321,7 @@ function openSessionDurationPrompt(session){
         <button class="add-exercise-modal-close" id="sessionDurationClose" aria-label="Abbrechen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <div class="pop-num"><input type="number" inputmode="numeric" enterkeyhint="done" min="1" id="sessionDurationInput" value="${Math.max(1, Math.round((session.durationSec || 0) / 60))}"><span>min</span></div>
+        <div class="pop-num"><input type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" id="sessionDurationInput" value="${Math.max(1, Math.round((session.durationSec || 0) / 60))}"><span>min</span></div>
       </div>
       <div class="pop-actions">
         <button class="btn btn-ghost" id="sessionDurationCancel" type="button">Abbrechen</button>
@@ -336,7 +336,7 @@ function openSessionDurationPrompt(session){
   document.getElementById('sessionDurationCancel').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
   const input = document.getElementById('sessionDurationInput');
-  input.focus(); input.select();
+  wirePopNum(input);
   const save = async () => {
     const min = Math.round(Number(input.value));
     if (!(min >= 1)) { input.focus(); return; }
