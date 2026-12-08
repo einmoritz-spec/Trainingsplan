@@ -60,7 +60,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '#currentSets', title: 'Sätze', text: 'Gewicht und Wiederholungen eintragen und den Satz abhaken. Vom letzten Mal ist alles schon vorausgefüllt.' },
       { sel: '#btnAddSet', do: 'tap', title: 'Satz hinzufügen', text: 'Tippe hier, um einen weiteren Satz hinzuzufügen.' },
       { sel: '#plateEl', title: 'Pause', text: 'Nach jedem abgehakten Satz läuft hier die Pause herunter. Antippen für eine andere Pausenlänge.' },
-      { sel: '#btnActiveTools', title: 'Trainingstools', text: 'Hilfen wie Scheibenrechner und Aufwärmsätze.' },
+      { sel: '#btnActiveTools', title: 'Trainingstools', text: 'Scheibenrechner, Aufwärmsätze, Deload und die Anzeige deines letzten Trainings.', when: () => !!tutorialFind('#btnActiveTools') },
       { sel: '#thumbAdd', do: 'tap', title: 'Übung dazunehmen', text: 'Tippe auf +, um spontan eine Übung dazuzunehmen – mit Suche, neuer Übung oder Vorlage. Schließ das Fenster danach einfach wieder.' },
       { sel: '#btnActiveBack', title: 'Zwischendurch raus', text: 'Führt zur Startseite – das Training läuft im Hintergrund weiter und ist oben jederzeit wieder erreichbar.' },
       { title: 'Training beenden', text: 'Bei der letzten Übung (oder sobald alles abgehakt ist) erscheint unten „Training beenden“. Danach gibt es eine Zusammenfassung mit deinen Rekorden. Viel Spaß beim Training!' }
@@ -100,6 +100,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '.dash-hero', title: 'Deine letzten 30 Tage', text: 'Einheiten, Schnitt pro Woche, Wochen-Serie und jeder Trainingstag als Strich.' },
       { sel: '.dash-grid', title: 'Kategorien', text: 'Jede Kachel zeigt den Schnitt pro Einheit, die Veränderung zum Vormonat und den Verlauf. Antippen öffnet die Details.' },
       { sel: '#cardMuscleBalance', title: 'Muskelbalance', text: 'Wie sich deine Sätze der letzten 30 Tage auf die Muskelgruppen verteilen.' },
+      { sel: '#cardDistanceStats', title: 'Strecke', text: 'Zurückgelegte Strecke, z. B. bei Ausfallschritten oder auf dem Laufband.', when: () => !!tutorialFind('#cardDistanceStats') },
       { sel: '#cardFoodHero', title: 'Ernährung', text: 'Deine Ernährung der letzten 7 Tage, darunter Protein, Tracking-Serie und Makros. Antippen öffnet die Essens-Statistik.', when: () => !!tutorialFind('#cardFoodHero') },
       { sel: '.dash-ex-list', title: 'Übungen', text: 'Deine zuletzt trainierten Übungen mit Verlauf – „Rekord“ markiert ein neues Bestgewicht.' },
       { sel: '#btnAllExercises', title: 'Alle Übungen', text: 'Öffnet eine eigene Seite mit allen Übungen, nach Muskelgruppen zum Aufklappen.' },
@@ -131,7 +132,7 @@ const TUTORIAL_CHAPTERS = [
       { title: 'Essenstracker', text: 'Hier erfasst du, was du isst – Kalorien und Makros pro Tag.' },
       { sel: '#dLabel', title: 'Tag wechseln', text: 'Pfeile oder Wischen blättern durch die Tage, Datum antippen öffnet den Kalender.' },
       { sel: '#ftStatsBtn', title: 'Tagesübersicht', text: 'Kalorien und Makros von heute. Antippen öffnet die Statistik.' },
-      { sel: '#ftCopyPrevBtn', title: 'Wie gestern', text: 'Übernimmt die Einträge vom Vortag mit einem Tipp.' },
+      { sel: '#ftCopyPrevBtn', title: 'Wie gestern', text: 'Übernimmt die Einträge vom Vortag mit einem Tipp.', when: () => !!tutorialFind('#ftCopyPrevBtn') },
       { sel: '#settingsBtn', title: 'Ziele', text: 'Kalorien- und Makroziele festlegen, Daten sichern.' },
       { sel: '.meal-add', do: 'tap', title: 'Essen eintragen', text: 'Tippe bei einer Mahlzeit auf +.' }
     ]
@@ -139,7 +140,7 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'foodAdd', detect: '#ftFoodSearchInput', optional: true, when: () => isFoodTrackerEnabled(),
     steps: [
-      { sel: '#ftFoodSearchInput', title: 'Suchen', text: 'Lebensmittel eintippen – erst aus deinen eigenen, auf Wunsch auch online.' },
+      { sel: '#ftFoodSearchInput', title: 'Suchen', text: 'Lebensmittel eintippen – auch Mehrzahl und kleine Tippfehler werden gefunden. Die Lupe sucht zusätzlich online.' },
       { sel: '#ftScanBtn', title: 'Barcode', text: 'Verpackung scannen und Nährwerte automatisch übernehmen.' },
       { sel: '#ftNewCustomFoodBtn', title: 'Eigenes Lebensmittel', text: 'Selbst anlegen, wenn es nichts Passendes gibt. Viel Spaß!' }
     ]
@@ -228,7 +229,8 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'sessionDetail', view: 'sessionDetail', detect: '#btnRepeat, #btnPdf', optional: true,
     steps: [
-      { sel: '#btnToggleErfolge', title: 'Erfolge', text: 'Rekorde und Steigerungen dieser Einheit.' },
+      { sel: '#btnToggleErfolge', title: 'Erfolge', text: 'Rekorde und Steigerungen dieser Einheit.', when: () => !!tutorialFind('#btnToggleErfolge') },
+      { sel: '#btnEditDuration', title: 'Dauer', text: 'Antippen, um die Dauer nachträglich zu ändern – z. B. wenn das Training versehentlich weiterlief.' },
       { sel: '#btnToggleFull', title: 'Übungen', text: 'Alle Sätze auf einen Blick. Übung antippen zum Bearbeiten oder für den Verlauf.' },
       { sel: '#btnRepeat', title: 'Wiederholen', text: 'Startet ein neues Training mit genau diesen Übungen.' },
       { sel: '.sdx-icons', title: 'Teilen & Sichern', text: 'Teilen, als PDF sichern, exportieren oder löschen.' },

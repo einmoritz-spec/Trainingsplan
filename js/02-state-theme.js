@@ -1426,6 +1426,15 @@ function openTrainingToolsPrompt(entry, planEx){
 
         <div class="tools-section">
           <div class="tools-section-title-row">
+            <div class="tools-section-title" style="margin-bottom:0;">Letztes Training anzeigen</div>
+            <button class="toggle-switch ${plan.showReferenceLine ? 'on' : ''}" id="toolsReferenceToggle" type="button" role="switch" aria-checked="${!!plan.showReferenceLine}" aria-label="Letztes Training anzeigen">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tools-section">
+          <div class="tools-section-title-row">
             <div class="tools-section-title-group">
               <span class="tools-section-title" style="margin-bottom:0;">Supersätze</span>
               <span class="tools-section-title-hint">Kacheln aufeinander ziehen</span>
@@ -1498,6 +1507,15 @@ function openTrainingToolsPrompt(entry, planEx){
     await saveJSON('plan', plan);
     toolsPerfModeToggleEl.classList.toggle('on', plan.performanceMode);
     toolsPerfModeToggleEl.setAttribute('aria-checked', String(!!plan.performanceMode));
+  };
+
+  const toolsReferenceToggleEl = document.getElementById('toolsReferenceToggle');
+  if (toolsReferenceToggleEl) toolsReferenceToggleEl.onclick = async () => {
+    plan.showReferenceLine = !plan.showReferenceLine;
+    await saveJSON('plan', plan);
+    toolsReferenceToggleEl.classList.toggle('on', plan.showReferenceLine);
+    toolsReferenceToggleEl.setAttribute('aria-checked', String(!!plan.showReferenceLine));
+    if (active) renderActive();
   };
 
   const toolsDeloadToggleEl = document.getElementById('toolsDeloadToggle');

@@ -465,7 +465,7 @@ function renderActive(){
   const currentSetsMarkup = buildCurrentSetsMarkup(entry, ei, currentPlanEx);
 
   // "Zuletzt": eine einzige, schlichte Textzeile unter den Sätzen (z. B. "Zuletzt  45×12 · 45×12 · 50×10").
-  const referenceHTML = (entry && entry.referenceHistory && entry.referenceHistory.length) ? `
+  const referenceHTML = (plan.showReferenceLine && entry && entry.referenceHistory && entry.referenceHistory.length) ? `
     <div class="reference-line"><span>Zuletzt</span>${entry.referenceHistory[0].map(r => entry.type === 'time' ? fmtSec(r.seconds)
       : (r.weight ? `${formatGermanNumber(r.weight)}×${r.reps ?? '–'}` : `${r.reps ?? '–'} Wdh`)).join(' · ')}</div>
   ` : '';
