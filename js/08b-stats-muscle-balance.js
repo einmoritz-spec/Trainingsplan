@@ -149,12 +149,14 @@ function workoutsFilterClassKey(mode){
 // Bezeichnung "Freies Training" statt des rohen Kachel-Namens "frei" (MODE_LABELS kennt "frei"
 // gar nicht, modeDisplayLabel() würde sonst nur die rohe id zurückgeben).
 function workoutsFilterOptions(allSessions){
-  const usedModes = [...new Set(allSessions.map(s => s.mode))];
+  // Einheiten ohne Kachel (z. B. alte Importe) zählen als freies Training.
+  const usedModes = [...new Set(allSessions.map(s => s.mode || 'frei'))];
   const order = allStartTileIds();
   const tileOptions = usedModes
     .filter(m => m !== 'frei')
     .sort((a, b) => order.indexOf(a) - order.indexOf(b))
-    .map(mode => ({ id: mode, label: modeDisplayLabelHTML(mode) }));
+    .map(mode => ({ id: mode, label: String(modeDisplayLabel(mode) || '').replace(/<[^>]*>/g, '').trim() }))
+    .filter(o => o.label);
   const options = [{ id: 'all', label: 'Alle' }, ...tileOptions];
   if (usedModes.includes('frei')) options.push({ id: 'frei', label: 'Freies Training' });
   return options;
@@ -167,8 +169,9 @@ function workoutsFilterOptions(allSessions){
 // festen Klassifikationen (oberkoerper/unterkoerper/push/pull/legs) sind dafür eindeutig genug.
 function sessionMatchesFilter(session, filterId){
   if (filterId === 'all') return true;
-  if (session.mode === filterId) return true;
-  if (session.mode !== 'frei' || filterId === 'frei') return false;
+  const mode = session.mode || 'frei';
+  if (mode === filterId) return true;
+  if (mode !== 'frei' || filterId === 'frei') return false;
   const classKey = workoutsFilterClassKey(filterId);
   if (!classKey) return false;
   return session.entries.some(e => {
@@ -306,7 +309,7 @@ function renderWorkoutsOverview(){
     </div>
     <div class="wk-hero-bars">${wkBars.map((b, i) => `<div><i style="height:${Math.max(b.n ? 8 : 0, b.n / wkMax * 100).toFixed(0)}%;opacity:${i === 5 ? 1 : .4}"></i><span>${b.l}</span></div>`).join('')}</div>
   </div>` : '';
-  const wkSelect = (id, options, current) => `<label class="wk-dd"><select id="${id}">${options.map(o => `<option value="${o.v}" ${String(current) === String(o.v) ? 'selected' : ''}>${o.l}</option>`).join('')}</select><span>▾</span></label>`;
+  const wkSelect = (id, options, current) => `<label class="wk-dd"><select id="${id}">${options.map(o => `<option value="${o.v}" ${String(current) === String(o.v) ? "selected" : ""}>${esc(String(o.l))}</option>`).join('')}</select><span>▾</span></label>`;
   app.innerHTML = `
     ${sdHeaderHTML('Alle Einheiten')}
     ${wkHero}
