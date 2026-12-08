@@ -3304,3 +3304,37 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .pl-more:active{ background:var(--surface); }
 .centered-overlay .pl-danger{ color:#e58b7b; }
 .centered-overlay .new-exercise-modal-body .pl-danger{ color:#e58b7b; }
+
+/* ---------- Übung bearbeiten v2: Listen-Layout ---------- */
+.pe-top{ display:flex; align-items:center; gap:14px; margin:2px 0 16px; }
+.pe-img-wrap{ position:relative; flex:none; }
+.pe-img2{ width:64px; height:64px; border-radius:14px; overflow:hidden; background:var(--surface-2); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.pe-img2 img{ width:100%; height:100%; object-fit:cover; display:block; }
+.pe-img2 span{ font-size:24px; color:var(--muted); font-weight:300; }
+.pe-img-x{ position:absolute; top:-6px; right:-6px; width:22px; height:22px; border-radius:50%; border:2px solid var(--surface); background:var(--surface-2); color:var(--muted); font-size:10px; line-height:1; padding:0; display:flex; align-items:center; justify-content:center; }
+.plan-edit-modal-body textarea.pe-name2{ flex:none; width:100%; min-width:0; resize:none; overflow:hidden; background:none; border:none; border-bottom:1px solid transparent; border-radius:0; padding:2px 0; margin:0; color:var(--text); font:700 19px/1.25 var(--font-app, 'Inter', sans-serif); outline:none; }
+.plan-edit-modal-body textarea.pe-name2:focus{ border-bottom-color:var(--accent); }
+.pe-nums{ display:grid; grid-template-columns:repeat(auto-fit, minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+.pe-num{ display:flex; flex-direction:column; align-items:center; gap:4px; background:var(--surface-2); border-radius:12px; padding:10px 4px 8px; }
+.pe-num input{ width:100%; background:none; border:none; outline:none; color:var(--text); text-align:center; font:600 20px 'JetBrains Mono', monospace; padding:0; -moz-appearance:textfield; }
+.pe-num input::-webkit-outer-spin-button, .pe-num input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+.pe-num span{ font-size:11px; color:var(--muted); }
+.pe-list{ background:var(--surface-2); border-radius:14px; padding:0 14px; margin-bottom:12px; }
+.pe-list > *{ border-bottom:1px solid var(--border); }
+.pe-list > *:last-child{ border-bottom:none; }
+.pe-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:46px; font-size:14px; color:var(--text); }
+.pe-row > span:first-child{ flex:none; }
+.plan-edit-modal-body .pe-row select, .plan-edit-modal-body .pe-row input[type="text"], .pe-row input[type="number"]{
+  flex:1; min-width:0; background:none; border:none; outline:none; margin:0; padding:10px 0; text-align:right; text-align-last:right;
+  color:var(--muted); font:500 14px var(--font-app, 'Inter', sans-serif); -webkit-appearance:none; appearance:none; border-radius:0;
+}
+.pe-row select{ padding-right:16px !important; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath d='M2 3.5l3 3 3-3' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right center !important; }
+.pe-row select option{ color:#000; }
+.pe-unit{ display:flex; align-items:center; gap:4px; color:var(--muted); font-size:14px; }
+.pe-unit input{ width:60px; flex:none !important; }
+.pe-list .pe-toggle{ padding:0; min-height:46px; border-bottom:1px solid var(--border); }
+.pe-list .pe-toggle:last-child{ border-bottom:none; }
+.plan-edit-modal-body .plan-edit-remove{ margin:14px auto 2px; }
+.pe-top-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.plan-edit-modal-body textarea.pe-muscles2{ flex:none; width:100%; resize:none; overflow:hidden; background:none; border:none; border-bottom:1px solid transparent; border-radius:0; padding:1px 0; margin:0; color:var(--muted); font:400 13px/1.35 var(--font-app, 'Inter', sans-serif); outline:none; }
+.plan-edit-modal-body textarea.pe-muscles2:focus{ border-bottom-color:var(--accent); color:var(--text); }

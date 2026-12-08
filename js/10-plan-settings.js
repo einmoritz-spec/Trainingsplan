@@ -100,108 +100,63 @@ function renderExerciseRowHTML(ex, i){
 function renderExerciseEditFieldsHTML(ex, i){
   const isTime = ex.type === 'time';
   const isCardioEx = isTime && !!ex.cardioMachine;
-  const color = ex.muscleGroup ? muscleGroupColor(ex.muscleGroup) : 'var(--muted)';
-  const gridHTML = isCardioEx ? '' : isTime ? `
-    <div class="plan-grid" style="grid-template-columns:1fr 1fr 1fr;">
-      <div><label>Sätze</label><input type="number" min="1" value="${ex.sets}" data-field="sets"></div>
-      <div><label>Sek. von</label><input type="number" min="1" value="${ex.secondsMin ?? 30}" data-field="secondsMin"></div>
-      <div><label>Sek. bis</label><input type="number" min="1" value="${ex.secondsMax ?? 60}" data-field="secondsMax"></div>
+  const num = (field, label, val, attrs) => `<label class="pe-num"><input type="number" inputmode="decimal" ${attrs || 'min="1"'} value="${val}" data-field="${field}"><span>${label}</span></label>`;
+  const numsHTML = isCardioEx ? '' : isTime ? `
+    <div class="pe-nums">
+      ${num('sets', 'Sätze', ex.sets)}
+      ${num('secondsMin', 'Sek. von', ex.secondsMin ?? 30)}
+      ${num('secondsMax', 'Sek. bis', ex.secondsMax ?? 60)}
     </div>` : `
-    <div class="plan-grid">
-      <div><label>Sätze</label><input type="number" min="1" value="${ex.sets}" data-field="sets"></div>
-      <div><label>Wdh von</label><input type="number" min="1" value="${ex.repsMin}" data-field="repsMin"></div>
-      <div><label>Wdh bis</label><input type="number" min="1" value="${ex.repsMax}" data-field="repsMax"></div>
-      <div><label>kg</label><input type="number" min="0" step="0.5" value="${ex.weight}" data-field="weight"></div>
+    <div class="pe-nums">
+      ${num('sets', 'Sätze', ex.sets)}
+      ${num('repsMin', 'Wdh von', ex.repsMin)}
+      ${num('repsMax', 'Wdh bis', ex.repsMax)}
+      ${num('weight', 'kg', ex.weight, 'min="0" step="0.5"')}
     </div>`;
+  const row = (label, control) => `<label class="pe-row"><span>${label}</span>${control}</label>`;
+  const sel = (attrs, opts) => `<select ${attrs}>${opts}</select>`;
+  const opt = (v, t, on) => `<option value="${v}" ${on ? 'selected' : ''}>${t}</option>`;
   const toggle = (field, text) => `<label class="pe-toggle"><span>${text}</span><input type="checkbox" data-checkfield="${field}" ${ex[field] ? 'checked' : ''}></label>`;
   return `
-    <div class="pe-hero" style="--c:${color}">
-      <label class="pe-img" aria-label="${ex.imageData ? 'Bild ändern' : 'Bild hinzufügen'}">
-        ${ex.imageData ? `<img src="${ex.imageData}" alt="">` : `<span>${initials(ex.name)}</span>`}
-        <em>${ex.imageData ? 'Ändern' : '+ Bild'}</em>
-        <input type="file" accept="image/*" data-imageupload="${i}" style="display:none;">
-      </label>
-      <div class="pe-hero-main">
-        ${ex.muscleGroup ? `<span class="ex-hero-group"><i></i>${esc(ex.muscleGroup)}</span>` : ''}
-        <input type="text" class="pe-name" value="${esc(ex.name)}" data-field="name" aria-label="Übungsname">
-        ${ex.imageData ? `<button type="button" class="pe-link" data-imageremove="${i}">Bild entfernen</button>` : ''}
+    <div class="pe-top">
+      <div class="pe-img-wrap">
+        <label class="pe-img2" aria-label="${ex.imageData ? 'Bild ändern' : 'Bild hinzufügen'}">
+          ${ex.imageData ? `<img src="${ex.imageData}" alt="">` : `<span>+</span>`}
+          <input type="file" accept="image/*" data-imageupload="${i}" style="display:none;">
+        </label>
+        ${ex.imageData ? `<button type="button" class="pe-img-x" data-imageremove="${i}" aria-label="Bild entfernen">✕</button>` : ''}
+      </div>
+      <div class="pe-top-main">
+        <textarea class="pe-name2" rows="1" data-field="name" aria-label="Übungsname">${esc(ex.name)}</textarea>
+        <textarea class="pe-muscles2" rows="1" data-field="muscles" placeholder="Muskeln" aria-label="Muskeln">${esc(ex.muscles || '')}</textarea>
       </div>
     </div>
-    ${isCardioEx ? '' : `<div class="pe-sec">${isTime ? 'Zeit je Satz' : 'Training'}</div>
-    <div class="pe-card">${gridHTML}</div>`}
-    <div class="pe-sec">Einordnung</div>
-    <div class="pe-card">
-    <div class="plan-row2">
-      <div>
-        <label>Körperbereich</label>
-        <select data-field="category">
-          <option value="oberkoerper" ${ex.category !== 'unterkoerper' && ex.category !== 'kardio' ? 'selected' : ''}>Oberkörper</option>
-          <option value="unterkoerper" ${ex.category === 'unterkoerper' ? 'selected' : ''}>Unterkörper</option>
-          <option value="kardio" ${ex.category === 'kardio' ? 'selected' : ''}>Kardio</option>
-        </select>
-      </div>
-      <div>
-        <label>Typ</label>
-        <select class="type-select" data-i="${i}">
-          <option value="reps" ${!isTime ? 'selected' : ''}>Wiederh.</option>
-          <option value="time" ${isTime ? 'selected' : ''}>Zeit</option>
-        </select>
-      </div>
-    </div>
-    ${isTime ? `
-    <div class="plan-row2">
-      <div style="grid-column:1 / -1;">
-        <label>Kardiogerät (optional)</label>
-        <select data-field="cardioMachine">
-          <option value="" ${!ex.cardioMachine ? 'selected' : ''}>— Kein Kardiogerät —</option>
-          ${Object.keys(CARDIO_MACHINES).map(key => `<option value="${key}" ${ex.cardioMachine === key ? 'selected' : ''}>${CARDIO_MACHINES[key].label}</option>`).join('')}
-          ${customCardioMachines().map(m => `<option value="${m.id}" ${ex.cardioMachine === m.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}
-          <option value="__add_custom_cardio__">+ Eigenes Gerät hinzufügen…</option>
-        </select>
-      </div>
-    </div>` : ''}
-    <div class="plan-row2">
-      <div>
-        <label>Muskelgruppe</label>
-        <select data-field="muscleGroup">
-          ${MUSCLE_GROUP_ORDER.map(g => `<option value="${g}" ${ex.muscleGroup === g ? 'selected' : ''}>${g}</option>`).join('')}
-        </select>
-      </div>
-      <div>
-        <label>Muskeln (Detail)</label>
-        <input type="text" value="${ex.muscles || ''}" data-field="muscles" placeholder="z. B. Latissimus, Bizeps">
-      </div>
-    </div>
-    <div class="plan-row2" style="margin-bottom:0;">
-      <div style="grid-column:1 / -1;">
-        <label>Push / Pull / Legs</label>
-        <select data-field="bodyPart">
-          <option value="" ${!ex.bodyPart ? 'selected' : ''}>— keine Zuordnung —</option>
-          <option value="push" ${ex.bodyPart === 'push' ? 'selected' : ''}>Push</option>
-          <option value="pull" ${ex.bodyPart === 'pull' ? 'selected' : ''}>Pull</option>
-          <option value="legs" ${ex.bodyPart === 'legs' ? 'selected' : ''}>Legs (inkl. unterer Rücken)</option>
-        </select>
-      </div>
-    </div>
+    ${numsHTML}
+    <div class="pe-list">
+      ${row('Muskelgruppe', sel('data-field="muscleGroup"', MUSCLE_GROUP_ORDER.map(g => opt(g, g, ex.muscleGroup === g)).join('')))}
+      ${row('Körperbereich', sel('data-field="category"',
+        opt('oberkoerper', 'Oberkörper', ex.category !== 'unterkoerper' && ex.category !== 'kardio') +
+        opt('unterkoerper', 'Unterkörper', ex.category === 'unterkoerper') +
+        opt('kardio', 'Kardio', ex.category === 'kardio')))}
+      ${row('Push / Pull / Legs', sel('data-field="bodyPart"',
+        opt('', '–', !ex.bodyPart) + opt('push', 'Push', ex.bodyPart === 'push') +
+        opt('pull', 'Pull', ex.bodyPart === 'pull') + opt('legs', 'Legs', ex.bodyPart === 'legs')))}
+      ${row('Erfassung', sel(`class="type-select" data-i="${i}"`, opt('reps', 'Wiederholungen', !isTime) + opt('time', 'Zeit', isTime)))}
+      ${isTime ? row('Kardiogerät', sel('data-field="cardioMachine"',
+        opt('', '–', !ex.cardioMachine) +
+        Object.keys(CARDIO_MACHINES).map(key => opt(key, CARDIO_MACHINES[key].label, ex.cardioMachine === key)).join('') +
+        customCardioMachines().map(m => opt(m.id, esc(m.label), ex.cardioMachine === m.id)).join('') +
+        `<option value="__add_custom_cardio__">+ Eigenes Gerät…</option>`)) : ''}
     </div>
     ${!isTime ? `
-    <div class="pe-sec">Besonderheiten</div>
-    <div class="pe-card pe-toggles">
-      ${toggle('assisted', 'Unterstützt <small>z. B. Klimmzugmaschine</small>')}
-      ${toggle('bodyweightExercise', 'Eigenkörpergewicht <small>z. B. Klimmzüge</small>')}
-      ${toggle('unilateral', 'Einseitig / wechselseitig <small>z. B. Ausfallschritte</small>')}
-      ${toggle('distanceOption', 'Strecke erfassbar <small>z. B. Ausfallschritte über eine Bahn</small>')}
+    <div class="pe-list">
+      ${toggle('assisted', 'Unterstützt')}
+      ${toggle('bodyweightExercise', 'Eigenkörpergewicht')}
       ${ex.bodyweightExercise ? `
-      <div class="plan-row2" style="margin:12px 0 0;">
-        <div>
-          <label>Anteil Körpergewicht (%)</label>
-          <input type="number" min="1" max="100" step="5" value="${Math.round((ex.bodyWeightFactor != null ? ex.bodyWeightFactor : 1) * 100)}" data-field="bodyWeightFactorPercent">
-        </div>
-        <div>
-          <label>Gerätegewicht (kg)</label>
-          <input type="number" min="0" step="0.5" value="${ex.machineWeightKg || 0}" data-field="machineWeightKg">
-        </div>
-      </div>` : ''}
+      ${row('Anteil Körpergewicht', `<span class="pe-unit"><input type="number" inputmode="decimal" min="1" max="100" step="5" value="${Math.round((ex.bodyWeightFactor != null ? ex.bodyWeightFactor : 1) * 100)}" data-field="bodyWeightFactorPercent">%</span>`)}
+      ${row('Gerätegewicht', `<span class="pe-unit"><input type="number" inputmode="decimal" min="0" step="0.5" value="${ex.machineWeightKg || 0}" data-field="machineWeightKg">kg</span>`)}` : ''}
+      ${toggle('unilateral', 'Einseitig / wechselseitig')}
+      ${toggle('distanceOption', 'Strecke erfassbar')}
     </div>` : ''}
     <button type="button" class="plan-edit-remove" data-remove="${i}">Übung entfernen</button>
   `;
@@ -317,6 +272,13 @@ function openPlanRowEditPopup(i, onSaved){
 
   function wireFields(){
     const body = document.getElementById('planRowEditBody');
+    body.querySelectorAll('.pe-name2, .pe-muscles2').forEach(el => {
+      const fit = () => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+      el.oninput = () => { if (/\n/.test(el.value)) el.value = el.value.replace(/\n/g, ' '); fit(); };
+      el.onkeydown = (ev) => { if (ev.key === 'Enter'){ ev.preventDefault(); el.blur(); } };
+      requestAnimationFrame(fit); setTimeout(fit, 120);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    });
     const typeSelect = body.querySelector('.type-select');
     if (typeSelect) typeSelect.onchange = () => {
       collectInto();
