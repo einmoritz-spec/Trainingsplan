@@ -285,7 +285,8 @@ function openPlanRowEditPopup(i, onSaved){
   pushOverlayState(remove);
 
   function remove(){ const el = document.getElementById('planRowEditOverlay'); if (el) el.remove(); }
-  const close = () => { popOverlayStateIfOpen(); remove(); if (onSaved) onSaved(); };
+  // Ohne eigenen Speichern-Knopf in der Übungsliste: Änderungen werden beim Schließen sofort gesichert.
+  const close = () => { popOverlayStateIfOpen(); remove(); saveJSON('plan', plan); if (onSaved) onSaved(); };
 
   function collectInto(){
     const textFields = new Set(['name', 'category', 'muscles', 'muscleGroup', 'bodyPart', 'cardioMachine']);
@@ -2076,12 +2077,11 @@ function renderPlanEditor(){
       <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
     </div>
     <div class="ex-all plan-all">
-      <div class="ex-all-head"><h2>Übungen</h2><div class="ex-all-sub" id="planSub"></div></div>
+      <div class="ex-all-head"><h2>Übungen</h2></div>
       <input type="search" id="planSearch" class="ex-search" placeholder="Übung oder Muskel suchen" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" autocomplete="off">
       <div id="planRowsContainer"></div>
-      <button type="button" class="plan-add-card" id="btnAdd"><span>+</span> Neue Übung hinzufügen</button>
+      <button type="button" class="plan-add-link" id="btnAdd">+ Neue Übung</button>
     </div>
-    <button class="btn btn-primary" id="btnSave" style="margin-top:14px;">Speichern</button>
   `;
 
   function matchesSearch(ex, q){
@@ -2099,7 +2099,6 @@ function renderPlanEditor(){
     const groupNames = MUSCLE_GROUP_ORDER.filter(g => allGroups[g]);
     Object.keys(allGroups).forEach(g => { if (!groupNames.includes(g)) groupNames.push(g); });
     const hasFav = all.some(({ ex }) => isExerciseFavorite(ex.id));
-    document.getElementById('planSub').textContent = `${all.length} ${all.length === 1 ? 'Übung' : 'Übungen'} im Plan`;
 
     const visible = all.filter(({ ex }) => matchesSearch(ex, q));
     const groups = {};
@@ -2170,13 +2169,9 @@ function renderPlanEditor(){
     planSearchQuery = e.target.value;
     renderPlanRows();
   };
-  document.getElementById('btnBack').onclick = () => history.back();
+  document.getElementById('btnBack').onclick = async () => { await saveJSON('plan', plan); history.back(); };
   document.getElementById('btnAdd').onclick = () => {
     openNewExerciseModal();
-  };
-  document.getElementById('btnSave').onclick = async () => {
-    await saveJSON('plan', plan);
-    history.back();
   };
 }
 
