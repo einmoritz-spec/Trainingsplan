@@ -658,15 +658,14 @@ function chartAccordionHTML(openSet, key, title, points, color, formatter, chart
   let deltaHTML = '';
   if (last !== null && prev !== null && last !== prev){
     const delta = last - prev;
-    const deltaColor = delta > 0 ? '#7cc576' : 'var(--accent-2)';
     const sign = delta > 0 ? '+' : '−';
-    deltaHTML = `<span style="font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:700; color:${deltaColor}; margin-left:5px;">${sign}${fmt(Math.abs(delta))}</span>`;
+    deltaHTML = `<span class="acc-delta ${delta > 0 ? 'up' : 'down'}">${sign}${fmt(Math.abs(delta))}</span>`;
   }
   return `
     <div class="muscle-group" style="margin-top:10px;">
       <button class="muscle-group-header" data-chartacc="${key}" data-group="${key}" type="button">
         <span class="mg-name">${title}</span>
-        <span class="mg-meta">${sparkHTML || ''}${last !== null ? `<span style="font-family:'JetBrains Mono', monospace; font-weight:700; color:${color};">${fmt(last)}</span>${deltaHTML}` : ''} <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
+        <span class="mg-meta">${sparkHTML || ''}${last !== null ? `<span class="acc-val">${fmt(last)}</span>${deltaHTML}` : ''} <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
       </button>
       <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
         ${chartSVG}

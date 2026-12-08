@@ -62,6 +62,8 @@ let ftMacroOutsideClickHandler = null;
 // zurückgesetzt, damit man nicht versehentlich mit einer bereits aufgeklappten Liste in ein
 // anderes Makro wechselt.
 let ftBreakdownExpanded = false;
+// Aufgeklappte Akkordeons der Essens-Statistik (renderFoodStats()).
+let ftStatsAccOpen = new Set();
 
 // ftDayTotalsForISO()/ftAllDayTotals() sind nach 15a-food-core.js gewandert (dort auch von
 // 05-calendar.js für den Trainingskalender genutzt) — hier nur noch die reine Zeitraum-
@@ -248,6 +250,11 @@ function ftGroupMatchRatio(tokensA, tokensB){
   if (!shared.some(t => !ftIsGenericToken(t))) return 0;
   const minSize = Math.min(setA.size, setB.size);
   const ratio = shared.length / minSize;
+  // Zusätzlich muss das Geteilte auch im LÄNGEREN Namen ein nennenswerter Teil sein — sonst
+  // landete z. B. ein "Protein Bar Peanut Butter Pretzel" bei echter "Butter", nur weil der
+  // kurze Name komplett im langen vorkommt.
+  const maxSize = Math.max(setA.size, setB.size);
+  if (shared.length / maxSize < 0.3) return 0;
   return ratio >= 0.5 ? ratio : 0;
 }
 function ftGroupNamesByKey(names){
@@ -465,98 +472,122 @@ function renderFoodStats(){
   const actualPeriodKcal = macroPeriodDays.length
     ? Math.round(macroPeriodDays.reduce((a,d) => a+d.kcal, 0) / macroPeriodDays.length)
     : 0;
+  // Legende: ganze Zeile antippbar (data-macro), ausgewählte Zeile hervorgehoben.
   const macroLegendHTML = segments.map(s => {
     const pct = totalMacroKcal ? Math.round(s.value / totalMacroKcal * 100) : 0;
-    return `
-      <div class="muscle-balance-legend-row">
-        <button class="muscle-balance-swatch" data-macro="${s.key}" style="color:${s.color};" aria-label="${s.label}: ${pct}%">${pct}%</button>
-        <span class="muscle-balance-legend-label">${s.label}</span>
-        <div class="muscle-balance-legend-values">
-          <span class="muscle-balance-legend-value">${isDay ? '' : 'Ø '}${s.grams} g</span>
-        </div>
-      </div>
-    `;
+    return `<button class="ft-leg-row" data-macro="${s.key}" type="button" style="--mc:${s.color}">
+      <span class="dash-dot" style="background:${s.color}"></span><span class="ft-leg-name">${s.key === 'c' ? 'Kohlenhydr.' : s.label}</span>
+      <b>${s.grams} g</b><em>${pct} %</em></button>`;
   }).join('');
 
-  // buildBarChart()/buildInteractiveDonut() haben eigene, trainings-spezifisch formulierte
-  // Leer-Texte ("...Einheiten protokolliert"/"...geloggten Sätzen") — für den Essenstracker
-  // stattdessen eigene, passende Hinweise statt der (Trainings-)Bausteine, wenn im gewählten
-  // Zeitraum noch nichts eingetragen wurde.
   const hasDataInPeriod = points.some(p => p.value > 0);
-  const chartHTML = isDay ? '' : (hasDataInPeriod
-    ? buildBarChart(points, accent, true, 160)
-    : '<div class="chart-empty">Noch keine Einträge in diesem Zeitraum.</div>');
-  const donutSectionHTML = totalMacroKcal ? `
-    <div class="section-label" style="margin-top:22px;">Makro-Verteilung</div>
-    <div class="muscle-balance-charts-row">
-      <div class="muscle-balance-chart-col" style="margin:0 auto;">
-        <div class="muscle-balance-chart-wrap">${buildInteractiveDonut(segments, 190, 'food', actualPeriodKcal.toLocaleString('de-DE'), 'kcal')}</div>
+  // Kennzahl-Karte: Ring = Ø kcal (bzw. heute) im Verhältnis zum Ziel, daneben die drei Makros
+  // als Balken (mit Ziel, falls gesetzt).
+  const macroDays = ftDayTotalsInPeriod(periodDays);
+  const avgOf = key => macroDays.length ? Math.round(macroDays.reduce((a, d) => a + d[key], 0) / macroDays.length) : 0;
+  const kcalGoal = ftGoals.kcal || null;
+  const ringPct = kcalGoal ? Math.min(1, actualPeriodKcal / kcalGoal) : (actualPeriodKcal ? 1 : 0);
+  const ringR = 50.5, ringC = 2 * Math.PI * ringR;
+  const macroBar = (label, val, goal, color, fallbackMax) => {
+    const pct = goal ? Math.min(100, val / goal * 100) : Math.min(100, val / (fallbackMax || 1) * 100);
+    return `<div class="ft-mbar"><div class="ft-mbar-top">${label}<span>${val} g${goal ? ` / ${goal} g` : ''}</span></div><div class="ft-mtrack"><i style="width:${pct.toFixed(1)}%;background:${color}"></i></div></div>`;
+  };
+  const maxMacro = Math.max(avgOf('p'), avgOf('c'), avgOf('f'), 1);
+  const prevDays = isDay ? [] : ftAllDayTotals().filter(d => d.date >= ftAddDays(ftTodayISO(), -(2 * periodDays - 1)) && d.date <= ftAddDays(ftTodayISO(), -periodDays));
+  const prevAvg = prevDays.length ? prevDays.reduce((a, d) => a + d.kcal, 0) / prevDays.length : null;
+  const kd = dashPctDelta(actualPeriodKcal || null, prevAvg);
+  const prevLbl = { week: 'zur Vorwoche', month: 'zum Vormonat', quarter: 'zum Vorquartal', year: 'zum Vorjahr' }[ftStatsPeriod] || '';
+  const heroHTML = `<div class="dash-hero ft-hero">
+    <div class="dash-hero-top"><span class="dash-title">${isDay ? 'Heute' : `Ø pro Tag · ${FT_PERIOD_LABELS[ftStatsPeriod]}`}</span>${kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${prevLbl}`) : ''}</div>
+    <div class="ft-hero-body">
+      <div class="ft-ring"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--surface-2)" stroke-width="11"/><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--carbs)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(ringC * ringPct).toFixed(1)} ${ringC.toFixed(1)}" transform="rotate(-90 56 56)"/></svg>
+        <div class="ft-ring-c"><b>${actualPeriodKcal.toLocaleString('de-DE')}</b><span>${kcalGoal ? `von ${kcalGoal.toLocaleString('de-DE')}` : 'kcal'}</span></div></div>
+      <div class="ft-hero-bars">
+        ${macroBar('Protein', avgOf('p'), ftGoals.p, 'var(--protein)', maxMacro)}
+        ${macroBar('Kohlenhydrate', avgOf('c'), ftGoals.c, 'var(--carbs)', maxMacro)}
+        ${macroBar('Fett', avgOf('f'), ftGoals.f, 'var(--fat)', maxMacro)}
       </div>
     </div>
-    <div class="muscle-balance-breakdown" id="ftMacroBreakdown" style="display:none;">
-      <div class="muscle-balance-breakdown-header">
-        <span class="muscle-balance-breakdown-title" id="ftBreakdownTitle"></span>
-        <button class="muscle-balance-breakdown-close" id="ftBreakdownClose" aria-label="Aufschlüsselung schließen">✕</button>
-      </div>
-      <div class="muscle-balance-legend" id="ftBreakdownList"></div>
-    </div>
-    <div class="muscle-balance-legend" id="ftMainLegend" style="margin-top:16px;">${macroLegendHTML}</div>
-  ` : `
-    <div class="section-label" style="margin-top:22px;">Makro-Verteilung</div>
-    <div class="chart-empty">Noch keine Einträge in diesem Zeitraum.</div>
-  `;
+  </div>`;
 
+  // Makroverteilung: immer offen, Donut + antippbare Legende, Aufschlüsselung darunter.
+  const donutSectionHTML = totalMacroKcal ? `
+    <div class="sd-card ft-macro-card">
+      <div class="sd-card-head"><div class="dash-title">Makroverteilung</div></div>
+      <div class="ft-macro-body">
+        <div class="muscle-balance-chart-wrap ft-macro-donut">${buildInteractiveDonut(segments, 124, 'food', actualPeriodKcal.toLocaleString('de-DE'), 'kcal')}</div>
+        <div class="ft-leg" id="ftMainLegend">${macroLegendHTML}</div>
+      </div>
+      <div class="muscle-balance-breakdown ft-bd" id="ftMacroBreakdown" style="display:none;">
+        <div class="ft-bd-head">
+          <span id="ftBreakdownTitle"></span>
+          <button class="muscle-balance-breakdown-close" id="ftBreakdownClose" aria-label="Aufschlüsselung schließen">✕</button>
+        </div>
+        <div id="ftBreakdownList"></div>
+      </div>
+    </div>` : '';
+
+  // Weitere Auswertungen als Akkordeons; eingeklappt zeigt jede Zeile schon ihren Kernwert.
+  const accRow = (key, title, sub, value, body) => !body ? '' : `
+    <div class="ft-acc ${ftStatsAccOpen.has(key) ? 'open' : ''}">
+      <button class="ft-acc-h" data-ftacc="${key}" type="button"><span class="ft-acc-t">${title}${sub ? `<small>${sub}</small>` : ''}</span><span class="ft-acc-v">${value}</span><span class="ft-acc-chev">${ftStatsAccOpen.has(key) ? '▾' : '▸'}</span></button>
+      ${ftStatsAccOpen.has(key) ? `<div class="ft-acc-b">${body}</div>` : ''}
+    </div>`;
+  const daysLogged = loggedPoints.length;
+  const kcalChartBody = isDay ? '' : (hasDataInPeriod
+    ? sdBarsHTML((ftStatsPeriod === 'week' || ftStatsPeriod === 'month') && points.length > 14 ? points.slice(-14) : points, 'var(--carbs)')
+    : '<div class="chart-empty">Noch keine Einträge in diesem Zeitraum.</div>');
+  const goalRows = [];
+  if (macroDays.length){
+    if (ftGoals.kcal) goalRows.push({ label: 'kcal', value: avgOf('kcal'), text: `${Math.round(avgOf('kcal') / ftGoals.kcal * 100)} %`, color: 'var(--carbs)', max: ftGoals.kcal });
+    if (ftGoals.p) goalRows.push({ label: 'Protein', value: avgOf('p'), text: `${Math.round(avgOf('p') / ftGoals.p * 100)} %`, color: 'var(--protein)', max: ftGoals.p });
+    if (ftGoals.c) goalRows.push({ label: 'Kohlenhydrate', value: avgOf('c'), text: `${Math.round(avgOf('c') / ftGoals.c * 100)} %`, color: 'var(--carbs)', max: ftGoals.c });
+    if (ftGoals.f) goalRows.push({ label: 'Fett', value: avgOf('f'), text: `${Math.round(avgOf('f') / ftGoals.f * 100)} %`, color: 'var(--fat)', max: ftGoals.f });
+  }
+  const goalsBody = goalRows.length ? `<div class="sd-hbars">${goalRows.map(r => `<div class="sd-hbar-row"><span class="sd-hbar-label">${r.label}</span><div class="sd-hbar-track"><div class="sd-hbar" style="width:${Math.min(100, r.value / r.max * 100).toFixed(1)}%;background:${r.color}"></div></div><span class="sd-hbar-val">${r.text}</span></div>`).join('')}</div>` : '';
+  const weekdayPts = (() => {
+    if (periodDays <= 1 || !macroDays.length) return null;
+    const lbl = ['Mo','Di','Mi','Do','Fr','Sa','So'], sums = [0,0,0,0,0,0,0], cnt = [0,0,0,0,0,0,0];
+    macroDays.forEach(d => { const wd = (ftParseISO(d.date).getDay() + 6) % 7; sums[wd] += d.kcal; cnt[wd]++; });
+    return lbl.map((l, i) => ({ label: l, value: cnt[i] ? Math.round(sums[i] / cnt[i]) : 0 }));
+  })();
+  const topWd = weekdayPts ? weekdayPts.reduce((a, p) => p.value > a.value ? p : a) : null;
+  const streaks = ftTrackingStreaks();
+  const streakBody = streaks.longest ? sdStatGridHTML([{ v: `${streaks.current}`, l: 'aktuelle Serie (Tage)' }, { v: `${streaks.longest}`, l: 'längste Serie (Tage)' }]) : '';
   const now = new Date();
   const monthStats = ftStatsPeriod === 'month' ? ftComputeMonthStats(now.getFullYear(), now.getMonth()) : null;
-  const monthDeltaHTML = (monthStats && monthStats.prevAvgKcal !== null && monthStats.avgKcal !== monthStats.prevAvgKcal) ? (() => {
-    const delta = monthStats.avgKcal - monthStats.prevAvgKcal;
-    const sign = delta > 0 ? '+' : '−';
-    return `<span class="month-report-stat-delta ${delta > 0 ? 'up' : 'down'}">${sign}${Math.abs(delta).toLocaleString('de-DE')}</span>`;
-  })() : '';
-  const monthOverviewHTML = monthStats ? `
-    <div class="section-label" style="margin-top:18px;">${MONTH_NAMES_DE[now.getMonth()]}-Übersicht</div>
-    <div class="month-report-card">
-      <div class="month-report-stat-grid">
-        <div class="month-report-stat-cell">
-          <div class="month-report-stat-value">${monthStats.count}</div>
-          <div class="month-report-stat-label">Tage protokolliert</div>
-        </div>
-        <div class="month-report-stat-cell">
-          <div class="month-report-stat-value">${monthStats.avgKcal}${monthDeltaHTML}</div>
-          <div class="month-report-stat-label">Ø kcal / Tag</div>
-        </div>
-        <div class="month-report-stat-cell">
-          <div class="month-report-stat-value">${monthStats.avgP} / ${monthStats.avgC} / ${monthStats.avgF} g</div>
-          <div class="month-report-stat-label">Ø Protein / Kohlenhydrate / Fett</div>
-        </div>
-        <div class="month-report-stat-cell">
-          <div class="month-report-stat-value">${monthStats.highest ? monthStats.highest.kcal : '–'}</div>
-          <div class="month-report-stat-label">${monthStats.highest ? 'Höchster Tag · ' + shortDate(monthStats.highest.date) : 'Höchster Tag'}</div>
-        </div>
-      </div>
-    </div>
-  ` : '';
+  const monthBody = monthStats && monthStats.count ? sdStatGridHTML([
+    { v: String(monthStats.count), l: 'Tage protokolliert' },
+    { v: monthStats.avgKcal.toLocaleString('de-DE'), l: 'Ø kcal / Tag' },
+    { v: `${monthStats.avgP}/${monthStats.avgC}/${monthStats.avgF}`, l: 'Ø P / K / F (g)' },
+    { v: monthStats.highest ? monthStats.highest.kcal.toLocaleString('de-DE') : '–', l: monthStats.highest ? `höchster Tag · ${shortDate(monthStats.highest.date)}` : 'höchster Tag' }
+  ]) : '';
+  const accHTML = [
+    accRow('kcal', 'Kalorien je Tag', isDay ? '' : FT_PERIOD_LABELS[ftStatsPeriod], isDay ? '' : `${daysLogged} von ${points.length} Tagen`, kcalChartBody),
+    accRow('goals', 'Ziele', 'Ø Erreichung', goalRows.length ? goalRows[0].text : '', goalsBody),
+    accRow('weekday', 'Nach Wochentag', 'Ø kcal', topWd && topWd.value ? `${topWd.label} ${topWd.value.toLocaleString('de-DE')}` : '', weekdayPts ? sdBarsHTML(weekdayPts, 'var(--carbs)') : ''),
+    accRow('streak', 'Tracking-Serie', streaks.longest ? `Rekord ${streaks.longest} Tage` : '', `${streaks.current} ${streaks.current === 1 ? 'Tag' : 'Tage'}`, streakBody),
+    accRow('month', `${MONTH_NAMES_DE[now.getMonth()]} im Überblick`, '', monthStats ? `${monthStats.count} Tage` : '', monthBody)
+  ].join('');
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
+    <div class="sd-head">
       <button class="back-btn-icon" id="ftStatsBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+      <h2 class="sd-title">Ernährung</h2>
     </div>
-    <div class="brand" style="margin-bottom:14px;"><h1 style="font-size:22px;">Statistiken</h1></div>
-    <div class="period-row">
-      ${Object.keys(FT_PERIOD_LABELS).map(p => `
-        <button class="period-btn ${ftStatsPeriod === p ? 'active' : ''}" data-ft-period="${p}">${FT_PERIOD_LABELS[p]}</button>
-      `).join('')}
-    </div>
-    <div class="progress-summary">
-      <span>${isDay ? `${avgKcal} kcal heute` : `Ø ${avgKcal} kcal/Tag`}</span>
-    </div>
-    ${chartHTML}
+    <div class="sd-seg">${Object.keys(FT_PERIOD_LABELS).map(p =>
+      `<button class="period-btn sd-seg-btn ${ftStatsPeriod === p ? 'active' : ''}" data-ft-period="${p}" type="button">${FT_PERIOD_LABELS[p]}</button>`).join('')}</div>
+    ${macroDays.length ? heroHTML : '<div class="history-empty">Noch keine Einträge in diesem Zeitraum.</div>'}
     ${donutSectionHTML}
-    ${ftGoalComparisonHTML(periodDays)}
-    ${ftWeekdayAverageHTML(periodDays)}
-    ${ftStreakHTML()}
-    ${monthOverviewHTML}
+    ${accHTML ? `<div class="ft-acc-group">${accHTML}</div>` : ''}
   `;
+  app.querySelectorAll('[data-ftacc]').forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.ftacc;
+      if (ftStatsAccOpen.has(k)) ftStatsAccOpen.delete(k); else ftStatsAccOpen.add(k);
+      renderFoodStats();
+    };
+  });
 
   document.getElementById('ftStatsBackBtn').onclick = () => history.back();
   app.querySelectorAll('[data-ft-period]').forEach(btn => {
@@ -609,7 +640,7 @@ function ftWireMacroDonut(segments, periodDays){
     if (defaultCenter) defaultCenter.classList.toggle('pie-center-hidden', !!selected);
     if (selectedCenter) selectedCenter.classList.toggle('pie-center-hidden', !selected);
     const mainLegend = document.getElementById('ftMainLegend');
-    if (mainLegend) mainLegend.classList.toggle('dimmed', !!selected);
+    if (mainLegend) mainLegend.querySelectorAll('[data-macro]').forEach(r => r.classList.toggle('on', r.dataset.macro === selected));
 
     const panel = document.getElementById('ftMacroBreakdown');
     if (!selected){
@@ -682,14 +713,17 @@ function ftWireMacroDonut(segments, periodDays){
       // die einzelnen Namen als kleine Unterzeile mitgezeigt — sonst sieht man zwar die Summe,
       // aber nicht mehr, was tatsächlich gegessen wurde.
       const members = (e.members && e.members.length > 1) ? e.members : null;
+      // Marke in Klammern klein hinter dem Namen statt den Namen abzuschneiden; Balken relativ
+      // zum größten Beitrag.
+      const bm = String(e.name).match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+      const nm = bm ? bm[1] : e.name, brand = bm ? bm[2] : '';
+      const barW = shown.length ? Math.max(3, e.val / shown[0].val * 100) : 0;
       return `
-        <div class="muscle-balance-legend-row${members ? ' ft-breakdown-row-grouped' : ''}">
-          <span class="muscle-balance-swatch-static" style="color:${shadeMuscleColor(seg.color, i)};">${pct}%</span>
-          <span class="muscle-balance-legend-label">
-            ${ftEscapeHTML(e.name)}
-            ${members ? `<span class="ft-breakdown-members">${ftEscapeHTML(members.join(' · '))}</span>` : ''}
-          </span>
-          <span class="muscle-balance-legend-value">${Math.round(e.val)} g</span>
+        <div class="ft-bd-row${members ? ' ft-breakdown-row-grouped' : ''}">
+          <span class="ft-bd-name">${ftEscapeHTML(nm)}${brand ? `<small> · ${ftEscapeHTML(brand)}</small>` : ''}</span>
+          <span class="ft-bd-val">${Math.round(e.val)} g<small>${pct} %</small></span>
+          <div class="ft-bd-bar"><i style="width:${barW.toFixed(1)}%;background:${shadeMuscleColor(seg.color, i)}"></i></div>
+          ${members ? `<span class="ft-breakdown-members">${ftEscapeHTML(members.join(' · '))}</span>` : ''}
         </div>
       `;
     }).join('');
@@ -697,19 +731,9 @@ function ftWireMacroDonut(segments, periodDays){
     // normalen Zeilen (.muscle-balance-legend-row-more in styles.css), aber antippbar: klappt
     // die Liste auf ftBreakdownExpanded=true um und rendert neu. Nach dem Aufklappen ersetzt
     // eine "Weniger anzeigen"-Zeile diese Sammelzeile, um wieder einzuklappen.
-    const restRowHTML = restVal > 0 ? `
-      <button class="muscle-balance-legend-row muscle-balance-legend-row-more" id="ftBreakdownMoreBtn" type="button">
-        <span class="muscle-balance-swatch-static" style="color:var(--muted);">${subTotal ? Math.round(restVal / subTotal * 100) : 0}%</span>
-        <span class="muscle-balance-legend-label">+${restCount} weitere</span>
-        <span class="muscle-balance-legend-value">${Math.round(restVal)} g</span>
-      </button>
-    ` : '';
-    const lessRowHTML = (ftBreakdownExpanded && significant.length > 7) ? `
-      <button class="muscle-balance-legend-row muscle-balance-legend-row-more" id="ftBreakdownLessBtn" type="button">
-        <span class="muscle-balance-legend-label" style="margin-left:0;">Weniger anzeigen</span>
-      </button>
-    ` : '';
-    document.getElementById('ftBreakdownTitle').textContent = `${seg.label} – nach Lebensmittel`;
+    const restRowHTML = restVal > 0 ? `<button class="ft-bd-more" id="ftBreakdownMoreBtn" type="button">+ ${restCount} weitere · ${Math.round(restVal)} g</button>` : '';
+    const lessRowHTML = (ftBreakdownExpanded && significant.length > 7) ? `<button class="ft-bd-more" id="ftBreakdownLessBtn" type="button">Weniger anzeigen</button>` : '';
+    document.getElementById('ftBreakdownTitle').textContent = `${seg.label} nach Lebensmittel`;
     document.getElementById('ftBreakdownList').innerHTML = (rows + restRowHTML + lessRowHTML) || '<div class="history-empty">Keine Daten.</div>';
     const moreBtn = document.getElementById('ftBreakdownMoreBtn');
     if (moreBtn) moreBtn.onclick = () => { ftBreakdownExpanded = true; apply(); };

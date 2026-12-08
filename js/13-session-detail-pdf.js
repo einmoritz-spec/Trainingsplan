@@ -74,59 +74,101 @@ function renderSessionDetail(id){
     `;
   }).join('');
 
+  // ---- Neuer Aufbau: Kopf mit Symbolknöpfen, Kennzahl-Karte, Erfolge + Übungen als Akkordeons
+  const sdTitle = (() => {
+    const m = s.mode && s.mode !== 'frei' ? modeDisplayLabel(s.mode) : '';
+    const v = s.modeVariant ? ` ${s.modeVariant}` : '';
+    return m && m !== s.mode ? esc(m + v) : 'Trainingseinheit';
+  })();
+  const sdVol = sessionVolumeKg(s);
+  const sdPrev = sessionsForStats().filter(x => x.id !== s.id && new Date(x.date) < new Date(s.date))
+    .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+  const sdPd = (sdPrev && !s.deloadUsed) ? dashPctDelta(sdVol, sessionVolumeKg(sdPrev)) : { diff: null, label: null };
+  const sdRecords = exerciseHighlights.reduce((a, h) => a + (h.records || 0), 0);
+  const sdImproved = exerciseHighlights.reduce((a, h) => a + (h.improved || 0), 0);
+  const sdDateText = new Date(s.date).toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
+    + ' · ' + new Date(s.date).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  const ICO = {
+    share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+    pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+    exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l3-3 3 3M12 11v7"/></svg>',
+    del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+  };
+  const sdBestSetText = (e) => {
+    if (e.type === 'time'){ const m = Math.max(0, ...e.sets.map(x => x.seconds || 0)); return m ? `bis ${fmtSec(m)}` : ''; }
+    const w = Math.max(0, ...e.sets.map(x => x.weight || 0));
+    return w ? `bis ${formatGermanNumber(w)} kg` : (e.sets.some(x => x.reps) ? `bis ${Math.max(...e.sets.map(x => x.reps || 0))} Wdh` : '');
+  };
+  const sdSetChip = (e, st) => e.type === 'time' ? fmtSec(st.seconds)
+    : `${st.reps ?? '–'}${st.weight ? ` × ${formatGermanNumber(st.weight)} kg` : ' Wdh'}${typeof st.distance === 'number' ? ` · ${st.distance} m` : ''}${typeof st.rpe === 'number' ? ` · RPE ${fmtRpe(st.rpe)}` : ''}`;
+  const exerciseRowsHTML = s.entries.map((e, ei) => {
+    const h = exerciseHighlights.find(x => x.exerciseId === e.exerciseId);
+    const planEx = plan.exercises.find(x => x.id === e.exerciseId);
+    const cardio = planEx && planEx.cardioMachine ? s.entries[ei].sets.map(st => cardioSetSummary(planEx, st)).filter(Boolean).join(' · ') : '';
+    return `<div class="sdx-acc" data-sdx="${ei}">
+      <button class="sdx-h" type="button"><span class="sdx-t">${exerciseNameHTML(e.name)}<small>${e.sets.length} ${e.sets.length === 1 ? 'Satz' : 'Sätze'}${sdBestSetText(e) ? ' · ' + sdBestSetText(e) : ''}</small></span>${h && h.records ? '<span class="dash-pr">Rekord</span>' : ''}<span class="sdx-chev">▸</span></button>
+      <div class="sdx-b" hidden>
+        <div class="sdx-chips">${e.sets.map(st => `<span class="sdx-chip">${sdSetChip(e, st)}</span>`).join('')}</div>
+        ${cardio ? `<div class="sdx-cardio">${esc(cardio)}</div>` : ''}
+        <div class="sdx-links"><button class="sdx-link" data-editexid="${e.exerciseId}" type="button">Bearbeiten</button><button class="sdx-link" data-sdxprogress="${e.exerciseId}" type="button">Verlauf ›</button></div>
+      </div>
+    </div>`;
+  }).join('');
+
   app.innerHTML = `
-    <div class="back-row no-print">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+    <div class="sd-head no-print" style="justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+        <h2 class="sd-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${sdTitle}</h2>
+      </div>
+      <div class="sdx-icons">
+        <button class="sdx-ico" id="btnShare" type="button" aria-label="Teilen" title="Teilen">${ICO.share}</button>
+        <button class="sdx-ico" id="btnPdf" type="button" aria-label="Als PDF speichern" title="Als PDF speichern">${ICO.pdf}</button>
+        <button class="sdx-ico" id="btnExportSession" type="button" aria-label="Training exportieren" title="Training exportieren">${ICO.exp}</button>
+        <button class="sdx-ico" id="btnDelete" type="button" aria-label="Löschen" title="Löschen">${ICO.del}</button>
+      </div>
     </div>
-    <div class="detail-header">
-      <h2>Trainingseinheit</h2>
-      <div class="detail-stats">
-        <span>${fmtDate(s.date)}</span>
-        <span id="btnEditDuration" role="button" tabindex="0" class="detail-duration-edit" aria-label="Dauer anpassen">${fmtDuration(s.durationSec)} ✎</span>
-        <span>${s.entries.length} Übungen · ${totalSets} Sätze</span>
-        ${estimatedKcal != null ? `<span>≈ ${estimatedKcal.toLocaleString('de-DE')} kcal</span>` : ''}
+    <div class="dash-hero">
+      <div class="dash-hero-top"><span class="dash-title">${sdDateText}</span>${s.deloadUsed ? '<span class="dash-delta dash-delta-flat">Deload</span>' : (sdPd.label ? dashDeltaHTML(sdPd.diff, `${sdPd.label} Volumen`) : '')}</div>
+      <div class="dash-hero-nums">
+        <div class="dash-value dash-hero-value">${Math.round(sdVol).toLocaleString('de-DE')}<span class="dash-unit">kg</span></div>
+        <div class="dash-hero-small detail-duration-edit" id="btnEditDuration" role="button" tabindex="0" aria-label="Dauer anpassen"><b>${fmtDuration(s.durationSec)} ✎</b><span>Dauer</span></div>
+        <div class="dash-hero-small"><b>${totalSets}</b><span>Sätze</span></div>
+        ${estimatedKcal != null ? `<div class="dash-hero-small"><b>${estimatedKcal.toLocaleString('de-DE')}</b><span>kcal</span></div>` : ''}
       </div>
     </div>
     ${highlightsHTML ? `
-    <div class="muscle-group" style="margin-bottom:14px;">
-      <button class="muscle-group-header" id="btnToggleErfolge" type="button" aria-expanded="false">
-        <span class="mg-name">Erfolge</span>
-        <span class="mg-meta"><span class="mg-arrow" id="erfolgeArrow">▸</span></span>
+    <div class="sdx-card">
+      <button class="sdx-h" id="btnToggleErfolge" type="button" aria-expanded="false">
+        <span class="sdx-t">Erfolge</span>
+        ${sdRecords ? `<span class="sdx-badge y">${sdRecords} ${sdRecords === 1 ? 'Rekord' : 'Rekorde'}</span>` : ''}
+        ${sdImproved ? `<span class="sdx-badge g">${sdImproved} ${sdImproved === 1 ? 'Steigerung' : 'Steigerungen'}</span>` : ''}
+        <span class="sdx-chev" id="erfolgeArrow">▸</span>
       </button>
-      <div class="muscle-group-body" id="erfolgeBody" style="display:none;">
-        <div class="summary-list">
-          ${highlightsHTML}
-        </div>
-      </div>
+      <div id="erfolgeBody" style="display:none;padding:0 12px 10px;"><div class="summary-list">${highlightsHTML}</div></div>
     </div>` : ''}
-    <div class="muscle-group" style="margin-top:10px;">
-      <button class="muscle-group-header no-print" id="btnToggleFull" type="button" aria-expanded="false">
-        <span class="mg-name">Gesamtes Training anzeigen</span>
-        <span class="mg-meta"><span class="mg-arrow" id="fullToggleChevron">▸</span></span>
-      </button>
-      <div class="muscle-group-body" id="fullTableWrap" style="display:none; padding:2px 16px 14px;">
-        <div class="detail-table-wrap">
-        <table class="detail-table">
-          <thead><tr><th>Übung</th><th>Satz</th><th>Wdh/Zeit</th><th>kg</th>${sessionHasDistance ? "<th>Strecke</th>" : ""}${sessionHasCardio ? '<th>Kardio</th>' : ''}${sessionHasRpe ? '<th>RPE</th>' : ''}</tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        </div>
-        <button class="detail-table-add-btn no-print" id="btnAddPastExercise" type="button" aria-label="Übung nachtragen">+</button>
-      </div>
+    <div class="sdx-card" id="btnToggleFull">
+      <div class="sdx-h sdx-h-static"><span class="sdx-t">Übungen<small>${s.entries.length} Übungen · ${totalSets} Sätze</small></span></div>
+      ${exerciseRowsHTML}
+      <button class="sdx-add no-print" id="btnAddPastExercise" type="button">+ Übung nachtragen</button>
     </div>
-    <div class="detail-actions no-print">
-      <button class="btn btn-ghost" id="btnDelete">Löschen</button>
-      <button class="btn btn-ghost" id="btnShare">Teilen</button>
-      <button class="btn btn-ghost" id="btnPdf">Speichern</button>
-    </div>
-    <div class="detail-actions no-print" style="margin-top:10px;">
-      <button class="btn btn-ghost" id="btnExportSession">Training exportieren</button>
-    </div>
-    <button class="btn btn-primary btn-repeat no-print" id="btnRepeat" style="margin-top:10px;">
+    <button class="btn btn-primary btn-repeat no-print" id="btnRepeat" style="margin-top:14px;">
       <svg class="btn-repeat-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
       Nochmal trainieren
     </button>
   `;
+  app.querySelectorAll('.sdx-acc').forEach(acc => {
+    acc.querySelector('.sdx-h').onclick = () => {
+      const body = acc.querySelector('.sdx-b');
+      const open = body.hidden;
+      body.hidden = !open;
+      acc.classList.toggle('open', open);
+      acc.querySelector('.sdx-chev').textContent = open ? '▾' : '▸';
+    };
+  });
+  app.querySelectorAll('[data-sdxprogress]').forEach(btn => {
+    btn.onclick = () => goExerciseSessionDetail(s.id, btn.dataset.sdxprogress);
+  });
 
   const btnToggleErfolge = document.getElementById('btnToggleErfolge');
   if (btnToggleErfolge) btnToggleErfolge.onclick = () => {
@@ -156,21 +198,12 @@ function renderSessionDetail(id){
   // nicht korrigieren, wenn sie zufällig keinen Rekord/keine Verbesserung hatten — die
   // Statistiken aktualisieren sich danach automatisch, da sie stets live aus session.entries
   // berechnet werden (siehe Kommentar bei openSessionEntryEditor()).
-  app.querySelectorAll('.detail-table-exname[data-editexid]').forEach(btn => {
+  app.querySelectorAll('[data-editexid]').forEach(btn => {
     btn.onclick = () => openSessionEntryEditor(s, btn.dataset.editexid);
   });
 
   document.getElementById('btnBack').onclick = () => history.back();
   document.getElementById('btnRepeat').onclick = () => repeatSession(s);
-  document.getElementById('btnToggleFull').onclick = () => {
-    const wrap = document.getElementById('fullTableWrap');
-    const chevron = document.getElementById('fullToggleChevron');
-    const btn = document.getElementById('btnToggleFull');
-    const isOpen = wrap.style.display !== 'none';
-    wrap.style.display = isOpen ? 'none' : 'block';
-    chevron.textContent = isOpen ? '▸' : '▾';
-    btn.setAttribute('aria-expanded', String(!isOpen));
-  };
   document.getElementById('btnPdf').onclick = async () => {
     const dateStub = (s.date || '').slice(0,10);
     const sessionNumber = sessions.findIndex(x => x.id === s.id) + 1;

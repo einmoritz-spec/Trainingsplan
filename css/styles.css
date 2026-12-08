@@ -3037,3 +3037,110 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .sd-stat span{ font-size:11.5px; color:var(--muted); }
 .sd-card .month-report-muscle-legend{ margin-top:10px; }
 .muscle-balance-charts-row.sd-card{ padding:14px 8px; }
+/* Akkordeon-Zeilen (chartAccordionHTML): Wert neutral, Veränderung als Chip */
+.acc-val{ font-family:'JetBrains Mono', monospace; font-weight:600; color:var(--text); font-size:12.5px; }
+.acc-delta{ font-family:'JetBrains Mono', monospace; font-size:11px; padding:2px 6px; border-radius:6px; margin-left:6px; }
+.acc-delta.up{ color:#8fbf78; background:rgba(127,176,105,.12); }
+.acc-delta.down{ color:#d58472; background:rgba(208,112,95,.12); }
+/* Übungsdetail: Kopf Variante A + Kennzahlen als eine gruppierte Karte */
+.ex-hero2-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.ex-hero2-chip{ display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--text); background:color-mix(in srgb, var(--c) 16%, transparent); padding:4px 10px; border-radius:20px; }
+.ex-hero2-chip i{ width:7px; height:7px; border-radius:50%; background:var(--c); }
+.ex-cells{ display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-top:12px; }
+.ex-cell{ background:var(--surface-2); border-radius:12px; padding:10px 11px; min-width:0; }
+.ex-cell small{ display:block; font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.6px; }
+.ex-cell b{ display:block; font-size:18px; color:var(--text); margin-top:3px; letter-spacing:-.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ex-cell b em{ font-style:normal; font-size:12px; color:var(--muted); font-weight:500; margin-left:3px; }
+.ex-cell span{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sd-title .ex-hero-hint{ font-size:15px; font-weight:400; color:var(--muted); }
+.ex-stats-card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+.ex-stats-card .muscle-group{ margin:0 !important; border:none; border-radius:0; background:none; border-top:1px solid var(--border); }
+.ex-stats-card .muscle-group:first-child{ border-top:none; }
+.ex-stats-card .muscle-group-header{ background:none; border:none; border-radius:0; padding:13px 14px; }
+.ex-stats-card .mg-name{ font-size:14.5px; text-transform:none; letter-spacing:0; font-weight:500; color:var(--text); }
+.ex-acc-sub{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:1px; font-weight:400; }
+.ex-stats-card .muscle-group-body{ padding:0 14px 12px; border:none; }
+/* Essens-Statistik (renderFoodStats) */
+.ft-hero-body{ display:flex; align-items:center; gap:18px; margin-top:12px; }
+.ft-ring{ position:relative; width:112px; height:112px; flex-shrink:0; }
+.ft-ring-c{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.ft-ring-c b{ font-size:22px; color:var(--text); letter-spacing:-.5px; }
+.ft-ring-c span{ font:10.5px 'JetBrains Mono', monospace; color:var(--muted); }
+.ft-hero-bars{ flex:1; min-width:0; }
+.ft-mbar{ margin-bottom:10px; } .ft-mbar:last-child{ margin-bottom:0; }
+.ft-mbar-top{ display:flex; justify-content:space-between; gap:6px; font-size:12.5px; color:var(--text); margin-bottom:4px; }
+.ft-mbar-top span{ font:11.5px 'JetBrains Mono', monospace; color:var(--muted); white-space:nowrap; }
+.ft-mtrack{ height:7px; border-radius:4px; background:var(--surface-2); overflow:hidden; }
+.ft-mtrack i{ display:block; height:100%; border-radius:4px; }
+.ft-macro-body{ display:flex; align-items:center; gap:14px; }
+.ft-macro-donut{ margin:0; flex-shrink:0; }
+.ft-leg{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.ft-leg-row{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; border:none; background:none; color:var(--text); font-size:13px; cursor:pointer; text-align:left; transition:background .2s, box-shadow .2s; }
+.ft-leg-row.on{ background:var(--surface-2); box-shadow:inset 0 0 0 1.5px var(--mc); }
+.ft-leg-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ft-leg-row b{ font:12px 'JetBrains Mono', monospace; font-weight:500; }
+.ft-leg-row em{ font:11px 'JetBrains Mono', monospace; color:var(--muted); font-style:normal; width:34px; text-align:right; }
+.ft-bd{ margin-top:14px; border-top:1px solid var(--border); padding-top:6px; }
+.ft-bd-head{ display:flex; justify-content:space-between; align-items:center; font-size:13px; color:var(--muted); margin:6px 0 2px; }
+.ft-bd-row{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding:9px 0; border-bottom:1px solid var(--border); }
+.ft-bd-row:last-of-type{ border-bottom:none; }
+.ft-bd-name{ font-size:13.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ft-bd-name small{ color:var(--muted); font-size:11.5px; }
+.ft-bd-val{ font:12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
+.ft-bd-val small{ color:var(--muted); font-size:11px; margin-left:6px; }
+.ft-bd-bar{ grid-column:1 / -1; height:5px; border-radius:3px; background:var(--surface-2); overflow:hidden; }
+.ft-bd-bar i{ display:block; height:100%; border-radius:3px; }
+.ft-bd-row .ft-breakdown-members{ grid-column:1 / -1; }
+.ft-bd-more{ display:block; width:100%; background:none; border:none; color:var(--muted); font-size:12.5px; padding:10px 0 2px; cursor:pointer; }
+.ft-acc-group{ background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-top:10px; overflow:hidden; }
+.ft-acc + .ft-acc{ border-top:1px solid var(--border); }
+.ft-acc-h{ display:flex; align-items:center; gap:10px; width:100%; padding:13px 14px; background:none; border:none; color:var(--text); text-align:left; cursor:pointer; }
+.ft-acc-t{ flex:1; font-size:14.5px; }
+.ft-acc-t small{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:1px; }
+.ft-acc-v{ font:12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
+.ft-acc-chev{ color:var(--muted); font-size:11px; width:12px; text-align:center; }
+.ft-acc-b{ padding:0 14px 14px; }
+/* Trainingsdetail (renderSessionDetail) */
+.sdx-icons{ display:flex; gap:6px; flex-shrink:0; }
+.sdx-ico{ width:34px; height:34px; border-radius:10px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; padding:0; }
+.sdx-ico svg{ width:17px; height:17px; }
+.sdx-card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-top:10px; overflow:hidden; }
+.sdx-h{ display:flex; align-items:center; gap:8px; width:100%; padding:13px 14px; background:none; border:none; color:var(--text); text-align:left; cursor:pointer; font:inherit; }
+.sdx-h-static{ cursor:default; padding-bottom:6px; }
+.sdx-t{ flex:1; min-width:0; font-size:14.5px; }
+.sdx-t small{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:1px; }
+.sdx-chev{ color:var(--muted); font-size:11px; width:12px; text-align:center; flex-shrink:0; }
+.sdx-badge{ font:11px 'JetBrains Mono', monospace; padding:2px 7px; border-radius:6px; white-space:nowrap; }
+.sdx-badge.y{ color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
+.sdx-badge.g{ color:#8fbf78; background:rgba(127,176,105,.12); }
+.sdx-acc{ border-top:1px solid var(--border); }
+.sdx-b{ padding:0 14px 12px; }
+.sdx-chips{ display:flex; flex-wrap:wrap; gap:5px; }
+.sdx-chip{ font:11.5px 'JetBrains Mono', monospace; color:var(--text); background:var(--surface-2); border-radius:7px; padding:4px 8px; }
+.sdx-cardio{ font-size:12px; color:var(--muted); margin-top:7px; }
+.sdx-links{ display:flex; gap:16px; margin-top:9px; }
+.sdx-link{ background:none; border:none; padding:0; color:var(--muted); font-size:12.5px; cursor:pointer; }
+.sdx-add{ display:block; width:100%; border:none; border-top:1px solid var(--border); background:none; color:var(--muted); font-size:13px; padding:12px; cursor:pointer; }
+.dash-hero-small.detail-duration-edit{ cursor:pointer; }
+/* Alle Einheiten (renderWorkoutsOverview) */
+.wk-filters{ display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0; }
+.wk-filters + .wk-filters{ margin-top:6px; }
+.wk-chip{ font-size:12.5px; padding:7px 12px; border-radius:20px; border:1px solid var(--border); color:var(--muted); background:var(--surface); cursor:pointer; }
+.wk-chip.on{ color:var(--accent); border-color:var(--accent); }
+.wk-group{ background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-top:12px; overflow:hidden; }
+.wk-month + .wk-month{ border-top:1px solid var(--border); }
+.wk-month-h{ display:flex; align-items:center; gap:10px; width:100%; padding:13px 14px; background:none; border:none; color:var(--text); text-align:left; cursor:pointer; }
+.wk-month-t{ flex:1; font-size:14.5px; }
+.wk-month-t small{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:1px; }
+.wk-chev{ color:var(--muted); font-size:11px; }
+.wk-month-b{ padding:0 14px 4px; }
+.history-row.wk-row{ display:flex; align-items:center; gap:12px; padding:11px 0; margin:0; border:none; border-top:1px solid var(--border); border-radius:0; background:none; }
+.wk-day{ width:38px; text-align:center; flex-shrink:0; }
+.wk-day b{ display:block; font-size:17px; color:var(--text); }
+.wk-day span{ font-size:10px; color:var(--muted); text-transform:uppercase; }
+.wk-main{ flex:1; min-width:0; }
+.wk-main div:first-child{ font-size:14px; color:var(--text); }
+.wk-main div:last-child{ font:11px 'JetBrains Mono', monospace; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wk-dur{ font:12px 'JetBrains Mono', monospace; color:var(--text); flex-shrink:0; }
+.wk-tag{ font:10px 'JetBrains Mono', monospace; color:var(--muted); background:var(--surface-2); padding:1px 5px; border-radius:5px; }
+.workouts-year-header{ margin-top:12px; }

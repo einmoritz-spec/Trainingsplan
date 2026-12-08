@@ -435,10 +435,19 @@ function renderExerciseProgress(name){
   const isTime = hist.length ? hist[0].isTime : (planExForName?.type === 'time');
   const period = exerciseProgressPeriod;
   // Statistik-Zeile (Akkordeon) mit Mini-Verlauf im Kopf: grün = zuletzt besser, rot = schlechter.
+  // Zeilenfarbe = Muskelgruppe der Übung; Richtung zeigt der Veränderungs-Chip. Titel wird in
+  // Hauptbegriff + kleinen Zusatz geteilt ("Maximalgewicht" / "je Einheit"), damit die Zeile
+  // nicht zweizeilig umbricht. Diagramme in voller Kartenbreite (opts.fit).
+  const exColorGroup = (planExForName && planExForName.muscleGroup) || '';
+  const exLineColor = exColorGroup ? muscleGroupColor(exColorGroup) : cssVar('--accent');
   const exAcc = (key, title, pts, color, fmt, chart) => {
     const vals = pts.map(p => p.value);
-    const up = vals.length < 2 || vals[vals.length - 1] >= vals[vals.length - 2];
-    return chartAccordionHTML(exerciseProgressChartOpen, key, title, pts, color, fmt, chart, exSparkSVG(vals.slice(-8), up ? '#7cc576' : 'var(--accent-2)', 50, 22));
+    const m = String(title).match(/^(.*?)\s*(?:\((.*)\)|\b(je .*))$/);
+    const main = m ? m[1] : title, sub = m ? (m[2] || m[3]) : '';
+    const titleHTML = `${esc(main)}${sub ? `<small class="ex-acc-sub">${esc(sub)}</small>` : ''}`;
+    return chartAccordionHTML(exerciseProgressChartOpen, key, titleHTML, pts, exLineColor, fmt,
+      buildLineChart(pts, exLineColor, fmt, pts.length ? Math.floor(Math.min(...vals) * 0.85) : undefined, { fit: true }),
+      exSparkSVG(vals.slice(-8), exLineColor, 50, 22));
   };
   const agg = (key) => aggregateHistoryPoints(hist.map(h => ({ date: h.date, value: h[key], deload: h.deload })), period)
     .map(p => ({ label: p.label || shortDate(p.date), value: p.value, date: p.date, deload: p.deload }));
@@ -534,25 +543,43 @@ function renderExerciseProgress(name){
   const exM = name.match(NAME_TRAILING_PAREN);
   const exTitle = exM ? esc(exM[1]) : esc(name);
   const exHint = EXERCISE_NAME_HINTS[name] || (exM ? exM[2] : '');
+  // Kopf (Variante A): Muskelgruppen-Chip + "Neuer Rekord", darunter drei gleich große Felder.
+  const exSetText = (st) => !st ? '' : (isTime ? fmtSec(st.seconds)
+    : (st.weight ? `${st.reps} × ${formatGermanNumber(st.weight)} kg` : `${st.reps} Wdh`));
+  const exBestSetOf = (sets) => {
+    const valid = (sets || []).filter(st => isTime ? st.seconds : st.reps);
+    if (!valid.length) return null;
+    return valid.slice().sort((a, b) => isTime ? b.seconds - a.seconds : ((b.weight || 0) - (a.weight || 0) || b.reps - a.reps))[0];
+  };
+  const exSessions = sessionsForStats().filter(s => s.entries.some(e => e.name === name)).sort((a, b) => new Date(a.date) - new Date(b.date));
+  const exLastSession = exSessions[exSessions.length - 1];
+  const exLastSet = exLastSession ? exBestSetOf(exLastSession.entries.filter(e => e.name === name).flatMap(e => e.sets)) : null;
+  const exBestSet = exBestSetOf(exSessions.filter(s => !s.deloadUsed).flatMap(s => s.entries.filter(e => e.name === name).flatMap(e => e.sets)));
+  const exFirst = exSessions[0];
+  const exSince = exFirst ? new Date(exFirst.date).toLocaleDateString('de-DE', { month: '2-digit', year: '2-digit' }) : '';
+  const exIsPR = (() => {
+    if (!exLast || exLast.deload || hist.length < 2) return false;
+    const key = isTime ? 'maxSeconds' : 'maxWeight';
+    const before = hist.slice(0, -1).filter(h => !h.deload).map(h => h[key]);
+    return before.length > 0 && exLast[key] > Math.max(...before);
+  })();
+  const exBestParts = exBestText.match(/^([\d.,:]+)\s*(.*)$/) || [null, exBestText, ''];
+  const exSubLabel = [exGroup, planExForName && planExForName.mainMuscle && planExForName.mainMuscle !== exGroup ? planExForName.mainMuscle : ''].filter(Boolean).join(' · ');
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
-    <div class="progress-summary ex-hero" style="--c:${exGroupColor}">
-      ${exGroup ? `<span class="ex-hero-group"><i></i>${esc(exGroup)}</span>` : ''}
-      <h1 class="ex-hero-title">${exTitle}${exHint ? ` <span class="ex-hero-hint">${esc(exHint)}</span>` : ''}</h1>
-      <div class="ex-kpis">
-        <div class="ex-kpi"><small>BESTWERT</small><b>${esc(exBestText).replace(/\s(kg|Wdh)$/, ' <u>$1</u>')}</b></div>
-        <div class="ex-kpi"><small>ANZAHL</small><b>${hist.length}×</b></div>
-        <div class="ex-kpi wide"><small>ZULETZT</small><b>${exLast ? exDaysAgoText(exLast.date) : '–'}</b></div>
+    ${sdHeaderHTML(`${exTitle}${exHint ? ` <span class="ex-hero-hint">${esc(exHint)}</span>` : ''}`)}
+    <div class="dash-hero ex-hero2" style="--c:${exGroupColor}">
+      <div class="ex-hero2-top">
+        ${exSubLabel ? `<span class="ex-hero2-chip"><i></i>${esc(exSubLabel)}</span>` : '<span></span>'}
+        ${exIsPR ? '<span class="dash-pr">Neuer Rekord</span>' : ''}
+      </div>
+      <div class="ex-cells">
+        <div class="ex-cell"><small>Bestwert</small><b>${esc(exBestParts[1])}${exBestParts[2] ? `<em>${esc(exBestParts[2])}</em>` : ''}</b><span>${exBestSet && !isTime && exBestSet.weight ? `× ${exBestSet.reps} Wdh` : '&nbsp;'}</span></div>
+        <div class="ex-cell"><small>Zuletzt</small><b>${exLast ? exDaysAgoText(exLast.date) : '–'}</b><span>${exLastSet ? exSetText(exLastSet) : '&nbsp;'}</span></div>
+        <div class="ex-cell"><small>Trainiert</small><b>${hist.length}<em>×</em></b><span>${exSince ? `seit ${exSince}` : '&nbsp;'}</span></div>
       </div>
     </div>
-    <div class="period-row">
-      ${Object.keys(PERIOD_LABELS).map(p => `
-        <button class="period-btn ${period === p ? 'active' : ''}" data-period="${p}">${PERIOD_LABELS[p]}</button>
-      `).join('')}
-    </div>
-    <div id="exerciseStatsList">${statsListHTML()}</div>
+    ${sdPeriodHTML(PERIOD_LABELS, period)}
+    <div id="exerciseStatsList" class="ex-stats-card">${statsListHTML()}</div>
     <button class="progress-stat-editbtn" id="progressStatsEditBtn" type="button" aria-label="Statistiken auswählen"><img src="${ICON_EDIT}" alt=""></button>
   `;
 

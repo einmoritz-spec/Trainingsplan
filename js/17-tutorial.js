@@ -181,9 +181,9 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'exerciseProgress', view: 'progressDetail', detect: '.progress-summary', optional: true,
+    id: 'exerciseProgress', view: 'progressDetail', detect: '.ex-hero2', optional: true,
     steps: [
-      { sel: '.progress-summary', title: 'Kennzahlen', text: 'Rekorde und Fortschritt dieser Übung.' },
+      { sel: '.ex-hero2', title: 'Kennzahlen', text: 'Rekorde und Fortschritt dieser Übung.' },
       { sel: '#progressStatsEditBtn, .progress-stat-editbtn', title: 'Anpassen', text: 'Lege fest, welche Kennzahlen hier stehen (z. B. Bestgewicht, geschätztes 1RM, Volumen).' },
       { sel: '#app svg', title: 'Verlauf', text: 'Jeder Punkt ist eine Einheit – antippen öffnet sie.' }
     ]
@@ -222,18 +222,17 @@ const TUTORIAL_CHAPTERS = [
     id: 'workouts', view: 'workoutsOverview', detect: '.workouts-filter-row', optional: true,
     steps: [
       { sel: '.workouts-filter-row', title: 'Filtern', text: 'Nach Jahr oder Kategorie filtern.' },
-      { sel: '#app .muscle-group-header, #app .workouts-year-header', title: 'Nach Monaten', text: 'Alle Einheiten, nach Monat gruppiert. Einheit antippen öffnet die Details.' }
+      { sel: '#app .wk-month-h, #app .workouts-year-header', title: 'Nach Monaten', text: 'Alle Einheiten, nach Monat gruppiert. Einheit antippen öffnet die Details.' }
     ]
   },
   {
     id: 'sessionDetail', view: 'sessionDetail', detect: '#btnRepeat, #btnPdf', optional: true,
     steps: [
       { sel: '#btnToggleErfolge', title: 'Erfolge', text: 'Rekorde und Steigerungen dieser Einheit.' },
-      { sel: '#btnToggleFull', title: 'Alle Sätze', text: 'Die komplette Tabelle mit jedem Satz.' },
+      { sel: '#btnToggleFull', title: 'Übungen', text: 'Übung antippen zeigt alle Sätze – dort auch bearbeiten.' },
       { sel: '#btnRepeat', title: 'Wiederholen', text: 'Startet ein neues Training mit genau diesen Übungen.' },
-      { sel: '#btnPdf, #btnShare', title: 'PDF & Teilen', text: 'Die Einheit als PDF sichern oder teilen.' },
+      { sel: '.sdx-icons', title: 'Teilen & Sichern', text: 'Teilen, als PDF sichern, exportieren oder löschen.' },
       { sel: '#btnAddPastExercise', title: 'Nachtragen', text: 'Eine vergessene Übung nachträglich hinzufügen.' },
-      { sel: '#btnDelete', title: 'Löschen', text: 'Einheit entfernen – kann direkt rückgängig gemacht werden.' }
     ]
   },
   {
