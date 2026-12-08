@@ -179,6 +179,23 @@ function dashboardTiles(){
     go: () => goStatsChart('time')
   });
 
+  // Strecke: nur, wenn überhaupt eine zurückgelegte Strecke erfasst wurde (Übungen mit
+  // "Strecke erfassbar" oder Laufband). Gesamtsumme + Veränderung der letzten 30 Tage.
+  const distTotal = sorted.reduce((a, s) => a + sessionDistanceKm(s), 0);
+  if (distTotal > 0){
+    const dCur = last30.reduce((a, s) => a + sessionDistanceKm(s), 0);
+    const dPrev = prev30.reduce((a, s) => a + sessionDistanceKm(s), 0);
+    const dDiff = dCur - dPrev;
+    const big = distTotal >= 1;
+    tiles.push({
+      id: 'cardDistanceStats', title: 'Strecke', sub: 'gesamt',
+      value: big ? dashFmt(distTotal, distTotal >= 10 ? 1 : 2) : dashFmt(Math.round(distTotal * 1000)), unit: big ? 'km' : 'm',
+      delta: (dCur || dPrev) ? dashDeltaHTML(dDiff, fmtDistanceKm(Math.abs(dDiff)) + ' / 30 T.') : '',
+      chart: dashBars(sorted.map(s => sessionDistanceKm(s)).filter(v => v > 0).slice(-10), muscleGroupColor('Schultern')),
+      go: () => goStatsChart('distance')
+    });
+  }
+
   // Körpergewicht: nur mit Einträgen
   const bwLog = Array.isArray(plan.bodyWeightLog) ? plan.bodyWeightLog.filter(e => e && typeof e.weight === 'number') : [];
   if (bwLog.length){

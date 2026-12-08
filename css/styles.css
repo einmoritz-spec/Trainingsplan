@@ -428,7 +428,7 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
 .month-report-stat-label{ font-size:11.5px; color:var(--muted); margin-top:auto; padding-top:3px; }
 .month-report-stat-delta{ font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:700; }
 .month-report-stat-delta.up{ color:#7cc576; }
-.month-report-stat-delta.down{ color:var(--accent-2); }
+.month-report-stat-delta.down{ color:var(--text); }
 .month-report-chart{ margin-bottom:0; }
 .month-report-gains{ margin-top:0; }
 .month-report-gain-row{
@@ -2836,7 +2836,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .ex-row-num b{ display:block; font:700 17px 'JetBrains Mono', monospace; color:var(--text); }
 .ex-row-num b u{ text-decoration:none; font:400 11px var(--font-app, 'Inter', sans-serif); color:var(--muted); }
 .ex-d{ display:block; font:600 11.5px 'JetBrains Mono', monospace; font-style:normal; color:#7cc576; }
-.ex-d.neg{ color:var(--accent-2); }
+.ex-d.neg{ color:var(--text); }
 .ex-d.flat{ color:var(--muted); }
 .ex-spark{ display:block; flex:none; }
 
@@ -2973,3 +2973,8 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .set-distance-row{ align-items:center; margin: -2px 0 8px 28px; }
 .set-distance-row .set-cardio-field{ flex-direction:row; align-items:center; gap:8px; }
 .set-distance-row .set-cardio-field input{ padding:4px; width:84px; }
+/* Statistik "Strecke": Aufschlüsselung nach Übung */
+.dist-list{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:2px 16px; margin-top:8px; }
+.dist-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); font-size:14px; }
+.dist-row:last-child{ border-bottom:none; }
+.dist-row b{ font-family:'JetBrains Mono', monospace; font-weight:600; color:var(--text); }

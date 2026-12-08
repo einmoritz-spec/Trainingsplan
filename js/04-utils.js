@@ -548,6 +548,42 @@ function exerciseMuscleGroups(planEx){
   const extra = (planEx && Array.isArray(planEx.secondaryGroups)) ? planEx.secondaryGroups : [];
   return [main, ...extra.filter(g => g && g !== main)];
 }
+// Zurückgelegte Strecke einer Einheit in km: eingetragene Strecke (set.distance in Metern, bei
+// Übungen mit "Strecke erfassbar", z. B. Ausfallschritte) plus die berechnete Laufband-Distanz.
+function sessionDistanceKm(s){
+  let km = 0;
+  (s.entries || []).forEach(e => {
+    const planEx = plan.exercises.find(x => x.id === e.exerciseId);
+    (e.sets || []).forEach(st => {
+      if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000;
+      if (planEx && planEx.cardioMachine){
+        const d = cardioDistanceKm(planEx, st);
+        if (d) km += d;
+      }
+    });
+  });
+  return km;
+}
+// Strecke je Übung (km) über eine Liste von Einheiten, absteigend sortiert.
+function distanceByExercise(list){
+  const map = {};
+  list.forEach(s => (s.entries || []).forEach(e => {
+    const planEx = plan.exercises.find(x => x.id === e.exerciseId);
+    let km = 0;
+    (e.sets || []).forEach(st => {
+      if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000;
+      if (planEx && planEx.cardioMachine){ const d = cardioDistanceKm(planEx, st); if (d) km += d; }
+    });
+    if (km > 0) map[e.name] = (map[e.name] || 0) + km;
+  }));
+  return Object.entries(map).map(([name, km]) => ({ name, km })).sort((a, b) => b.km - a.km);
+}
+// Strecke lesbar: unter 1 km in Metern ("800 m"), sonst in km mit bis zu 2 Nachkommastellen.
+function fmtDistanceKm(km){
+  if (!(km > 0)) return '0 m';
+  if (km < 1) return Math.round(km * 1000).toLocaleString('de-DE') + ' m';
+  return km.toLocaleString('de-DE', { maximumFractionDigits: km >= 100 ? 0 : (km >= 10 ? 1 : 2) }) + ' km';
+}
 function sessionsForRecords(list){
   return sessionsForStats(list).filter(s => !s.deloadUsed);
 }

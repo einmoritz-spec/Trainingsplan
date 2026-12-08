@@ -138,18 +138,21 @@ function aggregateHistoryPoints(points, period){
 
 let statsChartOpen = new Set();
 function renderStatsChart(metric){
+  const isDistance = metric === 'distance';
   const isTime = metric === 'time';
-  const title = isTime ? 'Trainingszeit' : 'Bewegtes Gewicht';
-  const color = isTime ? cssVar('--accent') : cssVar('--accent-3');
-  const getValue = isTime ? (s => s.durationSec) : (s => sessionVolumeKg(s));
-  const points = aggregateSessions(getValue, statsPeriod);
+  const title = isDistance ? 'Strecke' : (isTime ? 'Trainingszeit' : 'Bewegtes Gewicht');
+  const color = isDistance ? muscleGroupColor('Schultern') : (isTime ? cssVar('--accent') : cssVar('--accent-3'));
+  const getValue = isDistance ? (s => sessionDistanceKm(s)) : (isTime ? (s => s.durationSec) : (s => sessionVolumeKg(s)));
+  // Strecke: nur Einheiten MIT zurückgelegter Strecke zeigen — sonst würde jedes Training ohne
+  // Ausfallschritte/Laufband als 0-km-Einbruch im Verlauf erscheinen.
+  const points = aggregateSessions(getValue, statsPeriod).filter(p => !isDistance || p.value > 0);
   const chartPoints = points.map(p => ({ label: p.label, value: p.value }));
-  const formatter = isTime ? fmtDuration : (v => v.toLocaleString('de-DE'));
+  const formatter = isDistance ? fmtDistanceKm : (isTime ? fmtDuration : (v => v.toLocaleString('de-DE')));
   // Y-Achse knapp unter dem kleinsten Wert beginnen statt bei 0 — sonst wirkt die Linie pro
   // Training fast flach und Entwicklung/Trend sind kaum zu erkennen.
   const yMinFor = (pts) => pts.length ? Math.floor(Math.min(...pts.map(p => p.value)) * 0.85) : undefined;
   const totalValue = points.reduce((a,p) => a + p.value, 0);
-  const totalLabel = isTime ? fmtDuration(totalValue) : totalValue.toLocaleString('de-DE') + ' kg';
+  const totalLabel = isDistance ? fmtDistanceKm(totalValue) : (isTime ? fmtDuration(totalValue) : totalValue.toLocaleString('de-DE') + ' kg');
 
   const showWeeklyWidget = statsPeriod === 'month';
   const nowForWidget = new Date();
@@ -176,7 +179,7 @@ function renderStatsChart(metric){
       return a + e.sets.reduce((a2,st) => a2 + setVolumeKg(planEx, st.reps, st.weight), 0);
     }, 0);
   }
-  const groupChartsHTML = isTime ? '' : MUSCLE_GROUP_ORDER.filter(g => g !== 'Kardio').map(g => {
+  const groupChartsHTML = (isTime || isDistance) ? '' : MUSCLE_GROUP_ORDER.filter(g => g !== 'Kardio').map(g => {
     const groupPoints = aggregateSessionsForGroup(g, s => sessionVolumeKgForGroup(s, g), statsPeriod);
     const groupTotal = groupPoints.reduce((a,p) => a + p.value, 0);
     if (!groupTotal) return ''; // Muskelgruppen ganz ohne protokolliertes Gewicht werden nicht mit angezeigt
@@ -192,14 +195,25 @@ function renderStatsChart(metric){
   // leeres Akkordeon stehen, das niemand aufklappen würde.
   const bodyWeightLog = Array.isArray(plan.bodyWeightLog) ? plan.bodyWeightLog : [];
   const bodyWeightFormatter = v => formatGermanNumber(Math.round(v * 10) / 10) + ' kg';
-  const bodyWeightPoints = (isTime || !bodyWeightLog.length) ? [] : aggregateHistoryPoints(bodyWeightLog, statsPeriod)
+  const bodyWeightPoints = (isTime || isDistance || !bodyWeightLog.length) ? [] : aggregateHistoryPoints(bodyWeightLog, statsPeriod)
     .map(e => ({ label: shortDate(e.date), value: e.weight, date: e.date }));
-  const bodyWeightTrendHTML = (isTime || !bodyWeightLog.length) ? '' : chartAccordionHTML(statsChartOpen, 'bodyweight', 'Körpergewicht', bodyWeightPoints, cssVar('--accent-3'), bodyWeightFormatter,
+  const bodyWeightTrendHTML = (isTime || isDistance || !bodyWeightLog.length) ? '' : chartAccordionHTML(statsChartOpen, 'bodyweight', 'Körpergewicht', bodyWeightPoints, cssVar('--accent-3'), bodyWeightFormatter,
     buildLineChart(bodyWeightPoints, cssVar('--accent-3'), bodyWeightFormatter));
   // Konsistent mit der gefilterten Summe direkt daneben (totalLabel, aus dem oben bereits
   // gefilterten chartPoints/aggregateSessions() abgeleitet) — als "Anderes Gym"/"Verletzt"
   // markierte Einheiten zählen hier ebenfalls nicht mit, siehe sessionsForStats().
   const statsSessionCount = sessionsForStats().length;
+  // Strecke: Aufschlüsselung je Übung (z. B. Ausfallschritte, Laufband) für den gewählten Zeitraum
+  // zeigt, womit die Kilometer zusammenkommen.
+  const distanceBreakdownHTML = !isDistance ? '' : (() => {
+    const days = statsPeriodToDays(statsPeriod);
+    const cutoff = days ? Date.now() - days * 86400000 : null;
+    const list = sessionsForStats().filter(s => !cutoff || new Date(s.date).getTime() >= cutoff);
+    const rows = distanceByExercise(list);
+    if (!rows.length) return '';
+    return `<div class="section-label" style="margin-top:18px;">Nach Übung</div>
+      <div class="dist-list">${rows.map(r => `<div class="dist-row"><span>${exerciseNameHTML(r.name)}</span><b>${fmtDistanceKm(r.km)}</b></div>`).join('')}</div>`;
+  })();
 
   app.innerHTML = `
     <div class="back-row" style="margin-top:0;"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
@@ -215,6 +229,7 @@ function renderStatsChart(metric){
     ${chartAccordionHTML(statsChartOpen, 'main', title, chartPoints, color, formatter, buildLineChart(chartPoints, color, formatter, yMinFor(chartPoints)))}
     ${widgetHTML}
     ${bodyWeightTrendHTML}
+    ${distanceBreakdownHTML}
     ${groupChartsHTML ? `<div class="section-label" style="margin-top:18px;">Nach Muskelgruppe</div>${groupChartsHTML}` : ''}
     ${isTime ? timeDonutSectionHTML(statsPeriodToDays(statsPeriod)) : ''}
   `;
