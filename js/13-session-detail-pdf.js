@@ -101,16 +101,33 @@ function renderSessionDetail(id){
   };
   const sdSetChip = (e, st) => e.type === 'time' ? fmtSec(st.seconds)
     : `${st.reps ?? '–'}${st.weight ? ` × ${formatGermanNumber(st.weight)} kg` : ' Wdh'}${typeof st.distance === 'number' ? ` · ${st.distance} m` : ''}${typeof st.rpe === 'number' ? ` · RPE ${fmtRpe(st.rpe)}` : ''}`;
+  // Übungen (Variante B): Karte mit Bild, Name und den Sätzen schon eingeklappt als Pillen;
+  // bei einer Übung mit Rekord ist der schwerste Satz hervorgehoben. Aufgeklappt: Ø RPE,
+  // Kardio-Details, Bearbeiten, Verlauf.
+  const sdPill = (e, st) => e.type === 'time' ? fmtSec(st.seconds)
+    : (st.weight ? `${formatGermanNumber(st.weight)}×${st.reps ?? '–'}` : `${st.reps ?? '–'} Wdh`) + (typeof st.distance === 'number' ? ` · ${st.distance} m` : '');
   const exerciseRowsHTML = s.entries.map((e, ei) => {
     const h = exerciseHighlights.find(x => x.exerciseId === e.exerciseId);
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-    const cardio = planEx && planEx.cardioMachine ? s.entries[ei].sets.map(st => cardioSetSummary(planEx, st)).filter(Boolean).join(' · ') : '';
-    return `<div class="sdx-acc" data-sdx="${ei}">
-      <button class="sdx-h" type="button"><span class="sdx-t">${exerciseNameHTML(e.name)}<small>${e.sets.length} ${e.sets.length === 1 ? 'Satz' : 'Sätze'}${sdBestSetText(e) ? ' · ' + sdBestSetText(e) : ''}</small></span>${h && h.records ? '<span class="dash-pr">Rekord</span>' : ''}<span class="sdx-chev">▸</span></button>
-      <div class="sdx-b" hidden>
-        <div class="sdx-chips">${e.sets.map(st => `<span class="sdx-chip">${sdSetChip(e, st)}</span>`).join('')}</div>
-        ${cardio ? `<div class="sdx-cardio">${esc(cardio)}</div>` : ''}
-        <div class="sdx-links"><button class="sdx-link" data-editexid="${e.exerciseId}" type="button">Bearbeiten</button><button class="sdx-link" data-sdxprogress="${e.exerciseId}" type="button">Verlauf ›</button></div>
+    const img = planEx && planEx.imageData;
+    const maxW = e.type === 'time' ? Math.max(0, ...e.sets.map(x => x.seconds || 0)) : Math.max(0, ...e.sets.map(x => x.weight || 0));
+    const isTop = st => h && h.records && maxW > 0 && (e.type === 'time' ? st.seconds === maxW : st.weight === maxW);
+    const rpes = e.sets.map(x => x.rpe).filter(v => typeof v === 'number');
+    const cardio = planEx && planEx.cardioMachine ? e.sets.map(st => cardioSetSummary(planEx, st)).filter(Boolean).join(' · ') : '';
+    const extra = [rpes.length ? `RPE Ø ${fmtRpe(rpes.reduce((a, v) => a + v, 0) / rpes.length)}` : '', cardio ? esc(cardio) : ''].filter(Boolean);
+    return `<div class="sdx-ex" data-sdx="${ei}">
+      <button class="sdx-ex-h" type="button">
+        ${img ? `<img class="sdx-thumb" src="${img}" alt="" loading="lazy">` : `<span class="sdx-thumb sdx-thumb-fb">${initials(e.name)}</span>`}
+        <span class="sdx-ex-main">
+          <span class="sdx-ex-name">${exerciseNameHTML(e.name)}${h && h.records ? ' <span class="dash-pr">Rekord</span>' : ''}</span>
+          <span class="sdx-pills">${e.sets.map(st => `<i class="${isTop(st) ? 'pr' : ''}">${sdPill(e, st)}</i>`).join('')}</span>
+        </span>
+        <span class="sdx-chev">▸</span>
+      </button>
+      <div class="sdx-ex-b" hidden>
+        ${extra.map(x => `<span>${x}</span>`).join('')}
+        <button class="sdx-link" data-editexid="${e.exerciseId}" type="button">Bearbeiten</button>
+        <button class="sdx-link" data-sdxprogress="${e.exerciseId}" type="button">Verlauf ›</button>
       </div>
     </div>`;
   }).join('');
@@ -136,30 +153,22 @@ function renderSessionDetail(id){
         <div class="dash-hero-small"><b>${totalSets}</b><span>Sätze</span></div>
         ${estimatedKcal != null ? `<div class="dash-hero-small"><b>${estimatedKcal.toLocaleString('de-DE')}</b><span>kcal</span></div>` : ''}
       </div>
-    </div>
-    ${highlightsHTML ? `
-    <div class="sdx-card">
-      <button class="sdx-h" id="btnToggleErfolge" type="button" aria-expanded="false">
-        <span class="sdx-t">Erfolge</span>
+      ${(sdRecords || sdImproved) ? `<div class="sdx-badges" id="btnToggleErfolge">
         ${sdRecords ? `<span class="sdx-badge y">${sdRecords} ${sdRecords === 1 ? 'Rekord' : 'Rekorde'}</span>` : ''}
         ${sdImproved ? `<span class="sdx-badge g">${sdImproved} ${sdImproved === 1 ? 'Steigerung' : 'Steigerungen'}</span>` : ''}
-        <span class="sdx-chev" id="erfolgeArrow">▸</span>
-      </button>
-      <div id="erfolgeBody" style="display:none;padding:0 12px 10px;"><div class="summary-list">${highlightsHTML}</div></div>
-    </div>` : ''}
-    <div class="sdx-card" id="btnToggleFull">
-      <div class="sdx-h sdx-h-static"><span class="sdx-t">Übungen<small>${s.entries.length} Übungen · ${totalSets} Sätze</small></span></div>
-      ${exerciseRowsHTML}
-      <button class="sdx-add no-print" id="btnAddPastExercise" type="button">+ Übung nachtragen</button>
+      </div>` : ''}
     </div>
+    <div class="dash-label">Übungen</div>
+    <div id="btnToggleFull">${exerciseRowsHTML}</div>
+    <button class="sdx-add-plain no-print" id="btnAddPastExercise" type="button">+ Übung nachtragen</button>
     <button class="btn btn-primary btn-repeat no-print" id="btnRepeat" style="margin-top:14px;">
       <svg class="btn-repeat-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
       Nochmal trainieren
     </button>
   `;
-  app.querySelectorAll('.sdx-acc').forEach(acc => {
-    acc.querySelector('.sdx-h').onclick = () => {
-      const body = acc.querySelector('.sdx-b');
+  app.querySelectorAll('.sdx-ex').forEach(acc => {
+    acc.querySelector('.sdx-ex-h').onclick = () => {
+      const body = acc.querySelector('.sdx-ex-b');
       const open = body.hidden;
       body.hidden = !open;
       acc.classList.toggle('open', open);
@@ -169,17 +178,6 @@ function renderSessionDetail(id){
   app.querySelectorAll('[data-sdxprogress]').forEach(btn => {
     btn.onclick = () => goExerciseSessionDetail(s.id, btn.dataset.sdxprogress);
   });
-
-  const btnToggleErfolge = document.getElementById('btnToggleErfolge');
-  if (btnToggleErfolge) btnToggleErfolge.onclick = () => {
-    const body = document.getElementById('erfolgeBody');
-    const arrow = document.getElementById('erfolgeArrow');
-    const btn = document.getElementById('btnToggleErfolge');
-    const isOpen = body.style.display !== 'none';
-    body.style.display = isOpen ? 'none' : 'block';
-    arrow.textContent = isOpen ? '▸' : '▾';
-    btn.setAttribute('aria-expanded', String(!isOpen));
-  };
 
   const btnEditDuration = document.getElementById('btnEditDuration');
   if (btnEditDuration) btnEditDuration.onclick = () => openSessionDurationPrompt(s);

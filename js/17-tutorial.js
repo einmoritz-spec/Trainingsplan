@@ -229,7 +229,7 @@ const TUTORIAL_CHAPTERS = [
     id: 'sessionDetail', view: 'sessionDetail', detect: '#btnRepeat, #btnPdf', optional: true,
     steps: [
       { sel: '#btnToggleErfolge', title: 'Erfolge', text: 'Rekorde und Steigerungen dieser Einheit.' },
-      { sel: '#btnToggleFull', title: 'Übungen', text: 'Übung antippen zeigt alle Sätze – dort auch bearbeiten.' },
+      { sel: '#btnToggleFull', title: 'Übungen', text: 'Alle Sätze auf einen Blick. Übung antippen zum Bearbeiten oder für den Verlauf.' },
       { sel: '#btnRepeat', title: 'Wiederholen', text: 'Startet ein neues Training mit genau diesen Übungen.' },
       { sel: '.sdx-icons', title: 'Teilen & Sichern', text: 'Teilen, als PDF sichern, exportieren oder löschen.' },
       { sel: '#btnAddPastExercise', title: 'Nachtragen', text: 'Eine vergessene Übung nachträglich hinzufügen.' },

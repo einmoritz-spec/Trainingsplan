@@ -464,16 +464,10 @@ function renderActive(){
 
   const currentSetsMarkup = buildCurrentSetsMarkup(entry, ei, currentPlanEx);
 
+  // "Zuletzt": eine einzige, schlichte Textzeile unter den Sätzen (z. B. "Zuletzt  45×12 · 45×12 · 50×10").
   const referenceHTML = (entry && entry.referenceHistory && entry.referenceHistory.length) ? `
-    <div class="reference-block">
-      ${entry.referenceHistory.map(sets => `
-        <div class="reference-group reference-flat">
-          <div class="reference-title">Zuletzt</div>
-          <div class="reference-pills${sets.length > 4 ? ' many' : ''}">${sets.map(r => `<span class="reference-pill">${entry.type === 'time' ? fmtSec(r.seconds)
-            : (r.weight ? `${formatGermanNumber(r.weight)} × ${r.reps ?? '–'}` : `${r.reps ?? '–'}<small> Wdh</small>`)}</span>`).join('')}</div>
-        </div>
-      `).join('')}
-    </div>
+    <div class="reference-line"><span>Zuletzt</span>${entry.referenceHistory[0].map(r => entry.type === 'time' ? fmtSec(r.seconds)
+      : (r.weight ? `${formatGermanNumber(r.weight)}×${r.reps ?? '–'}` : `${r.reps ?? '–'} Wdh`)).join(' · ')}</div>
   ` : '';
 
   const needsBodyWeightWarning = !!(currentPlanEx && (currentPlanEx.assisted || currentPlanEx.bodyweightExercise) && !plan.bodyWeight);

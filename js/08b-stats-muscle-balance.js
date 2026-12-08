@@ -240,7 +240,7 @@ function renderWorkoutsOverview(){
     const name = s.mode && s.mode !== 'frei' ? modeDisplayLabelHTML(s.mode) + (s.modeVariant ? ' ' + esc(s.modeVariant) : '') : 'Freies Training';
     const vol = Math.round(sessionVolumeKg(s));
     return `<div class="history-row wk-row${compareClass}" data-id="${s.id}" role="button" tabindex="0" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;">
-      <div class="wk-day"><b>${String(d.getDate()).padStart(2, '0')}</b><span>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span></div>
+      <div class="wk-day wk-tile"><b>${String(d.getDate()).padStart(2, '0')}</b><span>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span></div>
       <div class="wk-main"><div>${name}${s.deloadUsed ? ' <span class="wk-tag">Deload</span>' : ''}</div><div>${s.entries.length} Übungen · ${totalSets} Sätze${vol ? ` · ${vol.toLocaleString('de-DE')} kg` : ''}</div></div>
       <div class="wk-dur">${fmtDuration(s.durationSec)}</div>
     </div>`;
@@ -248,7 +248,7 @@ function renderWorkoutsOverview(){
   const wkMonthSub = (list) => {
     const sec = list.reduce((a, s) => a + (s.durationSec || 0), 0);
     const t = list.reduce((a, s) => a + sessionVolumeKg(s), 0) / 1000;
-    return `${list.length} Einheit${list.length === 1 ? '' : 'en'} · ${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')} h${t ? ` · ${t.toLocaleString('de-DE', { maximumFractionDigits: 1 })} t` : ''}`;
+    return `${list.length} · ${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')} h`;
   };
   const bodyHTML = yearGroups.map(yg => {
     const totalSessions = yg.months.reduce((a,m) => a + m.sessions.length, 0);
@@ -257,7 +257,7 @@ function renderWorkoutsOverview(){
       return `
         <div class="wk-month ${isOpen ? 'open' : ''}">
           <button class="wk-month-h" data-month="${mg.label.replace(/"/g,'&quot;')}" type="button">
-            <span class="wk-month-t">${mg.label}<small>${wkMonthSub(mg.sessions)}</small></span>
+            <span class="wk-month-t">${mg.label}</span><span class="wk-month-m">${wkMonthSub(mg.sessions)}</span>
             <span class="wk-chev">${isOpen ? '▾' : '▸'}</span>
           </button>
           ${isOpen ? `<div class="wk-month-b">${mg.sessions.map(wkRow).join('')}</div>` : ''}
@@ -286,35 +286,45 @@ function renderWorkoutsOverview(){
   // Kennzahl-Karte über die gefilterten Einheiten.
   const wkWeeks = filtered.length ? Math.max(1, (Date.now() - new Date(filtered[filtered.length - 1].date).getTime()) / (7 * 86400000)) : 1;
   const wkAvgMin = filtered.length ? Math.round(filtered.reduce((a, s) => a + (s.durationSec || 0), 0) / filtered.length / 60) : 0;
-  const wkHero = filtered.length ? sdHeroHTML({
-    label: workoutsFilterYear === 'all' ? 'Insgesamt' : String(workoutsFilterYear),
-    value: String(filtered.length), unit: filtered.length === 1 ? 'Einheit' : 'Einheiten',
-    smalls: [{ v: dashFmt(filtered.length / wkWeeks, 1), l: 'pro Woche' }, { v: `${wkAvgMin} min`, l: 'Ø Dauer' }]
-  }) : '';
-  const chip = (attr, val, label, on) => `<button class="wk-chip ${on ? 'on' : ''}" ${attr}="${val}" type="button">${label}</button>`;
+  // Kompakte Kennzahl-Zeile: Anzahl, pro Woche, Ø Dauer + Mini-Säulen der letzten 6 Monate.
+  const wkBars = (() => {
+    const now = new Date();
+    return Array.from({ length: 6 }, (_, i) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
+      const n = filtered.filter(s => { const x = new Date(s.date); return x.getFullYear() === d.getFullYear() && x.getMonth() === d.getMonth(); }).length;
+      return { n, l: d.toLocaleDateString('de-DE', { month: 'narrow' }) };
+    });
+  })();
+  const wkMax = Math.max(1, ...wkBars.map(b => b.n));
+  const wkHero = filtered.length ? `<div class="wk-hero">
+    <div class="wk-hero-l">
+      <div class="wk-hero-v">${filtered.length}<small>Einheiten</small></div>
+      <div class="wk-hero-s"><span><b>${dashFmt(filtered.length / wkWeeks, 1)}</b> pro Woche</span><span><b>${wkAvgMin} min</b> Ø</span></div>
+    </div>
+    <div class="wk-hero-bars">${wkBars.map((b, i) => `<div><i style="height:${Math.max(b.n ? 8 : 0, b.n / wkMax * 100).toFixed(0)}%;opacity:${i === 5 ? 1 : .4}"></i><span>${b.l}</span></div>`).join('')}</div>
+  </div>` : '';
+  const wkSelect = (id, options, current) => `<label class="wk-dd"><select id="${id}">${options.map(o => `<option value="${o.v}" ${String(current) === String(o.v) ? 'selected' : ''}>${o.l}</option>`).join('')}</select><span>▾</span></label>`;
   app.innerHTML = `
     ${sdHeaderHTML('Alle Einheiten')}
     ${wkHero}
     <div class="workouts-filter-row wk-filters">
-      ${chip('data-wkyear', 'all', 'Alle Jahre', workoutsFilterYear === 'all')}
-      ${years.map(y => chip('data-wkyear', y, y, workoutsFilterYear === y)).join('')}
+      ${wkSelect('workoutsYearFilter', [{ v: 'all', l: 'Alle Jahre' }, ...years.map(y => ({ v: y, l: y }))], workoutsFilterYear)}
+      ${wkSelect('workoutsCategoryFilter', workoutsFilterOptionsList.map(o => ({ v: o.id, l: o.id === 'all' ? 'Alle Trainings' : o.label })), workoutsFilterCategory)}
     </div>
-    ${workoutsFilterOptionsList.length > 1 ? `<div class="wk-filters">${workoutsFilterOptionsList.map(o => chip('data-wkcat', o.id, o.id === 'all' ? 'Alle' : o.label, workoutsFilterCategory === o.id)).join('')}</div>` : ''}
 
     ${compareModePillHTML()}
     ${bodyHTML || `<div class="history-empty">${filtered.length === 0 && allSorted.length > 0 ? 'Keine Einheiten für diese Filter.' : 'Noch keine Einheit protokolliert.'}</div>`}
   `;
 
   document.getElementById('btnBack').onclick = () => history.back();
-  app.querySelectorAll('[data-wkyear]').forEach(btn => {
-    btn.onclick = () => {
-      workoutsFilterYear = btn.dataset.wkyear === 'all' ? 'all' : Number(btn.dataset.wkyear);
-      renderWorkoutsOverview();
-    };
-  });
-  app.querySelectorAll('[data-wkcat]').forEach(btn => {
-    btn.onclick = () => { workoutsFilterCategory = btn.dataset.wkcat; renderWorkoutsOverview(); };
-  });
+  document.getElementById('workoutsYearFilter').onchange = (e) => {
+    workoutsFilterYear = e.target.value === 'all' ? 'all' : Number(e.target.value);
+    renderWorkoutsOverview();
+  };
+  document.getElementById('workoutsCategoryFilter').onchange = (e) => {
+    workoutsFilterCategory = e.target.value;
+    renderWorkoutsOverview();
+  };
   app.querySelectorAll('[data-month]').forEach(btn => {
     btn.onclick = () => {
       const m = btn.dataset.month;

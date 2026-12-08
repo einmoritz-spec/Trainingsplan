@@ -3197,3 +3197,47 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .reference-pills.many{ flex-wrap:wrap; }
 .reference-pills.many .reference-pill{ flex:1 1 60px; }
 .reference-flat .reference-title{ padding-top:0; align-self:center; }
+/* Trainingsdetail Variante B: Übungskarten mit Satz-Pillen */
+.sdx-badges{ display:flex; gap:6px; margin-top:12px; }
+.sdx-ex{ background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-top:8px; overflow:hidden; }
+.sdx-ex-h{ display:flex; align-items:flex-start; gap:12px; width:100%; padding:10px 12px; background:none; border:none; color:var(--text); text-align:left; cursor:pointer; font:inherit; }
+.sdx-thumb{ width:46px; height:46px; border-radius:11px; object-fit:cover; flex-shrink:0; background:#fff; }
+.sdx-thumb-fb{ display:flex; align-items:center; justify-content:center; background:var(--surface-2); font:700 12px 'JetBrains Mono', monospace; color:var(--muted); }
+.sdx-ex-main{ flex:1; min-width:0; display:block; }
+.sdx-ex-name{ display:block; font-size:14.5px; font-weight:600; line-height:1.3; }
+.sdx-ex-name .dash-pr{ vertical-align:1px; margin-left:4px; }
+.sdx-pills{ display:flex; flex-wrap:wrap; gap:4px; margin-top:6px; }
+.sdx-pills i{ font-style:normal; font:11.5px 'JetBrains Mono', monospace; color:var(--text); background:var(--surface-2); border-radius:6px; padding:3px 6px; }
+.sdx-pills i.pr{ color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); }
+.sdx-ex-h .sdx-chev{ padding-top:4px; }
+.sdx-ex-b{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; padding:0 14px 12px 70px; font-size:12.5px; color:var(--muted); }
+.sdx-ex-b[hidden]{ display:none; }
+.sdx-add-plain{ display:block; width:100%; background:none; border:none; color:var(--muted); font-size:13px; padding:14px 0 4px; cursor:pointer; }
+/* Alle Einheiten v2: kompakte Kennzahl-Zeile, Auswahlknöpfe, Monate als Karten */
+.wk-hero{ display:flex; align-items:center; gap:14px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px 14px; }
+.wk-hero-l{ flex-shrink:0; }
+.wk-hero-v{ font-size:26px; font-weight:700; color:var(--text); letter-spacing:-.6px; line-height:1; }
+.wk-hero-v small{ font-size:12.5px; color:var(--muted); font-weight:500; margin-left:4px; letter-spacing:0; }
+.wk-hero-s{ display:flex; gap:12px; margin-top:6px; font-size:11px; color:var(--muted); white-space:nowrap; }
+.wk-hero-s b{ font:600 12px 'JetBrains Mono', monospace; color:var(--text); }
+.wk-hero-bars{ flex:1; min-width:0; height:46px; display:flex; gap:4px; align-items:flex-end; }
+.wk-hero-bars div{ flex:1; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; }
+.wk-hero-bars i{ display:block; width:100%; max-height:calc(100% - 14px); border-radius:3px 3px 2px 2px; background:var(--accent); }
+.wk-hero-bars span{ font-size:9px; color:var(--muted); line-height:1; }
+.wk-filters{ flex-wrap:nowrap; }
+.wk-dd{ position:relative; display:inline-flex; align-items:center; }
+.wk-dd select{ appearance:none; -webkit-appearance:none; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:9px 30px 9px 14px; font-size:13px; font-family:inherit; }
+.wk-dd span{ position:absolute; right:12px; color:var(--muted); font-size:10px; pointer-events:none; }
+.wk-group{ background:none; border:none; border-radius:0; overflow:visible; margin-top:4px; }
+.wk-month{ background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-top:8px; overflow:hidden; }
+.wk-month + .wk-month{ border-top:1px solid var(--border); }
+.wk-month.open{ border-color:color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.wk-month-t{ flex:1; font-size:15px; font-weight:600; }
+.wk-month-m{ font:11.5px 'JetBrains Mono', monospace; color:var(--muted); }
+.wk-month-b{ padding:0 8px 8px; display:flex; flex-direction:column; gap:6px; }
+.history-row.wk-row{ border:none; border-radius:12px; background:var(--surface-2); padding:9px 12px 9px 9px; }
+.wk-tile{ width:40px; height:40px; border-radius:10px; background:var(--bg); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.wk-tile b{ font-size:15px; line-height:1; }
+.wk-tile span{ font-size:9px; margin-top:2px; }
+.reference-line{ margin-top:12px; font:12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.85; }
+.reference-line span{ font-family:inherit; color:var(--muted); margin-right:10px; }
