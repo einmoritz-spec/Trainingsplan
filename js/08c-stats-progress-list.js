@@ -160,16 +160,8 @@ function renderProgressList(){
   dashboardFoodWire();
   const btnAllEx = document.getElementById('btnAllExercises');
   if (btnAllEx) btnAllEx.onclick = () => goProgressAll();
-  document.getElementById('btnProgressExportPdf').onclick = async () => {
-    await ensureJsPdfLoaded();
-    let blob = null;
-    try{ blob = buildProgressPdfBlob(); }catch(err){ blob = null; }
-    if (blob){
-      downloadBlob(blob, `trainingsplan-fortschritt-${new Date().toISOString().slice(0,10)}.pdf`);
-    } else {
-      alert('PDF-Export ist gerade nicht verfügbar (Bibliothek konnte nicht geladen werden). Bitte Internetverbindung prüfen und erneut versuchen.');
-    }
-  };
+  document.getElementById('btnProgressExportPdf').onclick = () => openStatsReportPicker();
+
   app.querySelectorAll('.progress-row').forEach(row => {
     row.onclick = () => goProgressDetail(row.dataset.name);
   });

@@ -104,7 +104,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '#cardFoodHero', title: 'Ernährung', text: 'Deine Ernährung der letzten 7 Tage, darunter Protein, Tracking-Serie und Makros. Antippen öffnet die Essens-Statistik.', when: () => !!tutorialFind('#cardFoodHero') },
       { sel: '.dash-ex-list', title: 'Übungen', text: 'Deine zuletzt trainierten Übungen mit Verlauf – „Rekord“ markiert ein neues Bestgewicht.' },
       { sel: '#btnAllExercises', title: 'Alle Übungen', text: 'Öffnet eine eigene Seite mit allen Übungen, nach Muskelgruppen zum Aufklappen.' },
-      { sel: '#btnProgressExportPdf', title: 'Export', text: 'Deine Statistik als PDF. Jede Unterseite – Diagramme, Kalender, Muskelbalance, Einheiten – erklärt sich beim ersten Öffnen selbst.' }
+      { sel: '#btnProgressExportPdf', title: 'Export', text: 'Ein Bericht als PDF – für eine Woche, einen Monat, alles oder einen eigenen Zeitraum. Jede Unterseite – Diagramme, Kalender, Muskelbalance, Einheiten – erklärt sich beim ersten Öffnen selbst.' }
     ]
   },
   {
