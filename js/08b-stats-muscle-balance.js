@@ -485,15 +485,13 @@ function renderMuscleBalance(){
   }).join('');
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+    ${sdHeaderHTML('Muskelbalance')}
+    <div class="sd-seg">
+      <button class="period-btn sd-seg-btn ${muscleBalancePeriod === 'month' ? 'active' : ''}" data-mgperiod="month" type="button">30 Tage</button>
+      <button class="period-btn sd-seg-btn ${muscleBalancePeriod === 'quarter' ? 'active' : ''}" data-mgperiod="quarter" type="button">90 Tage</button>
+      <button class="period-btn sd-seg-btn ${muscleBalancePeriod === 'all' ? 'active' : ''}" data-mgperiod="all" type="button">Insgesamt</button>
     </div>
-    <div class="period-row" style="margin:14px 0 12px;">
-      <button class="period-btn ${muscleBalancePeriod === 'month' ? 'active' : ''}" data-mgperiod="month">30 Tage</button>
-      <button class="period-btn ${muscleBalancePeriod === 'quarter' ? 'active' : ''}" data-mgperiod="quarter">90 Tage</button>
-      <button class="period-btn ${muscleBalancePeriod === 'all' ? 'active' : ''}" data-mgperiod="all">Insgesamt</button>
-    </div>
-    <div class="muscle-balance-charts-row">
+    <div class="muscle-balance-charts-row sd-card">
       <div class="muscle-balance-chart-col">
         <div class="section-label">Nach Sätzen</div>
         <div class="muscle-balance-chart-wrap">${buildInteractiveDonut(setSegments, 130, 'sets', totalSets.toLocaleString('de-DE'), 'Sätze')}</div>
@@ -707,8 +705,9 @@ function timeDonutSectionHTML(periodDays){
   `;
   }).join('');
 
+  if (!totalSec) return '';
   return `
-    <div class="section-label" style="margin-top:18px;">Nach Muskelgruppe (Zeit)</div>
+    <div class="dash-label">Nach Muskelgruppe (Zeit)</div>
     <div class="muscle-balance-charts-row">
       <div class="muscle-balance-chart-col" style="margin:0 auto;">
         <div class="muscle-balance-chart-wrap">${buildInteractiveDonut(segments, 170, 'time', fmtDurationCompact(totalSec), 'Zeit')}</div>

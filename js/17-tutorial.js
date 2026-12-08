@@ -165,18 +165,19 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'statsChart', view: 'statsChart', detect: '.period-row', optional: true,
+    id: 'statsChart', view: 'statsChart', detect: '.sd-hero', optional: true,
     steps: [
-      { sel: '#app svg', title: 'Diagramm', text: 'Dein Verlauf im gewählten Zeitraum. Werte antippen für Details.' },
-      { sel: '.progress-summary', title: 'Summe', text: 'Die Gesamtwerte für diesen Zeitraum.' },
-      { sel: '.training-widget', title: 'Einheiten', text: 'Wie oft du trainiert hast. Das Uhr-Symbol öffnet alle Einheiten als Liste.' }
+      { sel: '.sd-hero', title: 'Überblick', text: 'Summe im gewählten Zeitraum, Schnitt pro Einheit und der Vergleich zum Zeitraum davor.' },
+      { sel: '#app .sd-card svg', title: 'Verlauf', text: 'Jeder Punkt ist eine Einheit – antippen zeigt den Wert.' },
+      { sel: '#btnWorkouts', title: 'Alle Einheiten', text: 'Das Uhr-Symbol öffnet alle Einheiten als Liste.', when: () => !!tutorialFind('#btnWorkouts') }
     ]
   },
   {
     id: 'bodyWeight', view: 'bodyWeightChart', detect: '#btnLogBodyWeight', optional: true,
     steps: [
       { sel: '#btnLogBodyWeight', title: 'Gewicht eintragen', text: 'Trag hier regelmäßig dein Körpergewicht ein – es fließt auch in Klimmzüge, Dips und Körpergewichtsübungen ein.' },
-      { sel: '#app svg', title: 'Verlauf', text: 'So hat sich dein Gewicht entwickelt.' }
+      { sel: '.sd-hero', title: 'Überblick', text: 'Aktuelles Gewicht, Veränderung sowie Tief und Hoch im gewählten Zeitraum.' },
+      { sel: '#app .sd-card svg', title: 'Verlauf', text: 'So hat sich dein Gewicht entwickelt.' }
     ]
   },
   {
@@ -203,18 +204,18 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'intensity', view: 'intensityStats', detect: '.progress-summary', optional: true,
+    id: 'intensity', view: 'intensityStats', detect: '.sd-hero', optional: true,
     steps: [
-      { sel: '.progress-summary', title: 'Intensität', text: 'Wie hart deine Einheiten waren – berechnet aus deinen RPE-Angaben pro Satz.' },
+      { sel: '.sd-hero', title: 'Intensität', text: 'Wie hart deine Einheiten waren – berechnet aus deinen RPE-Angaben pro Satz.' },
       { sel: '#app svg', title: 'Verlauf', text: 'Ein Punkt pro Einheit: deren durchschnittliche Anstrengung.' },
-      { sel: '.month-report-card', title: 'Auswertungen', text: 'Trainingslast, Ermüdung im Satzverlauf, Intensität je Muskelgruppe, härteste Übungen und Verteilung – einfach runterscrollen.' }
+      { sel: '#app .sd-card ~ .sd-card', title: 'Auswertungen', text: 'Trainingslast, Ermüdung im Satzverlauf, Intensität je Muskelgruppe, härteste Übungen und Verteilung – einfach runterscrollen.' }
     ]
   },
   {
-    id: 'kcal', view: 'kcalStats', detect: '.progress-summary', optional: true,
+    id: 'kcal', view: 'kcalStats', detect: '.sd-hero', optional: true,
     steps: [
-      { sel: '.progress-summary', title: 'Kalorien', text: 'Geschätzter Verbrauch durch dein Training.' },
-      { sel: '.month-report-card', title: 'Auswertungen', text: 'kcal pro Minute je Trainingsart, Verbrauch je Muskelgruppe und – mit Essenstracker – deine Zufuhr an Trainings- vs. Ruhetagen.' }
+      { sel: '.sd-hero', title: 'Kalorien', text: 'Geschätzter Verbrauch durch dein Training.' },
+      { sel: '#app .sd-card ~ .sd-card', title: 'Auswertungen', text: 'kcal pro Minute je Trainingsart, Verbrauch je Muskelgruppe und – mit Essenstracker – deine Zufuhr an Trainings- vs. Ruhetagen.' }
     ]
   },
   {

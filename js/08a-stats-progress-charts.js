@@ -159,15 +159,9 @@ function renderStatsChart(metric){
   const widgetPoints = showWeeklyWidget
     ? monthWeeklyTrainingPoints(nowForWidget.getFullYear(), nowForWidget.getMonth())
     : sessionsPerMonth().map(m => ({ label: m.label, value: m.count }));
-  const widgetHTML = !isTime ? '' : `
-    <div class="training-widget">
-      <button class="training-widget-history-btn" id="btnWorkouts" type="button" aria-label="Verlauf"><img src="${ICON_HISTORY}" alt=""></button>
-      <div class="training-widget-header">
-        <h3>${showWeeklyWidget ? 'Einheiten pro Woche' : 'Einheiten pro Monat'}</h3>
-      </div>
-      ${buildBarChart(widgetPoints, cssVar('--accent'), true)}
-    </div>
-  `;
+  const widgetHTML = !isTime ? '' : sdCardHTML(showWeeklyWidget ? 'Einheiten pro Woche' : 'Einheiten pro Monat', showWeeklyWidget ? 'dieser Monat' : 'letzte 12 Monate',
+    sdBarsHTML((showWeeklyWidget ? widgetPoints : widgetPoints.slice(-12)), cssVar('--accent')),
+    `<button class="sd-icon-btn" id="btnWorkouts" type="button" aria-label="Alle Einheiten"><img src="${ICON_HISTORY}" alt=""></button>`);
 
   // Bei "Bewegtes Gewicht" zusätzlich ein eigenes Diagramm PRO Muskelgruppe darunter (zum
   // Scrollen) — dieselbe Ausschluss-Logik wie sessionVolumeKg()/totalVolumeKg() (Sätze ohne
@@ -211,26 +205,41 @@ function renderStatsChart(metric){
     const list = sessionsForStats().filter(s => !cutoff || new Date(s.date).getTime() >= cutoff);
     const rows = distanceByExercise(list);
     if (!rows.length) return '';
-    return `<div class="section-label" style="margin-top:18px;">Nach Übung</div>
-      <div class="dist-list">${rows.map(r => `<div class="dist-row"><span>${exerciseNameHTML(r.name)}</span><b>${fmtDistanceKm(r.km)}</b></div>`).join('')}</div>`;
+    return sdCardHTML('Nach Übung', null, sdHBarsHTML(rows.map(r => ({ label: exerciseNameHTML(r.name), value: r.km, text: fmtDistanceKm(r.km), color }))));
   })();
 
+  // Kennzahl-Karte: Summe im Zeitraum, Ø je Einheit, Anzahl Einheiten, Vergleich zum gleich
+  // langen Zeitraum davor.
+  const periodDaysHero = statsPeriodToDays(statsPeriod);
+  const heroSessions = sdPeriodSessions(periodDaysHero).filter(s => getValue(s) > 0);
+  const prevSessions = sdPrevPeriodSessions(periodDaysHero);
+  const heroSum = heroSessions.reduce((a, s) => a + getValue(s), 0);
+  const prevSum = prevSessions ? prevSessions.reduce((a, s) => a + (getValue(s) || 0), 0) : null;
+  const heroAvg = heroSessions.length ? heroSum / heroSessions.length : null;
+  const pd = dashPctDelta(heroSum, prevSum);
+  const heroFmt = isDistance ? fmtDistanceKm : (isTime ? (v => fmtDuration(Math.round(v))) : (v => Math.round(v).toLocaleString('de-DE') + ' kg'));
+  const heroValueParts = isDistance
+    ? (heroSum >= 1 ? [dashFmt(heroSum, heroSum >= 10 ? 1 : 2), 'km'] : [dashFmt(Math.round(heroSum * 1000)), 'm'])
+    : isTime ? [dashFmt(heroSum / 3600, 1), 'h'] : [dashFmt(Math.round(heroSum)), 'kg'];
+  const heroHTML = sdHeroHTML({
+    label: periodDaysHero ? `${PERIOD_LABELS[statsPeriod]} · letzte ${periodDaysHero} Tage` : 'Insgesamt',
+    value: heroValueParts[0], unit: heroValueParts[1],
+    delta: pd.label ? dashDeltaHTML(pd.diff, `${pd.label} ${SD_PREV_LABEL[periodDaysHero] || ''}`) : '',
+    smalls: [
+      { v: heroAvg != null ? heroFmt(heroAvg) : '–', l: 'Ø / Einheit' },
+      { v: String(heroSessions.length), l: heroSessions.length === 1 ? 'Einheit' : 'Einheiten' }
+    ]
+  });
+
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
-    <div class="progress-summary" style="margin-top:18px;">
-      <span>${statsSessionCount} ${statsSessionCount === 1 ? 'Einheit' : 'Einheiten'} gesamt</span>
-      <span>Gesamt: ${totalLabel}</span>
-    </div>
-    <div class="period-row">
-      ${Object.keys(PERIOD_LABELS).map(p => `
-        <button class="period-btn ${statsPeriod === p ? 'active' : ''}" data-period="${p}">${PERIOD_LABELS[p]}</button>
-      `).join('')}
-    </div>
-    ${chartAccordionHTML(statsChartOpen, 'main', title, chartPoints, color, formatter, buildLineChart(chartPoints, color, formatter, yMinFor(chartPoints)))}
+    ${sdHeaderHTML(title)}
+    ${heroHTML}
+    ${sdPeriodHTML(PERIOD_LABELS, statsPeriod)}
+    ${sdCardHTML('Verlauf', 'je Einheit', sdLineChart(chartPoints, color, formatter, yMinFor(chartPoints)))}
     ${widgetHTML}
     ${bodyWeightTrendHTML}
     ${distanceBreakdownHTML}
-    ${groupChartsHTML ? `<div class="section-label" style="margin-top:18px;">Nach Muskelgruppe</div>${groupChartsHTML}` : ''}
+    ${groupChartsHTML ? `<div class="dash-label">Nach Muskelgruppe</div>${groupChartsHTML}` : ''}
     ${isTime ? timeDonutSectionHTML(statsPeriodToDays(statsPeriod)) : ''}
   `;
 
@@ -251,7 +260,7 @@ function renderStatsChart(metric){
       renderStatsChart(metric);
     };
   });
-  if (isTime) wireTimeDonutSection(statsPeriodToDays(statsPeriod));
+  if (isTime && document.getElementById('mainLegend')) wireTimeDonutSection(statsPeriodToDays(statsPeriod));
   wireLineCharts(app);
 }
 
@@ -270,19 +279,28 @@ function renderBodyWeightChart(){
   const current = log.length ? log[log.length - 1].weight : null;
   const summaryLine = current != null ? `Aktuell: ${formatGermanNumber(current)} kg` : 'Noch kein Wert erfasst';
 
+  // Kennzahl-Karte: aktueller Wert, Veränderung über den gewählten Zeitraum, Tief/Hoch darin.
+  const pv = points.map(p => p.value);
+  const bwDelta = points.length > 1 ? Math.round((points[points.length - 1].value - points[0].value) * 10) / 10 : null;
+  const bwColor = muscleGroupColor('Schultern');
+  const heroHTML = sdHeroHTML({
+    label: bodyWeightChartPeriod === 'total' ? 'Aktuell' : `Aktuell · Veränderung im ${PERIOD_LABELS[bodyWeightChartPeriod]}`,
+    value: current != null ? dashFmt(current, 1) : '–', unit: 'kg',
+    delta: bwDelta != null ? dashDeltaHTML(bwDelta, `${formatGermanNumber(Math.abs(bwDelta))} kg`) : '',
+    smalls: pv.length ? [
+      { v: dashFmt(Math.min(...pv), 1), l: 'Tief' },
+      { v: dashFmt(Math.max(...pv), 1), l: 'Hoch' },
+      { v: String(log.length), l: log.length === 1 ? 'Eintrag' : 'Einträge' }
+    ] : []
+  });
+  // Y-Achse eng um die Werte legen — bei fester 0-Grenze wäre der Verlauf eine flache Linie.
+  const bwYMin = pv.length ? Math.floor(Math.min(...pv) - 1) : undefined;
+
   app.innerHTML = `
-    <div class="brand"><h1>Körpergewicht</h1></div>
-    <div class="back-row"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
-    <div class="progress-summary">
-      <span>${log.length} ${log.length === 1 ? 'Eintrag' : 'Einträge'}</span>
-      <span>${summaryLine}</span>
-    </div>
-    <div class="period-row">
-      ${Object.keys(PERIOD_LABELS).map(p => `
-        <button class="period-btn ${bodyWeightChartPeriod === p ? 'active' : ''}" data-period="${p}">${PERIOD_LABELS[p]}</button>
-      `).join('')}
-    </div>
-    ${buildLineChart(points, cssVar('--accent-3'), formatter)}
+    ${sdHeaderHTML('Körpergewicht')}
+    ${heroHTML}
+    ${sdPeriodHTML(PERIOD_LABELS, bodyWeightChartPeriod)}
+    ${sdCardHTML('Verlauf', null, sdLineChart(points, bwColor, formatter, bwYMin))}
     <button class="btn btn-ghost" id="btnLogBodyWeight" type="button" style="width:100%; margin-top:14px;">Neuen Wert eintragen</button>
   `;
 
@@ -674,7 +692,7 @@ function chartTitleHTML(title, points, color, formatter){
 // responsive, füllt die Kartenbreite) unverändert erhalten.
 const CHART_BASE_W = 560;
 const WIDE_POINT_GAP = 46;
-function buildLineChart(points, color, valueFormatter, yMinOverride){
+function buildLineChart(points, color, valueFormatter, yMinOverride, opts){
   const fmt = valueFormatter || (v => v);
   if (!points.length) return '<div class="chart-empty">Noch keine Daten — nach der ersten geloggten Einheit erscheint hier der Verlauf.</div>';
   // Mit nur einem Punkt lässt sich kein Trend zeigen — der Punkt würde (Skala startet bei 0)
@@ -683,9 +701,14 @@ function buildLineChart(points, color, valueFormatter, yMinOverride){
   if (points.length === 1) return '<div class="chart-empty">Noch zu wenig Daten für einen Verlauf — ab der zweiten geloggten Einheit erscheint hier der Trend.</div>';
 
   const h = 150, padL = 10, padR = 10, padT = 32, padB = 24;
-  const wideW = padL + padR + WIDE_POINT_GAP * (points.length - 1);
-  const isWide = wideW > CHART_BASE_W;
-  const w = isWide ? wideW : CHART_BASE_W;
+  // opts.fit (Statistik-Detailkarten): in der tatsächlichen Breite zeichnen statt auf 560 px
+  // ausgelegt und verkleinert — sonst entstehen auf dem Handy Leerräume ober-/unterhalb und die
+  // Beschriftung wird winzig. Punktabstand skaliert mit, damit ab gleich vielen Punkten gewischt wird.
+  const baseW = (opts && opts.fit) ? Math.max(280, Math.min(CHART_BASE_W, ((document.getElementById('app') || document.body).clientWidth || 360) - 58)) : CHART_BASE_W;
+  const pointGap = WIDE_POINT_GAP * baseW / CHART_BASE_W;
+  const wideW = padL + padR + pointGap * (points.length - 1);
+  const isWide = wideW > baseW;
+  const w = isWide ? wideW : baseW;
   const innerW = w - padL - padR, innerH = h - padT - padB;
 
   const values = points.map(p => p.value);
@@ -775,6 +798,10 @@ function buildLineChart(points, color, valueFormatter, yMinOverride){
   // dort abgeschnitten (sichtbar z. B. beim allerersten Datum ganz links).
   const xLabels = coords.map((c,i) => {
     if (!(i % everyN === 0 || i === coords.length-1)) return '';
+    // Regulärer Label-Platz zu dicht vor dem immer gezeigten letzten Label → weglassen,
+    // sonst überlappen z. B. "04.12." und "07.12." am rechten Rand.
+    const lastX = coords[coords.length-1].x;
+    if (i !== coords.length-1 && lastX - c.x < 52) return '';
     const anchor = i === 0 ? 'start' : (i === coords.length-1 ? 'end' : 'middle');
     return `<text class="chart-label" x="${c.x.toFixed(1)}" y="${h-6}" text-anchor="${anchor}">${c.label}</text>`;
   }).join('');

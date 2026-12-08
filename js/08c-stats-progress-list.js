@@ -654,80 +654,54 @@ function renderIntensityStats(){
   const prev4 = weeklyLoad.slice(-5, -1);
   const prev4Avg = prev4.length ? prev4.reduce((a,w) => a+w.value, 0) / prev4.length : 0;
   const loadWarning = (last && prev4Avg > 0 && last.value > prev4Avg * 1.3);
-  const weeklyLoadHTML = weeklyLoad.some(w => w.value > 0) ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Trainingslast (sRPE)</div>
-      ${buildBarChart(weeklyLoad, color, true, 120)}
-      ${loadWarning ? `<div class="history-empty" style="margin-top:8px; padding:8px 4px; text-align:left; background:none; border:none;"><span style="font-size:11px; color:var(--accent-2);">Diese Woche deutlich höher als der Schnitt der letzten 4 Wochen — im Blick behalten.</span></div>` : ''}
-    </div>
-  ` : '';
+  const weeklyLoadHTML = weeklyLoad.some(w => w.value > 0) ? sdCardHTML('Trainingslast', 'sRPE · letzte 8 Wochen',
+    sdBarsHTML(weeklyLoad, color) + (loadWarning ? `<div class="sd-note">Diese Woche deutlich höher als der Schnitt der letzten 4 Wochen.</div>` : '')) : '';
 
   // Ermüdungskurve: Ø RPE nach Satz-Position innerhalb einer Übung, über den gewählten Zeitraum.
   const fatiguePoints = computeRpeFatigueBySetIndex(periodSessions);
-  const fatigueHTML = fatiguePoints.length >= 2 ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Ermüdung im Satzverlauf</div>
-      ${buildBarChart(fatiguePoints, color, true, 120)}
-    </div>
-  ` : '';
+  const fatigueHTML = fatiguePoints.length >= 2 ? sdCardHTML('Ermüdung im Satzverlauf', 'Ø RPE je Satz',
+    sdHBarsHTML(fatiguePoints.map(f => ({ label: f.label, value: f.value, text: fmtRpe(f.value), color: intensityBandForRpe(f.value).color })), { min: RPE_MIN - 1, max: RPE_MAX })) : '';
 
   // RPE je Muskelgruppe — dieselbe Legenden-Optik wie die Intensitäts-Verteilung oben, nur
   // ohne Prozent-Balken (hier ist der Ø-Wert selbst die Aussage, keine Anteile).
   const muscleRpe = computeRpeByMuscleGroup(periodSessions);
-  const muscleRpeHTML = muscleRpe.length ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Ø Intensität je Muskelgruppe</div>
-      ${muscleRpe.map(m => `
-        <div class="month-report-highlight-row">
-          <span class="month-report-highlight-label">${m.group}</span>
-          <span class="month-report-highlight-value" style="color:${intensityBandForRpe(m.avg).color};">${fmtRpe(m.avg)}</span>
-        </div>
-      `).join('')}
-    </div>
-  ` : '';
+  const muscleRpeHTML = muscleRpe.length ? sdCardHTML('Je Muskelgruppe', 'Ø RPE',
+    sdHBarsHTML(muscleRpe.map(m => ({ label: m.group, value: m.avg, text: fmtRpe(m.avg), color: muscleGroupColor(m.group) })), { min: RPE_MIN - 1, max: RPE_MAX })) : '';
 
   // Härteste Übungen — Top 5, nur ab 3 erfassten RPE-Werten (siehe computeHardestExercises()).
   const hardest = computeHardestExercises(periodSessions, 3).slice(0, 5);
-  const hardestHTML = hardest.length ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Härteste Übungen</div>
-      ${hardest.map(h => `
-        <div class="month-report-highlight-row">
-          <span class="month-report-highlight-label">${h.name}</span>
-          <span class="month-report-highlight-value" style="color:${intensityBandForRpe(h.avg).color};">${fmtRpe(h.avg)}</span>
-        </div>
-      `).join('')}
-    </div>
-  ` : '';
+  const hardestHTML = hardest.length ? sdCardHTML('Härteste Übungen', 'Ø RPE',
+    sdHBarsHTML(hardest.map(h => ({ label: h.name, value: h.avg, text: fmtRpe(h.avg), color: intensityBandForRpe(h.avg).color })), { min: RPE_MIN - 1, max: RPE_MAX })) : '';
 
   // Effizienz-Trend: bewegtes Gewicht pro RPE-Punkt je Einheit — der ehrlichste
   // Fortschrittsindikator aus diesen beiden Werten (mehr Gewicht bei gleicher empfundener
   // Anstrengung statt nur mehr Gewicht UND mehr Anstrengung).
   const efficiencyPoints = computeEfficiencyPoints(periodSessions);
-  const efficiencyHTML = efficiencyPoints.length >= 2 ? chartAccordionHTML(
-    intensityChartOpen, 'efficiency', 'Effizienz (kg je RPE-Punkt)', efficiencyPoints, color,
-    v => v.toLocaleString('de-DE'), buildLineChart(efficiencyPoints, color, v => v.toLocaleString('de-DE'))
-  ) : '';
+  const efficiencyHTML = efficiencyPoints.length >= 2 ? sdCardHTML('Effizienz', 'kg je RPE-Punkt',
+    sdLineChart(efficiencyPoints, color, v => v.toLocaleString('de-DE'), Math.floor(Math.min(...efficiencyPoints.map(p => p.value)) * 0.85))) : '';
+
+  const prevRpe = (() => { const prev = sdPrevPeriodSessions(days); return prev ? avgRpeForSessions(prev) : null; })();
+  const rpeDiff = (overview && prevRpe != null) ? Math.round((overview.avg - prevRpe) * 10) / 10 : null;
+  const band = overview ? intensityBandForRpe(overview.avg) : null;
+  const heroHTML = sdHeroHTML({
+    label: days ? `Ø Intensität · letzte ${days} Tage` : 'Ø Intensität · insgesamt',
+    value: overview ? fmtRpe(overview.avg) : '–', unit: 'RPE',
+    delta: rpeDiff != null ? dashDeltaHTML(rpeDiff, `${formatGermanNumber(Math.abs(rpeDiff))} ${SD_PREV_LABEL[days] || ''}`) : '',
+    smalls: overview ? [
+      { v: `<span style="color:${band.color}">${band.label}</span>`, l: 'Stufe' },
+      { v: String(overview.count), l: 'Sätze' }
+    ] : []
+  });
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
-    <div class="progress-summary" style="margin-top:18px;">
-      <span>${overview ? overview.count + ' erfasste Sätze' : 'Noch keine RPE-Werte erfasst'}</span>
-      ${overview ? `<span style="color:${intensityBandForRpe(overview.avg).color};">Ø ${fmtRpe(overview.avg)} · ${intensityBandForRpe(overview.avg).label}</span>` : ''}
-    </div>
-    <div class="period-row">
-      ${Object.keys(INTENSITY_PERIOD_LABELS).map(p => `
-        <button class="period-btn ${intensityStatsPeriod === p ? 'active' : ''}" data-period="${p}">${INTENSITY_PERIOD_LABELS[p]}</button>
-      `).join('')}
-    </div>
-    ${chartAccordionHTML(intensityChartOpen, 'main', 'Verlauf je Einheit', chartPoints, color, fmtRpe, buildLineChart(chartPoints, color, fmtRpe, RPE_MIN - 0.5))}
-    ${overview ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Verteilung</div>
+    ${sdHeaderHTML('Intensität')}
+    ${heroHTML}
+    ${sdPeriodHTML(INTENSITY_PERIOD_LABELS, intensityStatsPeriod)}
+    ${sdCardHTML('Verlauf', 'Ø RPE je Einheit', sdLineChart(chartPoints, color, fmtRpe, RPE_MIN - 0.5))}
+    ${overview ? sdCardHTML('Verteilung', 'Anteil der Sätze', `
       <div class="month-report-muscle-bar">${bandBarHTML}</div>
-      <div class="month-report-muscle-legend">${bandRowsHTML}</div>
-    </div>
-    ` : `<div class="history-empty" style="margin-top:14px;">Für diesen Zeitraum liegen noch keine RPE-Werte vor.</div>`}
+      <div class="month-report-muscle-legend">${bandRowsHTML}</div>`)
+    : `<div class="history-empty" style="margin-top:14px;">Für diesen Zeitraum liegen noch keine RPE-Werte vor.</div>`}
     ${weeklyLoadHTML}
     ${fatigueHTML}
     ${muscleRpeHTML}
@@ -776,7 +750,7 @@ function renderKcalStats(){
   // sessionsForStats(): als "Anderes Gym"/"Verletzt" markierte Einheiten fließen nicht in die
   // Kalorienschätzung ein (siehe 04-utils.js).
   const periodSessions = sessionsForStats().filter(s => !cutoff || new Date(s.date).getTime() >= cutoff);
-  const color = '#e08b3a'; // warmer Farbton (Energie/Feuer-Assoziation), bewusst weder --accent-3 (Gewicht) noch --accent-2 (RPE) noch die frei wählbare --accent (Zeit), damit sich die drei "neuen" Statistik-Screens optisch unterscheiden
+  const color = cssVar('--carbs'); // wie die Kalorien-Kachel im Dashboard; vorher #e08b3a — warmer Farbton (Energie/Feuer-Assoziation), bewusst weder --accent-3 (Gewicht) noch --accent-2 (RPE) noch die frei wählbare --accent (Zeit), damit sich die drei "neuen" Statistik-Screens optisch unterscheiden
 
   const chartPoints = periodSessions
     .slice()
@@ -794,69 +768,49 @@ function renderKcalStats(){
   // kcal pro Minute je Trainingsart — sagt, wie "dicht" eine Trainingsart im Schnitt ist,
   // unabhängig von der Gesamtdauer (z. B. Laufband vs. klassisches Krafttraining).
   const perMinute = computeKcalPerMinuteByCategory(periodSessions);
-  const perMinuteHTML = perMinute.length ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">kcal pro Minute je Trainingsart</div>
-      ${perMinute.map(c => `
-        <div class="month-report-highlight-row">
-          <span class="month-report-highlight-label">${c.label}</span>
-          <span class="month-report-highlight-value">${c.perMinute.toLocaleString('de-DE')}</span>
-        </div>
-      `).join('')}
-    </div>
-  ` : '';
+  const perMinuteHTML = perMinute.length ? sdCardHTML('kcal pro Minute', 'je Trainingsart',
+    sdStatGridHTML(perMinute.map(c => ({ v: c.perMinute.toLocaleString('de-DE'), l: c.label })))) : '';
 
   // Verbrauch je Muskelgruppe — dieselbe Balken-/Legenden-Optik wie die RPE-Verteilung im
   // Intensitäts-Screen, hier aber als Anteil am geschätzten Gesamtverbrauch des Zeitraums.
   const muscleKcal = computeKcalByMuscleGroup(periodSessions);
-  const muscleKcalHTML = muscleKcal.length ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Verbrauch je Muskelgruppe</div>
-      <div class="month-report-muscle-bar">${muscleKcal.map(m => `<div class="month-report-muscle-bar-seg" style="width:${m.pct}%; background:${muscleGroupColor(m.group)};"></div>`).join('')}</div>
-      <div class="month-report-muscle-legend">
-        ${muscleKcal.map(m => `
-          <div class="month-report-muscle-legend-item">
-            <span class="month-report-muscle-dot" style="background:${muscleGroupColor(m.group)};"></span>
-            <span class="month-report-muscle-legend-name">${m.group}</span>
-            <span class="month-report-muscle-legend-pct">${m.pct}%</span>
-          </div>
-        `).join('')}
+  const muscleKcalSorted = muscleKcal.slice().sort((a, b) => b.pct - a.pct);
+  const muscleKcalHTML = muscleKcal.length ? sdCardHTML('Verbrauch je Muskelgruppe', null, `
+    <div class="dash-muscle-body">
+      ${dashDonut(muscleKcalSorted.map(m => ({ value: m.pct, color: muscleGroupColor(m.group) })), 112, 15, `${muscleKcalSorted[0].pct}%`, muscleKcalSorted[0].group)}
+      <div class="dash-legend">${muscleKcalSorted.map(m => `
+        <div class="dash-legend-row"><span class="dash-dot" style="background:${muscleGroupColor(m.group)}"></span><span class="dash-legend-name">${m.group}</span><span class="dash-legend-pct">${m.pct} %</span></div>`).join('')}
       </div>
-    </div>
-  ` : '';
+    </div>`) : '';
 
   // Trainingstage vs. Ruhetage: Ø kcal-Zufuhr gegenübergestellt — nur wenn der Essenstracker
   // aktiv ist, sonst gibt es keine Zufuhr-Seite zum Vergleichen. Braucht keinen geschätzten
   // Trainings-Verbrauch, nur die reine Ja/Nein-Info "war das ein Trainingstag" aus sessions.
   const trainingVsRest = isFoodTrackerEnabled() ? computeTrainingVsRestDayIntake(days || 36500) : null;
-  const trainingVsRestHTML = (trainingVsRest && (trainingVsRest.trainingCount > 0 || trainingVsRest.restCount > 0)) ? `
-    <div class="month-report-card" style="margin-top:14px;">
-      <div class="month-report-card-title">Ø Zufuhr: Trainingstage vs. Ruhetage</div>
-      ${trainingVsRest.trainingAvg != null ? `
-      <div class="month-report-highlight-row">
-        <span class="month-report-highlight-label">Trainingstage (${trainingVsRest.trainingCount})</span>
-        <span class="month-report-highlight-value">${trainingVsRest.trainingAvg.toLocaleString('de-DE')} kcal</span>
-      </div>` : ''}
-      ${trainingVsRest.restAvg != null ? `
-      <div class="month-report-highlight-row">
-        <span class="month-report-highlight-label">Ruhetage (${trainingVsRest.restCount})</span>
-        <span class="month-report-highlight-value">${trainingVsRest.restAvg.toLocaleString('de-DE')} kcal</span>
-      </div>` : ''}
-    </div>
-  ` : '';
+  const tvrRows = trainingVsRest ? [
+    trainingVsRest.trainingAvg != null ? { label: `Training (${trainingVsRest.trainingCount})`, value: trainingVsRest.trainingAvg, text: dashFmt(trainingVsRest.trainingAvg), color: 'var(--carbs)' } : null,
+    trainingVsRest.restAvg != null ? { label: `Ruhe (${trainingVsRest.restCount})`, value: trainingVsRest.restAvg, text: dashFmt(trainingVsRest.restAvg), color: 'color-mix(in srgb, var(--carbs) 45%, transparent)' } : null
+  ].filter(Boolean) : [];
+  const trainingVsRestHTML = tvrRows.length ? sdCardHTML('Zufuhr', 'Ø kcal · Trainings- vs. Ruhetage', sdHBarsHTML(tvrRows)) : '';
+
+  const prevK = (() => { const prev = sdPrevPeriodSessions(days); if (!prev) return null;
+    const vals = prev.map(x => estimateSessionKcal(x)).filter(v => v != null); return vals.length ? vals.reduce((a, v) => a + v, 0) / vals.length : null; })();
+  const kd = dashPctDelta(avgKcal, prevK);
+  const heroHTML = sdHeroHTML({
+    label: days ? `Ø Verbrauch · letzte ${days} Tage` : 'Ø Verbrauch · insgesamt',
+    value: avgKcal != null ? dashFmt(avgKcal) : '–', unit: 'kcal / Einheit',
+    delta: kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${SD_PREV_LABEL[days] || ''}`) : '',
+    smalls: chartPoints.length ? [
+      { v: dashFmt(totalKcal), l: 'kcal gesamt' },
+      { v: String(chartPoints.length), l: chartPoints.length === 1 ? 'Einheit' : 'Einheiten' }
+    ] : []
+  });
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
-    <div class="progress-summary" style="margin-top:18px;">
-      <span>${chartPoints.length ? chartPoints.length + ' Einheit' + (chartPoints.length === 1 ? '' : 'en') + ' mit Schätzung' : 'Noch keine Schätzung möglich'}</span>
-      ${chartPoints.length ? `<span>Gesamt: ${kcalFormatter(totalKcal)} kcal${avgKcal != null ? ` · Ø ${kcalFormatter(avgKcal)}` : ''}</span>` : ''}
-    </div>
-    <div class="period-row">
-      ${Object.keys(KCAL_PERIOD_LABELS).map(p => `
-        <button class="period-btn ${kcalStatsPeriod === p ? 'active' : ''}" data-period="${p}">${KCAL_PERIOD_LABELS[p]}</button>
-      `).join('')}
-    </div>
-    ${chartAccordionHTML(kcalChartOpen, 'main', 'Verlauf je Einheit', chartPoints, color, v => kcalFormatter(v) + ' kcal', buildLineChart(chartPoints, color, kcalFormatter))}
+    ${sdHeaderHTML('Kalorien')}
+    ${heroHTML}
+    ${sdPeriodHTML(KCAL_PERIOD_LABELS, kcalStatsPeriod)}
+    ${sdCardHTML('Verlauf', 'geschätzt je Einheit', sdLineChart(chartPoints, color, kcalFormatter, chartPoints.length ? Math.floor(Math.min(...chartPoints.map(p => p.value)) * 0.85) : undefined))}
     ${!chartPoints.length ? `<div class="history-empty" style="margin-top:14px;">Für diesen Zeitraum liegt noch keine Schätzung vor — dafür muss unter Einstellungen → Körperdaten ein Körpergewicht hinterlegt sein.</div>` : ''}
     ${perMinuteHTML}
     ${muscleKcalHTML}
