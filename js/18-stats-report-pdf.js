@@ -254,7 +254,7 @@ function rpText(doc, str, x, y, opt){
   doc.setFontSize(o.size || 9);
   doc.setTextColor(...(o.color || RP_INK));
   if (o.space) doc.setCharSpace(o.space);
-  doc.text(rpT(str), x, y, o.align ? { align: o.align, maxWidth: o.maxWidth } : (o.maxWidth ? { maxWidth: o.maxWidth } : undefined));
+  doc.text(Array.isArray(str) ? str.map(rpT) : rpT(str), x, y, o.align ? { align: o.align, maxWidth: o.maxWidth } : (o.maxWidth ? { maxWidth: o.maxWidth } : undefined));
   if (o.space) doc.setCharSpace(0);
 }
 function rpFitText(doc, str, maxW, size, bold){

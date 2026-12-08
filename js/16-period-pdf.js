@@ -232,67 +232,10 @@ function periodSessionsInRange(from, to){
 }
 async function exportTrainingPeriodPdf(from, to, rangeLabel, fileSuffix){
   if (!(await periodPdfReady())) return;
+  if (typeof ensureSessionsFullyLoaded === 'function') await ensureSessionsFullyLoaded();
   const list = periodSessionsInRange(from, to);
-  const ctx = periodPdfStart('Trainingsprotokoll', `${rangeLabel} · ${periodRangeLabel(from, to)}`);
-  const { doc, marginX, pageWidth } = ctx;
-
-  const totalSec = list.reduce((s, x) => s + (x.durationSec || 0), 0);
-  const totalKcal = list.reduce((s, x) => s + (estimateSessionKcal(x) || 0), 0);
-  const summary = [
-    { label: 'Einheiten', value: list.length },
-    { label: 'Gesamtdauer', value: fmtDuration(totalSec) },
-    { label: 'kcal gesamt', value: totalKcal ? `≈ ${totalKcal}` : '—' },
-  ];
-  // Ø Intensität nur, wenn die RPE-Erfassung überhaupt aktiv ist — sonst stünde dort dauerhaft
-  // ein Platzhalter, der den Kasten nur verwässert.
-  if (typeof rpeEnabled === 'function' && rpeEnabled()){
-    const avg = (typeof avgRpeForSessions === 'function') ? avgRpeForSessions(list) : null;
-    summary.push({ label: 'Ø Intensität', value: avg != null ? fmtRpe(avg) : '—' });
-  }
-  periodPdfSummaryBox(ctx, summary);
-
-  if (!list.length){
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(150);
-    doc.text(pdfSafeText('In diesem Zeitraum wurde kein Training protokolliert.'), marginX, ctx.y);
-    periodPdfFinish(ctx, `trainings-${fileSuffix}.pdf`);
-    return;
-  }
-
-  list.forEach(session => {
-    const started = new Date(session.date);
-    const timeLabel = started.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-    const kcal = estimateSessionKcal(session);
-    // Uhrzeit und Dauer stehen bewusst in der Kopfzeile jeder Einheit: Genau diese beiden
-    // Angaben braucht eine Health-App, um eine Trainingseinheit anzulegen.
-    periodPdfDayHeading(
-      ctx,
-      `${periodLongDate(started)} · ${timeLabel} Uhr`,
-      `${fmtDuration(session.durationSec)}${kcal != null ? ` · ≈ ${kcal} kcal` : ''}`
-    );
-
-    ctx.ensureSpace(8);
-    doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.setTextColor(40);
-    doc.text(pdfSafeText(modeDisplayLabel(session.mode)), marginX, ctx.y);
-    if (session.excludeFromStats){
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(150);
-      const reason = (typeof SESSION_EXCLUSION_LABELS !== 'undefined' && SESSION_EXCLUSION_LABELS[session.exclusionReason]) || 'Aus Statistik ausgeschlossen';
-      doc.text(pdfSafeText(reason), 210 - marginX, ctx.y, { align: 'right' });
-    }
-    ctx.y += 5.5;
-
-    (session.entries || []).forEach(e => {
-      const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-      const setsText = formatSetsLine(e, planEx) || '—';
-      ctx.ensureSpace(6);
-      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(70);
-      const lines = doc.splitTextToSize(pdfSafeText(`${e.name}: ${setsText}`), pageWidth - 4);
-      doc.text(lines, marginX + 2, ctx.y);
-      ctx.y += lines.length * 4.2 + 1.5;
-    });
-    ctx.y += 5;
-  });
-
-  periodPdfFinish(ctx, `trainings-${fileSuffix}.pdf`);
+  downloadBlob(rpBuildTrainingPeriodPdf(from, to, rangeLabel, list), `Trainingsprotokoll-${fileSuffix}.pdf`);
+  if (typeof ftToast === 'function') ftToast('PDF erstellt');
 }
 
 // ---------------------------------------------------------------------------------------
@@ -300,70 +243,6 @@ async function exportTrainingPeriodPdf(from, to, rangeLabel, fileSuffix){
 // ---------------------------------------------------------------------------------------
 async function exportFoodPeriodPdf(from, to, rangeLabel, fileSuffix){
   if (!(await periodPdfReady())) return;
-  const isoDays = periodDayList(from, to);
-  const ctx = periodPdfStart('Ernährungsprotokoll', `${rangeLabel} · ${periodRangeLabel(from, to)}`);
-  const { doc, marginX, pageWidth } = ctx;
-
-  // Nur Tage mit Einträgen zählen in die Durchschnitte — sonst zöge ein nicht protokollierter
-  // Tag den Schnitt rechnerisch nach unten, obwohl schlicht nichts erfasst wurde.
-  const tracked = isoDays.map(iso => ({ iso, totals: ftDayTotalsForISO(iso) })).filter(d => d.totals);
-  const sum = tracked.reduce((acc, d) => {
-    acc.kcal += d.totals.kcal; acc.p += d.totals.p; acc.c += d.totals.c; acc.f += d.totals.f;
-    return acc;
-  }, { kcal:0, p:0, c:0, f:0 });
-  const days = tracked.length || 1;
-  periodPdfSummaryBox(ctx, [
-    { label: 'Tage protokolliert', value: `${tracked.length} / ${isoDays.length}` },
-    { label: 'Ø kcal/Tag', value: Math.round(sum.kcal / days) },
-    { label: 'Ø Protein', value: `${Math.round(sum.p / days)} g` },
-    { label: 'Ø Kohlenhydrate', value: `${Math.round(sum.c / days)} g` },
-    { label: 'Ø Fett', value: `${Math.round(sum.f / days)} g` },
-  ]);
-
-  if (!tracked.length){
-    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(150);
-    doc.text(pdfSafeText('In diesem Zeitraum wurde nichts protokolliert.'), marginX, ctx.y);
-    periodPdfFinish(ctx, `ernaehrung-${fileSuffix}.pdf`);
-    return;
-  }
-
-  tracked.forEach(({ iso, totals }) => {
-    const d = ftParseISO(iso);
-    periodPdfDayHeading(
-      ctx,
-      periodLongDate(d),
-      `${totals.kcal} kcal · P ${totals.p} g · KH ${totals.c} g · F ${totals.f} g`
-    );
-
-    // ftDays direkt lesen statt über ftGetDay(): Letzteres legt fehlende Tage an und würde beim
-    // Export ungewollt leere Einträge in den Datenbestand schreiben.
-    const day = (typeof ftDays !== 'undefined' && ftDays[iso]) || {};
-    FT_MEAL_KEYS.forEach(mealKey => {
-      const entries = day[mealKey] || [];
-      if (!entries.length) return;
-      ctx.ensureSpace(8);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(9.5); doc.setTextColor(60);
-      doc.text(pdfSafeText(`${FT_MEAL_LABELS[mealKey]} · ${ftMealTotal(iso, mealKey)} kcal`), marginX + 1, ctx.y);
-      ctx.y += 4.6;
-      entries.forEach(e => {
-        ctx.ensureSpace(6);
-        const qty = e.kind === 'mealGroup'
-          ? `${ftPortionLabel(e.portion)} Portion`
-          : (e.kind === 'manual' ? 'manuell' : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${e.amountG} g`));
-        doc.setFont('helvetica', 'normal'); doc.setFontSize(8.8); doc.setTextColor(80);
-        const line = doc.splitTextToSize(pdfSafeText(`${e.name} — ${qty}`), pageWidth - 42);
-        doc.text(line, marginX + 3, ctx.y);
-        doc.setFontSize(8.8); doc.setTextColor(110);
-        doc.text(
-          pdfSafeText(`${Math.round(e.kcal)} kcal · P ${Math.round(e.p)} g · KH ${Math.round(e.c)} g · F ${Math.round(e.f)} g`),
-          210 - marginX, ctx.y, { align: 'right' }
-        );
-        ctx.y += line.length * 4 + 1.2;
-      });
-      ctx.y += 2;
-    });
-    ctx.y += 3;
-  });
-
-  periodPdfFinish(ctx, `ernaehrung-${fileSuffix}.pdf`);
+  downloadBlob(rpBuildFoodPeriodPdf(from, to, rangeLabel, periodDayList(from, to)), `Ernaehrungsprotokoll-${fileSuffix}.pdf`);
+  if (typeof ftToast === 'function') ftToast('PDF erstellt');
 }
