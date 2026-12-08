@@ -121,7 +121,7 @@ function renderSessionDetail(id){
       <button class="sdx-ex-h" type="button">
         ${img ? `<img class="sdx-thumb" src="${img}" alt="" loading="lazy">` : `<span class="sdx-thumb sdx-thumb-fb">${initials(e.name)}</span>`}
         <span class="sdx-ex-main">
-          <span class="sdx-ex-name">${exerciseNameHTML(e.name)}${exKind === 'pr' ? ' <span class="dash-pr">Rekord</span>' : (exKind === 'up' ? ' <span class="dash-pr up">Steigerung</span>' : '')}</span>
+          <span class="sdx-ex-name">${exerciseNameHTML(e.name)}</span>
           <span class="sdx-pills">${e.sets.map(st => `<i class="${isTop(st) ? exKind : ''}">${sdPill(e, st)}</i>`).join('')}</span>
         </span>
         <span class="sdx-chev">▸</span>
@@ -129,7 +129,7 @@ function renderSessionDetail(id){
       <div class="sdx-ex-b" hidden>
         ${extra.map(x => `<span>${x}</span>`).join('')}
         <button class="sdx-link" data-editexid="${e.exerciseId}" type="button">Bearbeiten</button>
-        <button class="sdx-link" data-sdxprogress="${e.exerciseId}" type="button">Verlauf ›</button>
+        <button class="sdx-link" data-sdxprogress="${e.exerciseId}" type="button">Mehr ›</button>
       </div>
     </div>`;
   }).join('');
