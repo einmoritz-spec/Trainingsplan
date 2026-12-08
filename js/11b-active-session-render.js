@@ -468,9 +468,9 @@ function renderActive(){
     <div class="reference-block">
       ${entry.referenceHistory.map(sets => `
         <div class="reference-group reference-flat">
-          <div class="reference-title">Letztes Mal</div>
-          <div class="reference-pills">${sets.map(r => `<span class="reference-pill">${entry.type === 'time' ? fmtSec(r.seconds)
-            : (r.weight ? `${formatGermanNumber(r.weight)}<small>kg</small> × ${r.reps ?? '–'}` : `${r.reps ?? '–'}<small> Wdh</small>`)}</span>`).join('')}</div>
+          <div class="reference-title">Zuletzt</div>
+          <div class="reference-pills${sets.length > 4 ? ' many' : ''}">${sets.map(r => `<span class="reference-pill">${entry.type === 'time' ? fmtSec(r.seconds)
+            : (r.weight ? `${formatGermanNumber(r.weight)} × ${r.reps ?? '–'}` : `${r.reps ?? '–'}<small> Wdh</small>`)}</span>`).join('')}</div>
         </div>
       `).join('')}
     </div>
