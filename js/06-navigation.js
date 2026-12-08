@@ -105,9 +105,15 @@ function goSettings(push){
   if (push !== false) pushView('settings');
   renderSettings();
 }
+// Essenstracker-Daten fürs Statistik-Dashboard (Abschnitt "Ernährung") nur laden, wenn der
+// Tracker aktiviert ist; Fehler beim Laden blenden den Abschnitt einfach aus.
+function loadFoodForDashboard(){
+  if (typeof isFoodTrackerEnabled !== 'function' || !isFoodTrackerEnabled()) return Promise.resolve();
+  return ftEnsureLoaded().catch(() => {});
+}
 function goProgressList(push){
   if (push !== false) pushView('progressList');
-  ensureSessionsFullyLoaded().then(renderProgressList);
+  ensureSessionsFullyLoaded().then(loadFoodForDashboard).then(renderProgressList);
 }
 function goProgressAll(push){
   if (push !== false) pushView('progressAll');
@@ -292,7 +298,7 @@ function renderViewByState(state){
   switch(state.view){
     case 'plan': renderPlanEditor(); break;
     case 'settings': renderSettings(); break;
-    case 'progressList': ensureSessionsFullyLoaded().then(renderProgressList); break;
+    case 'progressList': ensureSessionsFullyLoaded().then(loadFoodForDashboard).then(renderProgressList); break;
     case 'progressAll': ensureSessionsFullyLoaded().then(renderProgressAll); break;
     case 'muscleBalance': ensureSessionsFullyLoaded().then(renderMuscleBalance); break;
     case 'intensityStats': ensureSessionsFullyLoaded().then(renderIntensityStats); break;

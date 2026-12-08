@@ -306,7 +306,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v129';
+const CACHE_NAME = 'trainingsplan-cache-v131';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -326,6 +326,7 @@ const APP_SHELL = [
   './js/08b-stats-muscle-balance.js',
   './js/08c-stats-progress-list.js',
   './js/08d-stats-dashboard.js',
+  './js/08e-stats-dashboard-food.js',
   './js/09a-start-select.js',
   './js/09b-start-select-mode-settings.js',
   './js/09c-start-select-tiles.js',

@@ -2978,3 +2978,28 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .dist-row{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-bottom:1px solid var(--border); font-size:14px; }
 .dist-row:last-child{ border-bottom:none; }
 .dist-row b{ font-family:'JetBrains Mono', monospace; font-weight:600; color:var(--text); }
+/* Statistik-Dashboard: Ernährung (08e-stats-dashboard-food.js) */
+.dash-food-hero{ cursor:pointer; }
+.dash-food-plot{ position:relative; display:flex; align-items:flex-end; gap:8px; height:70px; margin-top:16px; }
+.dash-food-slot{ flex:1; height:100%; display:flex; align-items:flex-end; }
+.dash-food-bar{ width:100%; border-radius:5px 5px 3px 3px; background:var(--surface-2); }
+.dash-food-bar.on{ background:var(--carbs); opacity:.85; }
+.dash-food-bar.over{ opacity:.5; }
+.dash-food-goal{ position:absolute; left:0; right:0; border-top:1px dashed var(--muted); opacity:.8; pointer-events:none; }
+.dash-food-goal em{ position:absolute; right:0; top:-15px; font-style:normal; font-family:'JetBrains Mono', monospace; font-size:9.5px; color:var(--muted); background:var(--surface); padding:0 0 0 4px; }
+.dash-food-labels{ display:flex; gap:8px; margin-top:6px; }
+.dash-food-labels span{ flex:1; text-align:center; font-size:10.5px; color:var(--muted); }
+.dash-food-labels span.today{ color:var(--text); font-weight:600; }
+.dash-food-g{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--text); margin-right:8px; }
+.dash-food-top-right{ display:inline-flex; align-items:center; gap:10px; }
+.dash-food-top-right .dash-chev{ position:static; }
+.dash-food-top-right .dash-delta{ margin-top:0; }
+.dash-food-compare{ display:flex; flex-direction:column; gap:10px; width:100%; }
+.dash-food-cmp-row{ display:flex; align-items:center; gap:10px; }
+.dash-food-cmp-label{ width:64px; font-size:12px; color:var(--muted); flex-shrink:0; }
+.dash-food-cmp-track{ flex:1; height:10px; border-radius:5px; background:var(--surface-2); overflow:hidden; }
+.dash-food-cmp-bar{ height:100%; border-radius:5px; background:var(--carbs); opacity:.45; }
+.dash-food-cmp-bar.strong{ opacity:1; }
+.dash-food-cmp-val{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--text); width:44px; text-align:right; flex-shrink:0; }
+.dash-tile-row .dash-food-compare{ padding-bottom:4px; }
+.dash-tile-stack .dash-chart{ margin-top:14px; }

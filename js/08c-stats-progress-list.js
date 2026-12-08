@@ -137,6 +137,7 @@ function renderProgressList(){
       ${dashboardHeroHTML()}
       <div class="dash-label">Kategorien</div>
       ${dashboardGridHTML(dashTiles)}
+      ${dashboardFoodHTML()}
       <div class="dash-label">Übungen</div>
       ${recentNames.length ? `
       <div class="dash-ex-list">
@@ -156,6 +157,7 @@ function renderProgressList(){
     if (el) el.onclick = t.go;
   });
   document.getElementById('cardMuscleBalance').onclick = () => goMuscleBalance();
+  dashboardFoodWire();
   const btnAllEx = document.getElementById('btnAllExercises');
   if (btnAllEx) btnAllEx.onclick = () => goProgressAll();
   document.getElementById('btnProgressExportPdf').onclick = async () => {
