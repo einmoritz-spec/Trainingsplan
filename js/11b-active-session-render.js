@@ -411,6 +411,10 @@ function renderActive(){
   const orderedAvailableGroups = MUSCLE_GROUP_ORDER.filter(g => availableGroups[g] && availableGroups[g].length);
   Object.keys(availableGroups).forEach(g => { if (!orderedAvailableGroups.includes(g)) orderedAvailableGroups.push(g); });
   const defaultOpenGroups = defaultOpenAddExerciseGroups(availableGroups);
+  // Oberkörper-/Push-/Pull-Training: Beinübungen tauchen in den Gruppen nicht auf, nur über die Suche.
+  const axPool = active && active.mode && active.mode !== 'frei' ? modePoolFilter(active.mode) : 'all';
+  const axHideLegs = axPool === 'oberkoerper' || axPool === 'push' || axPool === 'pull';
+  const axIsLeg = x => x.muscleGroup === 'Beine' || x.category === 'unterkoerper' || x.bodyPart === 'legs';
 
   // "Übung hinzufügen"-Sheet: Suche + "Neue Übung"/"Vorlagen" oben, Muskelgruppen als
   // Akkordeons in einer gemeinsamen Karte. Auf-/Zuklappen und Suche laufen rein im DOM (kein
@@ -435,9 +439,10 @@ function renderActive(){
         <div class="add-exercise-modal-body ax-body">
           ${available.length ? `<div class="ax-groups">${orderedAvailableGroups.map(g => {
             const items = availableGroups[g];
+            const shownCount = items.filter(x => !(axHideLegs && axIsLeg(x))).length;
             const isOpen = defaultOpenGroups.has(g) !== addExerciseGroupOpen.has(g);
             const itemsHTML = items.map(x => `
-              <div class="ax-row add-exercise-row" data-addex="${x.id}" role="button" tabindex="0">
+              <div class="ax-row add-exercise-row" data-addex="${x.id}"${axHideLegs && axIsLeg(x) ? ' data-offmode="1" style="display:none"' : ''} role="button" tabindex="0">
                 ${x.imageData ? `<img class="add-exercise-thumb" src="${x.imageData}" alt="" loading="lazy">` : `<span class="add-exercise-thumb-fallback">${initials(x.name)}</span>`}
                 <div class="add-exercise-mid">
                   <div class="add-exercise-name">${exerciseNameHTML(x.name)}</div>
@@ -447,10 +452,10 @@ function renderActive(){
               </div>
             `).join('');
             return `
-              <div class="ax-group${isOpen ? ' open' : ''}" style="--c:${muscleGroupColor(g)}">
+              <div class="ax-group${isOpen ? ' open' : ''}" style="--c:${muscleGroupColor(g)};${shownCount ? '' : 'display:none;'}">
                 <button class="ax-group-h" data-addexgroup="${g}" type="button">
                   <i class="ax-dot"></i><span class="ax-group-name">${g}</span>
-                  <span class="ax-count">${items.length}</span><span class="ax-chev"></span>
+                  <span class="ax-count">${shownCount}</span><span class="ax-chev"></span>
                 </button>
                 <div class="ax-group-b"><div class="ax-group-inner">${itemsHTML}</div></div>
               </div>
@@ -640,7 +645,7 @@ function renderActive(){
           gEl.querySelectorAll('.ax-row').forEach(row => {
             const ex = plan.exercises.find(e => e.id === row.dataset.addex) || {};
             const hay = `${ex.name || ''} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''} ${ex.muscles || ''}`.toLowerCase();
-            const match = !q || q.split(/\s+/).every(w => hay.includes(w));
+            const match = q ? q.split(/\s+/).every(w => hay.includes(w)) : row.dataset.offmode !== '1';
             row.style.display = match ? '' : 'none';
             if (match) n++;
           });
