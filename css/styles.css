@@ -3241,3 +3241,31 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .wk-tile span{ font-size:9px; margin-top:2px; }
 .reference-line{ margin-top:12px; font:12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; opacity:.85; }
 .reference-line span{ font-family:inherit; color:var(--muted); margin-right:10px; }
+/* ---------- Popups (mittig, .centered-overlay): einheitlich schlicht ---------- */
+.centered-overlay .add-exercise-modal{ background:var(--surface); border:none; border-radius:20px; box-shadow:0 14px 44px rgba(0,0,0,.5); max-width:360px; }
+.centered-overlay .add-exercise-modal-header{ border:none !important; padding:18px 18px 6px; gap:10px; }
+.centered-overlay .add-exercise-modal-title{ font-family:inherit; font-size:17px; font-weight:650; letter-spacing:0; text-transform:none; color:var(--text); }
+.centered-overlay .add-exercise-modal-close{ border:none; background:none; width:30px; height:30px; font-size:15px; color:var(--muted); border-radius:8px; display:flex; align-items:center; justify-content:center; padding:0; flex-shrink:0; }
+.centered-overlay .add-exercise-modal-close:active{ background:var(--surface-2); }
+.centered-overlay .new-exercise-modal-body,
+.centered-overlay .add-exercise-modal-body{ padding:8px 18px 12px; }
+/* Fußzeilen mit Knöpfen (alte Variante: zweite .add-exercise-modal-header-Zeile) */
+.centered-overlay .add-exercise-modal-header ~ .add-exercise-modal-header{ padding:6px 18px 18px; }
+.centered-overlay .btn{ display:flex; align-items:center; justify-content:center; text-align:center; min-height:46px; padding:10px 12px; border-radius:13px; font-family:inherit; font-size:14.5px; font-weight:600; letter-spacing:0; line-height:1.2; white-space:nowrap; }
+.centered-overlay .btn-ghost{ border:none; background:none; color:var(--muted); }
+.centered-overlay .btn-primary{ border:none; }
+.centered-overlay input[type="text"], .centered-overlay input[type="number"], .centered-overlay textarea, .centered-overlay select{
+  background:var(--surface-2); border:1px solid transparent; border-radius:14px; color:var(--text);
+}
+.centered-overlay input:focus, .centered-overlay textarea:focus{ outline:none; border-color:var(--accent); }
+.pop-actions{ display:flex; gap:8px; padding:6px 18px 18px; }
+.pop-actions .btn{ flex:1; width:auto; margin:0; }
+.pop-num{ display:flex; align-items:baseline; justify-content:center; gap:6px; background:var(--surface-2); border-radius:14px; padding:8px 14px; }
+.centered-overlay .pop-num input{ background:none; border:none; width:110px; text-align:right; font:600 32px 'JetBrains Mono', monospace; letter-spacing:-1px; color:var(--text); padding:4px 0; -moz-appearance:textfield; }
+.pop-num input::-webkit-outer-spin-button, .pop-num input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+.pop-num span{ color:var(--muted); font-size:14px; min-width:40px; }
+.pop-chips{ display:flex; gap:6px; margin-top:10px; }
+.pop-chips button{ flex:1; padding:9px 0; border-radius:10px; border:none; background:var(--surface-2); color:var(--text); font:12.5px 'JetBrains Mono', monospace; cursor:pointer; }
+/* Auswahl-Knöpfe IM Popup-Inhalt (nicht in der Fußzeile) als ruhige Flächen */
+.centered-overlay .new-exercise-modal-body .btn-ghost,
+.centered-overlay .add-exercise-modal-body .btn-ghost{ background:var(--surface-2); color:var(--text); margin-top:6px; }

@@ -1071,13 +1071,11 @@ function openCustomRestPrompt(){
         <button class="add-exercise-modal-close" id="customRestClose" aria-label="Abbrechen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <label class="justify-text" style="display:block; font-size:13px; color:var(--muted); margin-bottom:10px;">
-          Pausendauer in Sekunden eingeben.
-        </label>
-        <input type="number" inputmode="numeric" id="customRestSeconds" min="1" placeholder="z. B. 45" style="width:100%; padding:12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:18px; text-align:center;">
+        <div class="pop-num"><input type="number" inputmode="numeric" id="customRestSeconds" min="1" placeholder="45"><span>Sek.</span></div>
+        <div class="pop-chips">${[45, 75, 120, 180].map(v => `<button type="button" data-restquick="${v}">${v}</button>`).join('')}</div>
       </div>
-      <div class="add-exercise-modal-header" style="border-top:1px solid var(--border); border-bottom:none; justify-content:center;">
-        <button class="perf-suggest-btn perf-suggest-btn-confirm" id="customRestSubmit" type="button" aria-label="Pause starten" style="width:56px; height:44px; font-size:20px;">✓</button>
+      <div class="pop-actions">
+        <button class="btn btn-primary" id="customRestSubmit" type="button">Starten</button>
       </div>
     </div>
   `;
@@ -1116,6 +1114,9 @@ function openCustomRestPrompt(){
     if (input.value) submit();
   });
   document.getElementById('customRestSubmit').onclick = submit;
+  overlay.querySelectorAll('[data-restquick]').forEach(b => {
+    b.onclick = () => { input.value = b.dataset.restquick; submit(); };
+  });
   document.getElementById('customRestClose').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
 }

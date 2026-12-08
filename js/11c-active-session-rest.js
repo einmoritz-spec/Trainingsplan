@@ -324,14 +324,9 @@ function openEndSessionConfirmPrompt(onConfirm){
         <div class="add-exercise-modal-title">Training beenden?</div>
         <button class="add-exercise-modal-close" id="endSessionConfirmClose" aria-label="Abbrechen">✕</button>
       </div>
-      <div class="new-exercise-modal-body">
-        <label class="justify-text" style="display:block; font-size:12px; color:var(--muted);">
-          Die Einheit wird gespeichert, danach geht's zur Zusammenfassung.
-        </label>
-      </div>
-      <div class="add-exercise-modal-header" style="border-top:1px solid var(--border); border-bottom:none; gap:10px;">
-        <button class="btn btn-ghost" id="endSessionConfirmCancel" style="flex:1;">Abbrechen</button>
-        <button class="btn btn-primary" id="endSessionConfirmOk" style="flex:1;">Beenden</button>
+      <div class="pop-actions">
+        <button class="btn btn-ghost" id="endSessionConfirmCancel" type="button">Weiter trainieren</button>
+        <button class="btn btn-primary" id="endSessionConfirmOk" type="button">Beenden</button>
       </div>
     </div>
   `;

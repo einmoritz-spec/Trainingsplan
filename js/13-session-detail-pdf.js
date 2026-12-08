@@ -315,13 +315,15 @@ function openSessionDurationPrompt(session){
   overlay.innerHTML = `
     <div class="add-exercise-modal" style="max-height:none;">
       <div class="add-exercise-modal-header">
-        <div class="add-exercise-modal-title">Dauer anpassen</div>
+        <div class="add-exercise-modal-title">Dauer</div>
         <button class="add-exercise-modal-close" id="sessionDurationClose" aria-label="Abbrechen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <label class="field-label" for="sessionDurationInput" style="margin-top:0;">Dauer in Minuten</label>
-        <input type="number" inputmode="numeric" enterkeyhint="done" min="1" id="sessionDurationInput" value="${Math.max(1, Math.round((session.durationSec || 0) / 60))}" style="width:100%;">
-        <button class="btn btn-primary" id="sessionDurationSave" style="width:100%; margin-top:14px;">Speichern</button>
+        <div class="pop-num"><input type="number" inputmode="numeric" enterkeyhint="done" min="1" id="sessionDurationInput" value="${Math.max(1, Math.round((session.durationSec || 0) / 60))}"><span>min</span></div>
+      </div>
+      <div class="pop-actions">
+        <button class="btn btn-ghost" id="sessionDurationCancel" type="button">Abbrechen</button>
+        <button class="btn btn-primary" id="sessionDurationSave" type="button">Speichern</button>
       </div>
     </div>`;
   document.body.appendChild(overlay);
@@ -329,6 +331,7 @@ function openSessionDurationPrompt(session){
   function remove(){ const el = document.getElementById('sessionDurationOverlay'); if (el) el.remove(); }
   const close = () => { popOverlayStateIfOpen(); remove(); };
   document.getElementById('sessionDurationClose').onclick = close;
+  document.getElementById('sessionDurationCancel').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
   const input = document.getElementById('sessionDurationInput');
   input.focus(); input.select();
