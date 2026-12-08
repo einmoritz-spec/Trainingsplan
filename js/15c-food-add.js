@@ -452,11 +452,16 @@ async function ftHandleSearchInput(q, opts){
     // kurzzeitiger API-Ausfall, DNS-Filterung einzelner Subdomains) — das fälschlich als
     // "Offline" zu bezeichnen, hätte den Nutzer nur auf die falsche Fährte geschickt, wenn
     // seine Internetverbindung nachweislich in Ordnung war.
-    loadingRow.outerHTML = `<div class="no-results">Online-Datenbank gerade nicht erreichbar — nur lokale Treffer.</div>`;
+    loadingRow.outerHTML = `<div class="no-results">Online-Datenbank gerade nicht erreichbar.</div><button class="ft-btn-ghost" id="ftOffRetryBtn">Erneut versuchen</button>`;
+  } else if(reason === 'overloaded'){
+    // Open Food Facts ist häufig überlastet (503) — das liegt am Server, nicht an der Eingabe.
+    loadingRow.outerHTML = `<div class="no-results">Online-Datenbank ist gerade überlastet. Kurz warten und nochmal versuchen.</div><button class="ft-btn-ghost" id="ftOffRetryBtn">Erneut versuchen</button>`;
   } else {
     loadingRow.outerHTML = `<div class="no-results">Keine Online-Treffer.</div>`;
   }
   ftWireResultRows(box);
+  const retry = document.getElementById('ftOffRetryBtn');
+  if(retry) retry.onclick = () => ftHandleSearchInput(q);
 }
 
 /* ============ Mengen-Modal ============ */

@@ -220,46 +220,104 @@ function ftEscapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
 // Stellen (z. B. Eintragsname im Mengen-Modal) aus dem Attribut ausbrechen ließ, wenn der
 // jeweilige Name ein Anführungszeichen enthielt.
 function ftEscapeHTML(s){ return esc(s); }
-// Score EINES Suchworts gegen einen (bereits normalisierten) Lebensmittelnamen — identische
-// 5/4/3/2/1-Staffel wie zuvor. nameCompact (Name ohne Leerzeichen) zusätzlich geprüft, damit
-// z. B. "hähnchenbrust" auch "Hähnchen, Brust" findet.
-function ftTokenScore(name, nameCompact, token){
-  if(name === token) return 5;                                     // exakter Name
-  if(new RegExp('^'+ftEscapeRegex(token)+'\\b').test(name)) return 4; // eigenständiges erstes Wort
-  if(name.startsWith(token)) return 3;                             // Name beginnt mit Suchwort
-  if(new RegExp('\\b'+ftEscapeRegex(token)).test(name)) return 2;    // Wortanfang im Namen
-  if(name.includes(token)) return 1;                               // irgendwo im Namen
-  if(nameCompact.includes(token)) return 1;                        // ohne Leerzeichen gematcht
+// Score EINES Suchworts gegen einen (bereits normalisierten) Lebensmittelnamen. Staffel:
+//  5   exakter Name
+//  4   eigenständiges erstes Wort ("Reis (roh)")
+//  3.5 eigenständiges Wort an anderer Stelle ("Griechischer Joghurt") oder Grundwort eines zusammengesetzten Worts ("Naturjoghurt", "Bergkäse" — im Deutschen ist
+//      das letzte Glied das eigentliche Ding, deshalb höher als das Bestimmungswort)
+//  2.5 Bestimmungswort ("Joghurtdressing", "Joghurt-Kräuter-Dip", "Käsekuchen")
+//  2   Wortanfang irgendwo   1  irgendwo im Namen / ohne Leerzeichen
+// nameRaw (Bindestriche erhalten) unterscheidet "Joghurt-Dip" (Bestimmungswort) von "Joghurt
+// (natur)" (eigenständig).
+function ftTokenScore(name, nameCompact, token, nameRaw){
+  if(name === token) return 5;
+  const re = ftEscapeRegex(token);
+  const raw = nameRaw || name;
+  if(new RegExp('^'+re+'(?![\\w-])').test(raw)) return 4;
+  if(new RegExp('(^|[\\s(,/-])'+re+'(?![\\w-])').test(raw)) return 3.5;
+  if(token.length >= 4 && new RegExp('\\w'+re+'(?![\\w])').test(name)) return 3.5; // Grundwort erst ab 4 Buchstaben (sonst trifft "ei" auch "zuckerfrei")
+  if(new RegExp('^'+re).test(name)) return 2.5;
+  if(new RegExp('\\b'+re).test(name)) return 2;
+  if(name.includes(token)) return 1;
+  if(nameCompact.includes(token)) return 1;
   return 0;
 }
-// Mehrwort-Suche: die Query wird in einzelne Wörter zerlegt, JEDES muss irgendwo im Namen
-// (oder einem Synonym) vorkommen (UND-Verknüpfung) — "hähnchen brust" findet damit auch
-// "Hähnchenbrust, paniert", was die frühere Ein-Wort-Prüfung (kompletter Query als ein
-// String) komplett verfehlt hätte. Score = Summe der Einzelwort-Scores, plus ein Bonus, wenn
-// die Query als zusammenhängende Phrase in genau dieser Reihenfolge im Namen steckt (hält
-// exakte Mehrwort-Treffer oben). Bei genau einem Suchwort verhält sich das exakt wie zuvor.
+// Einzahl/Mehrzahl und Umlaut-Plural: "bananen" → "banane", "eier" → "ei", "kartoffeln" →
+// "kartoffel", "aepfel" (äpfel) → "apfel". Varianten zählen nur, wenn sie mindestens am
+// Wortanfang treffen (sonst fände "reis" → "rei" plötzlich "Rührei").
+function ftTokenVariants(token){
+  const out = [];
+  const add = v => { if(v.length >= 2 && v !== token && !out.includes(v)) out.push(v); };
+  if(token.length < 4) return out; // "tee" → "te" würde sonst Tempeh/Teff finden
+  ['en','er','n','e','s'].forEach(suf => {
+    if(token.length >= suf.length + 2 && token.endsWith(suf)) add(token.slice(0, -suf.length));
+  });
+  [token, ...out].forEach(v => {
+    const u = v.replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u');
+    if(u !== v) add(u);
+  });
+  return out;
+}
+// Verwandte Begriffe, die weder im Namen noch als Synonym stehen.
+const FT_SEARCH_ALIASES = {
+  huhn: ['haehnchen','huehner'], chicken: ['haehnchen'], pute: ['puten','truthahn'],
+  rind: ['rinder','beef'], schwein: ['schweine'], kaese: ['gouda','emmentaler','mozzarella','feta','parmesan','camembert','cheddar'],
+  joghurt: ['yoghurt'], kartoffel: ['erdapfel'],
+};
+// Tippfehler: Levenshtein-Distanz ≤ 1 (ab 5 Buchstaben) bzw. ≤ 2 (ab 8) gegen ein Namenswort.
+function ftEditDistanceWithin(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return false;
+  let prev = Array.from({length: b.length + 1}, (_, i) => i);
+  for(let i = 1; i <= a.length; i++){
+    const cur = [i]; let rowMin = i;
+    for(let j = 1; j <= b.length; j++){
+      cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      if(cur[j] < rowMin) rowMin = cur[j];
+    }
+    if(rowMin > max) return false;
+    prev = cur;
+  }
+  return prev[b.length] <= max;
+}
+const FT_LOW_PRIORITY_CATS = new Set(['fertig','sauce','suess']);
+// Mehrwort-Suche: JEDES Wort muss irgendwo im Namen (oder Synonym/Marke) vorkommen
+// (UND-Verknüpfung); Score = Summe, plus Phrasen-Bonus. Bei einem nicht gefundenen Wort werden
+// Einzahl/Mehrzahl, verwandte Begriffe und kleine Tippfehler versucht. Gerichte, Soßen und
+// Süßes rutschen bei gleicher Passung hinter die Grundlebensmittel.
 function ftFoodMatchScore(food, q){
   const qNorm = ftNormalizeSearchText(q).trim();
   if(!qNorm) return 0;
   const tokens = qNorm.split(/\s+/).filter(Boolean);
   const nameNorm = ftNormalizeSearchText(food.name);
+  const nameRaw = food.name.toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
   const nameCompact = nameNorm.replace(/\s+/g,'');
+  const synNorm = (food.syn||[]).map(ftNormalizeSearchText);
   let total = 0;
   for(const token of tokens){
-    let best = ftTokenScore(nameNorm, nameCompact, token);
-    if(!best){
-      for(const s of (food.syn||[])){
-        if(ftNormalizeSearchText(s).includes(token)){ best = 1; break; } // Synonymtreffer
+    let best = ftTokenScore(nameNorm, nameCompact, token, nameRaw);
+    if(best < 4){
+      for(const sn of synNorm){
+        if(sn === token || new RegExp('(^|\\s)'+ftEscapeRegex(token)+'(\\s|$)').test(sn)){ best = Math.max(best, 3); break; }
+        if(sn.includes(token)) best = Math.max(best, 1);
       }
     }
-    // Marke als letzte Chance — relevant für die jetzt mitdurchsuchten, bereits benutzten
-    // Online-/Scan-Produkte (siehe ftSearchLocal()): "ESN" steht dort im Markenfeld und nicht
-    // zwingend im Produktnamen, ohne diese Prüfung fände man sie beim Eintippen der Marke nicht.
+    if(best < 2){
+      for(const v of [...ftTokenVariants(token), ...(FT_SEARCH_ALIASES[token] || [])]){
+        const sc = ftTokenScore(nameNorm, nameCompact, v, nameRaw);
+        if(sc >= 2) best = Math.max(best, sc - 0.25);
+        else if(synNorm.some(sn => sn === v)) best = Math.max(best, 3);
+      }
+    }
     if(!best && food.brand && ftNormalizeSearchText(food.brand).includes(token)) best = 1;
+    if(!best && token.length >= 5){
+      const max = token.length >= 8 ? 2 : 1;
+      if(nameNorm.split(/[\s(),/%]+/).some(w => w.length >= 4 && ftEditDistanceWithin(token, w, max))) best = 0.8;
+    }
     if(!best) return 0; // ein nicht gefundenes Wort verwirft den ganzen Treffer
     total += best;
   }
   if(tokens.length > 1 && nameNorm.includes(qNorm)) total += 2; // Phrasen-Bonus
+  if(food.cat && FT_LOW_PRIORITY_CATS.has(food.cat) && total < 5 * tokens.length) total = Math.max(0.5, total - 1);
   return total;
 }
 
@@ -390,7 +448,7 @@ function ftOffNoteSearchRequest(){
   ftOffSearchTimestamps.push(Date.now());
   ftOffStoreWrite(FT_OFF_SEARCH_TS_KEY, ftOffSearchTimestamps);
 }
-// Hat OFF selbst mit 429/503 geantwortet, ist die IP bereits gesperrt — dann darf für eine
+// Hat OFF selbst mit 429 geantwortet (NICHT bei 503 = Überlastung, siehe ftOffSearchEndpoint()), ist die IP bereits gesperrt — dann darf für eine
 // Weile GAR NICHTS mehr rausgehen (jede weitere Anfrage verlängert die Sperre nur). Retry-After
 // aus dem Antwort-Header wird respektiert, sonst 60 Sekunden.
 function ftOffSearchCooldownLeftMs(){ return Math.max(0, ftOffSearchCooldownUntil - Date.now()); }
@@ -559,78 +617,67 @@ function ftRound1(n){ return Math.round(n*10)/10; }
 // navigator.onLine selbst false meldet, wird ehrlich "offline" statt des vorsichtigeren
 // "unreachable" gemeldet. ftHandleSearchInput() (15c-food-add.js) zeigt dafür unterschiedliche
 // Hinweise, statt jeden Fetch-Fehler pauschal als "kein Internet" darzustellen.
+// Open Food Facts liefert bei Überlastung sehr häufig 502/503/504 (laut Messungen scheitert
+// etwa jede zweite Suche so). Das ist KEIN Limit-Treffer: früher startete hier auch bei 503 eine
+// einminütige Sperre, in der gar nichts mehr gesucht wurde — auch nicht über den zweiten
+// Server, der oft noch funktionierte. Deshalb: nur 429 sperrt; Überlastung/Zeitüberschreitung
+// wechselt sofort zum anderen Endpunkt. Welcher Endpunkt zuletzt funktioniert hat, wird für
+// die Sitzung gemerkt und zuerst gefragt (spart bei einem ausgefallenen Server jedes Mal die
+// Wartezeit bis zum Timeout).
+const FT_OFF_ENDPOINT_KEY = 'ftOffPreferredEndpoint';
+function ftOffSearchUrl(endpoint, query, size){
+  return endpoint === 'sal'
+    ? `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&langs=de&page_size=${size}&fields=code,product_name,product_name_de,brands,nutriments`
+    : `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=${size}&lc=de&fields=code,product_name,product_name_de,brands,nutriments`;
+}
+// Eine Anfrage an EINEN Endpunkt → {results, status:'ok'|'ratelimited'|'overloaded'|'failed'}
+async function ftOffSearchEndpoint(endpoint, query, size){
+  if (ftOffSearchCooldownLeftMs() > 0 || ftOffSearchBudgetLeft() <= 0) return {results: [], status: 'ratelimited'};
+  ftOffNoteSearchRequest();
+  let res;
+  try{ res = await ftOffFetch(ftOffSearchUrl(endpoint, query, size), endpoint === 'sal' ? 6000 : FT_OFF_TIMEOUT_MS); }
+  catch(e){ return {results: [], status: 'failed'}; } // Netzfehler oder Zeitüberschreitung
+  if(res.status === 429){
+    ftOffSearchStartCooldown(res.headers && res.headers.get('Retry-After'));
+    return {results: [], status: 'ratelimited'};
+  }
+  if(res.status === 502 || res.status === 503 || res.status === 504) return {results: [], status: 'overloaded'};
+  if(!res.ok) return {results: [], status: 'failed'};
+  let data;
+  try{ data = await res.json(); }catch(e){ return {results: [], status: 'failed'}; } // HTML-Fehlerseite statt JSON
+  const list = endpoint === 'sal' ? (data.hits || data.results || []) : (data.products || []);
+  const out = [];
+  for(const p of list){
+    const code = p.code || p.id;
+    if(!code) continue;
+    if(p.product_name_de) p.product_name = p.product_name_de; // deutschen Namen bevorzugen
+    const f = ftNormalizeOFF(p, code);
+    if(f) out.push(f);
+  }
+  out.forEach(f => { ftOffMemCache[f.id] = f; });
+  return {results: out, status: 'ok'};
+}
 async function ftOffSearchAttempt(query, pageSize){
   const size = pageSize || 15;
-  // Budget vorher prüfen — ohne freies Budget lieber gar nicht feuern (siehe Kommentar zum
-  // OFF-Suchlimit oben), sonst verlängert man die Sperre nur und wartet dabei auf einen
-  // Fehlschlag, der ohnehin absehbar ist.
-  if (ftOffSearchCooldownLeftMs() > 0) return {results: [], reason: 'ratelimited'};
-  if (ftOffSearchBudgetLeft() <= 0) return {results: [], reason: 'ratelimited'};
-  // Primär: Search-a-licious. Fallback: legacy search.pl.
-  let requestFailed = true;
-  let rateLimited = false;
-  try{
-    const url = `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&langs=de&page_size=${size}&fields=code,product_name,brands,nutriments`;
-    ftOffNoteSearchRequest();
-    const res = await ftOffFetch(url);
-    // 429 = zu viele Anfragen, 503 = globales Limit/Überlast (siehe OFF-Doku) — das ist etwas
-    // anderes als "nicht erreichbar" und darf NICHT sofort erneut versucht werden.
-    if(res.status === 429 || res.status === 503){
-      rateLimited = true;
-      ftOffSearchStartCooldown(res.headers && res.headers.get('Retry-After'));
+  if (ftOffSearchCooldownLeftMs() > 0 || ftOffSearchBudgetLeft() <= 0) return {results: [], reason: 'ratelimited'};
+  const preferred = ftOffStoreRead(FT_OFF_ENDPOINT_KEY, 'sal') === 'legacy' ? 'legacy' : 'sal';
+  const order = preferred === 'sal' ? ['sal', 'legacy'] : ['legacy', 'sal'];
+  const statuses = [];
+  for(const ep of order){
+    const r = await ftOffSearchEndpoint(ep, query, size);
+    statuses.push(r.status);
+    if(r.status === 'ok'){
+      // Leere Antwort des ersten Endpunkts: der andere kennt das Produkt oft trotzdem
+      // (unterschiedliche Indizes) — nur dann weiterfragen, wenn noch Budget da ist.
+      if(!r.results.length && ep === order[0] && ftOffSearchBudgetLeft() > 1) continue;
+      ftOffStoreWrite(FT_OFF_ENDPOINT_KEY, ep);
+      return {results: r.results, reason: null};
     }
-    if(res.ok){
-      requestFailed = false;
-      const data = await res.json();
-      const hits = data.hits || data.results || [];
-      const out = [];
-      for(const p of hits){
-        const code = p.code || p.id;
-        if(!code) continue;
-        const f = ftNormalizeOFF(p, code);
-        if(f) out.push(f);
-      }
-      if(out.length){
-        out.forEach(f => { ftOffMemCache[f.id] = f; });
-        return {results: out, reason: null};
-      }
-    }
-  }catch(e){ /* weiter zu Fallback */ }
-  if (rateLimited) return {results: [], reason: 'ratelimited'};
-  if (ftOffSearchBudgetLeft() <= 0) return {results: [], reason: 'ratelimited'};
-  try{
-    // BUGFIX: Der Legacy-Endpunkt braucht laut OFF-Doku zwingend `search_simple=1` UND
-    // `action=process` — ohne die beiden Parameter liefert search.pl je nach Serverzustand eine
-    // HTML-Seite statt JSON zurück. Genau das landete hier dann in res.json(), warf, und die
-    // Suche meldete "nicht erreichbar", obwohl der Server einwandfrei geantwortet hatte. Das
-    // war einer der Hauptgründe für die scheinbar zufälligen Fehlermeldungen.
-    const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=${size}&fields=code,product_name,brands,nutriments`;
-    ftOffNoteSearchRequest();
-    const res = await ftOffFetch(url);
-    if(res.status === 429 || res.status === 503){
-      ftOffSearchStartCooldown(res.headers && res.headers.get('Retry-After'));
-      return {results: [], reason: 'ratelimited'};
-    }
-    // BUGFIX: requestFailed wurde hier früher schon VOR der res.ok-Prüfung auf false gesetzt.
-    // Bei einer Fehlerantwort (z.B. 500 oder eine HTML-Fehlerseite statt JSON) warf danach
-    // res.json() — und weil requestFailed dann fälschlich false war, meldete die Funktion
-    // "Suche erfolgreich, 0 Treffer" statt eines Fehlers. Ergebnis: der Nutzer sah "Keine
-    // Online-Treffer", obwohl die Anfrage überhaupt nicht durchgekommen war.
-    if(!res.ok) return {results: [], reason: navigator.onLine ? 'unreachable' : 'offline'};
-    requestFailed = false;
-    const data = await res.json();
-    const out = [];
-    for(const p of (data.products || [])){
-      const code = p.code;
-      if(!code) continue;
-      const f = ftNormalizeOFF(p, code);
-      if(f) out.push(f);
-    }
-    if(out.length) out.forEach(f => { ftOffMemCache[f.id] = f; });
-    return {results: out, reason: null};
-  }catch(e){
-    return {results: [], reason: (requestFailed && !navigator.onLine) ? 'offline' : (requestFailed ? 'unreachable' : null)};
+    if(r.status === 'ratelimited') return {results: [], reason: 'ratelimited'};
   }
+  if(statuses.includes('ok')) return {results: [], reason: null};
+  if(!navigator.onLine) return {results: [], reason: 'offline'};
+  return {results: [], reason: statuses.includes('overloaded') ? 'overloaded' : 'unreachable'};
 }
 // Ein Fehlschlag (reason !== null, egal ob 'offline' oder 'unreachable') wird EINMAL nach
 // kurzer Pause wiederholt, bevor die Suche endgültig aufgibt — viele Fehlschläge gegen
@@ -696,8 +743,8 @@ async function ftOffSearch(query){
   // Ebenso wenig, wenn das Minutenbudget bereits aufgebraucht ist: der zweite Versuch würde
   // ohnehin sofort als 'ratelimited' zurückkommen und nur zusätzlich Zeit kosten.
   if(first.reason === 'ratelimited') return first;
-  if(ftOffSearchBudgetLeft() <= 0 || ftOffSearchCooldownLeftMs() > 0) return {results: [], reason: 'ratelimited'};
-  await ftDelay(1200);
+  if(ftOffSearchBudgetLeft() < 2 || ftOffSearchCooldownLeftMs() > 0) return first; // Wiederholung nur mit genug Budget für beide Server
+  await ftDelay(first.reason === 'overloaded' ? 2000 : 1200);
   const second = await run();
   if(!second.reason) ftOffQueryCacheSet(query.trim(), second.results);
   return second;
@@ -720,6 +767,8 @@ async function ftOffMultiWordSearchAttempt(query, tokens){
     if (filtered.length) return {results: filtered, reason: null};
   }
   if (phrase.reason === 'ratelimited') return {results: [], reason: 'ratelimited'};
+  // Server überlastet/nicht erreichbar: Einzelwort-Anfragen würden nur weiteres Budget verbrennen.
+  if (phrase.reason === 'overloaded' || phrase.reason === 'unreachable' || phrase.reason === 'offline') return {results: [], reason: phrase.reason};
 
   const tokenQueries = tokens
     .filter(t => t.length >= 3) // sehr kurze Wörter ("mit", "g") bringen einzeln nichts, kosten aber Budget
@@ -753,7 +802,8 @@ async function ftOffMultiWordSearchAttempt(query, tokens){
   if(filtered.length) return {results: filtered, reason: null};
   const reason = reasons.includes('ratelimited') ? 'ratelimited'
     : (reasons.includes('offline') ? 'offline'
-    : (reasons.includes('unreachable') ? 'unreachable' : null));
+    : (reasons.includes('overloaded') ? 'overloaded'
+    : (reasons.includes('unreachable') ? 'unreachable' : null)));
   return {results: [], reason};
 }
 
