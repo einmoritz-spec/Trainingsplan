@@ -412,46 +412,51 @@ function renderActive(){
   Object.keys(availableGroups).forEach(g => { if (!orderedAvailableGroups.includes(g)) orderedAvailableGroups.push(g); });
   const defaultOpenGroups = defaultOpenAddExerciseGroups(availableGroups);
 
+  // "Übung hinzufügen"-Sheet: Suche + "Neue Übung"/"Vorlagen" oben, Muskelgruppen als
+  // Akkordeons in einer gemeinsamen Karte. Auf-/Zuklappen und Suche laufen rein im DOM (kein
+  // renderActive()), damit nichts springt; nur beim ersten Öffnen fährt das Sheet hoch.
+  const axAnimate = addExerciseOpen && !addExerciseSheetShown;
+  addExerciseSheetShown = addExerciseOpen;
   const addExerciseHTML = !addExerciseOpen ? '' : `
-    <div class="add-exercise-overlay" id="addExerciseOverlay">
-      <div class="add-exercise-modal">
-        <div class="add-exercise-modal-header">
-          <div class="add-exercise-modal-title">Übung hinzufügen</div>
-          <button class="add-exercise-modal-close" id="btnCloseAddExercise" aria-label="Schließen">✕</button>
+    <div class="add-exercise-overlay ax-overlay${axAnimate ? ' ax-in' : ''}" id="addExerciseOverlay">
+      <div class="add-exercise-modal ax-sheet">
+        <div class="ax-grip"></div>
+        <div class="ax-head">
+          <div class="ax-title">Übung hinzufügen</div>
+          <button class="ax-close" id="btnCloseAddExercise" aria-label="Schließen">✕</button>
         </div>
-        <div class="add-exercise-modal-body">
-          <input type="text" id="addExerciseSearch" class="plan-search" placeholder="Übung oder Muskel suchen…" style="margin-bottom:14px;">
-          ${available.length ? orderedAvailableGroups.map(g => {
+        <div class="ax-tools">
+          <input type="text" id="addExerciseSearch" class="ax-search" placeholder="Übung oder Muskel suchen…">
+          <div class="ax-actions">
+            <button class="ax-action" id="btnAxNew" type="button">+ Neue Übung</button>
+            <button class="ax-action" id="btnAxLibrary" type="button">Aus Vorlagen</button>
+          </div>
+        </div>
+        <div class="add-exercise-modal-body ax-body">
+          ${available.length ? `<div class="ax-groups">${orderedAvailableGroups.map(g => {
             const items = availableGroups[g];
-            // Jede Muskelgruppe ist ein vollwertiges Akkordeon (konsistent mit dem Rest der
-            // App), unabhängig von der Anzahl Übungen — vorher blieben kleine Gruppen (≤5
-            // Übungen) als reine flache Liste ohne Auf-/Zuklapp-Kopf stehen, was optisch aus
-            // dem Design fiel.
-            // XOR aus Mode-Standard und manuellem Toggle: eine Gruppe, die laut Modus
-            // standardmäßig offen ist, klappt beim Antippen trotzdem normal zu (und
-            // umgekehrt) — addExerciseGroupOpen hält dabei weiterhin nur die "vom Standard
-            // abweichenden" Gruppen fest, siehe defaultOpenAddExerciseGroups().
             const isOpen = defaultOpenGroups.has(g) !== addExerciseGroupOpen.has(g);
             const itemsHTML = items.map(x => `
-              <div class="add-exercise-row" data-addex="${x.id}" role="button" tabindex="0">
-                ${x.imageData ? `<img class="add-exercise-thumb" src="${x.imageData}" alt="">` : `<span class="add-exercise-thumb-fallback">${initials(x.name)}</span>`}
+              <div class="ax-row add-exercise-row" data-addex="${x.id}" role="button" tabindex="0">
+                ${x.imageData ? `<img class="add-exercise-thumb" src="${x.imageData}" alt="" loading="lazy">` : `<span class="add-exercise-thumb-fallback">${initials(x.name)}</span>`}
                 <div class="add-exercise-mid">
                   <div class="add-exercise-name">${exerciseNameHTML(x.name)}</div>
                   <div class="add-exercise-meta">${x.mainMuscle || x.muscleGroup || ''}</div>
                 </div>
-                <span class="add-exercise-plus">+</span>
+                <span class="ax-plus">+</span>
               </div>
             `).join('');
             return `
-              <button class="muscle-group-header" data-addexgroup="${g}" type="button">
-                <span class="mg-name">${g}</span>
-                <span class="mg-meta">${items.length} Übungen <span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
-              </button>
-              <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
-                ${itemsHTML}
+              <div class="ax-group${isOpen ? ' open' : ''}" style="--c:${muscleGroupColor(g)}">
+                <button class="ax-group-h" data-addexgroup="${g}" type="button">
+                  <i class="ax-dot"></i><span class="ax-group-name">${g}</span>
+                  <span class="ax-count">${items.length}</span><span class="ax-chev"></span>
+                </button>
+                <div class="ax-group-b"><div class="ax-group-inner">${itemsHTML}</div></div>
               </div>
             `;
-          }).join('') : '<div class="history-empty">Alle Übungen aus dem Plan sind bereits in dieser Einheit.</div>'}
+          }).join('')}</div>` : '<div class="history-empty">Alle Übungen aus dem Plan sind bereits in dieser Einheit.</div>'}
+          <div class="history-empty ax-empty" id="axNoHits" hidden>Keine passende Übung – lege sie oben neu an.</div>
         </div>
       </div>
     </div>
@@ -462,14 +467,10 @@ function renderActive(){
   const referenceHTML = (entry && entry.referenceHistory && entry.referenceHistory.length) ? `
     <div class="reference-block">
       ${entry.referenceHistory.map(sets => `
-        <div class="reference-group">
+        <div class="reference-group reference-flat">
           <div class="reference-title">Letztes Mal</div>
-          ${sets.map((r,i) => `
-            <div class="reference-row">
-              <span>#${i+1}</span>
-              <span>${entry.type === 'time' ? fmtSec(r.seconds) : `${r.weight ?? '–'}kg × ${r.reps ?? '–'}`}</span>
-            </div>
-          `).join('')}
+          <div class="reference-pills">${sets.map(r => `<span class="reference-pill">${entry.type === 'time' ? fmtSec(r.seconds)
+            : (r.weight ? `${formatGermanNumber(r.weight)}<small>kg</small> × ${r.reps ?? '–'}` : `${r.reps ?? '–'}<small> Wdh</small>`)}</span>`).join('')}</div>
         </div>
       `).join('')}
     </div>
@@ -596,60 +597,67 @@ function renderActive(){
   };
   const addExerciseOverlay = document.getElementById('addExerciseOverlay');
   if (addExerciseOverlay){
-    addExerciseOverlay.onclick = (ev) => {
-      if (ev.target === addExerciseOverlay){
-        addExerciseOpen = false;
-        renderActive();
-      }
+    // Schließen mit kurzer Ausfahr-Animation, erst danach neu rendern.
+    const closeSheet = () => {
+      addExerciseOverlay.classList.add('ax-out');
+      setTimeout(() => { addExerciseOpen = false; renderActive(); }, 180);
     };
+    addExerciseOverlay.onclick = (ev) => { if (ev.target === addExerciseOverlay) closeSheet(); };
     const closeBtn = document.getElementById('btnCloseAddExercise');
-    if (closeBtn) closeBtn.onclick = () => {
+    if (closeBtn) closeBtn.onclick = closeSheet;
+    // Neue Übung / Vorlagen: dieselben Dialoge wie in der Übungs-Übersicht; was dort angelegt
+    // bzw. gewählt wird, landet direkt auch in diesem Training.
+    const addIdsToSession = (ids) => {
+      const list = (ids || []).map(id => plan.exercises.find(x => x.id === id)).filter(Boolean);
+      list.forEach(ex => {
+        if (active.entries.some(e => e.exerciseId === ex.id)) return;
+        const ne = buildEntry(ex);
+        if (active.warmupEnabled) applyWarmupToEntry(ne, ex);
+        active.entries.push(ne);
+      });
+      if (list.length) active.currentIndex = active.entries.length - 1;
       addExerciseOpen = false;
+      persistActiveSession();
       renderActive();
     };
+    const btnAxNew = document.getElementById('btnAxNew');
+    if (btnAxNew) btnAxNew.onclick = () => openNewExerciseModal(ids => addIdsToSession(ids));
+    const btnAxLib = document.getElementById('btnAxLibrary');
+    if (btnAxLib) btnAxLib.onclick = () => openExerciseLibraryPicker((count, ids) => addIdsToSession(ids));
+
     addExerciseOverlay.querySelectorAll('[data-addexgroup]').forEach(btn => {
       btn.onclick = () => {
         const g = btn.dataset.addexgroup;
         if (addExerciseGroupOpen.has(g)) addExerciseGroupOpen.delete(g); else addExerciseGroupOpen.add(g);
-        renderActive();
+        btn.parentElement.classList.toggle('open');
       };
     });
-    // Live-Filterung rein per DOM-Anzeige (kein renderActive()!), damit die virtuelle
-    // Tastatur bei jedem getippten Zeichen nicht durch einen kompletten Neu-Render den Fokus
-    // verliert. Merkt sich den ursprünglichen Auf-/Zugeklappt-Zustand jeder Gruppe einmalig
-    // (data-original-display) und stellt ihn wieder her, sobald das Suchfeld geleert wird —
-    // während der Suche werden Treffergruppen zusätzlich zwangsweise aufgeklappt.
+    // Live-Filterung rein per DOM; während der Suche werden Treffergruppen aufgeklappt, beim
+    // Leeren gilt wieder der vorherige Auf-/Zugeklappt-Zustand.
     const addExerciseSearchInput = document.getElementById('addExerciseSearch');
     if (addExerciseSearchInput){
-      addExerciseOverlay.querySelectorAll('.muscle-group-body').forEach(body => {
-        if (body.dataset.originalDisplay === undefined) body.dataset.originalDisplay = body.style.display;
-      });
+      const groups = [...addExerciseOverlay.querySelectorAll('.ax-group')];
+      groups.forEach(gEl => { gEl.dataset.wasOpen = gEl.classList.contains('open') ? '1' : ''; });
       addExerciseSearchInput.oninput = () => {
         const q = addExerciseSearchInput.value.trim().toLowerCase();
-        // Kopf + Körper stehen hier als Geschwister nebeneinander (kein .muscle-group-Wrapper) —
-        // daher über die Kopfzeilen gehen; vorher griff die Suche ins Leere.
-        addExerciseOverlay.querySelectorAll('[data-addexgroup]').forEach(groupEl => {
-          const body = groupEl.nextElementSibling;
-          if (!body || !body.classList.contains('muscle-group-body')) return;
-          let anyVisible = false;
-          body.querySelectorAll('.add-exercise-row').forEach(row => {
+        let total = 0;
+        groups.forEach(gEl => {
+          let n = 0;
+          gEl.querySelectorAll('.ax-row').forEach(row => {
             const ex = plan.exercises.find(e => e.id === row.dataset.addex) || {};
-            const hay = `${ex.name || ''} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''}`.toLowerCase();
+            const hay = `${ex.name || ''} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''} ${ex.muscles || ''}`.toLowerCase();
             const match = !q || q.split(/\s+/).every(w => hay.includes(w));
             row.style.display = match ? '' : 'none';
-            if (match) anyVisible = true;
+            if (match) n++;
           });
-          groupEl.style.display = anyVisible ? '' : 'none';
-          body.style.display = q ? (anyVisible ? 'block' : 'none') : body.dataset.originalDisplay;
-          const arrow = groupEl.querySelector('.mg-arrow');
-          if (arrow) arrow.textContent = body.style.display === 'block' ? '▾' : '▸';
-          const meta = groupEl.querySelector('.mg-meta');
-          if (meta && meta.firstChild && meta.firstChild.nodeType === 3){
-            const n = q ? body.querySelectorAll('.add-exercise-row:not([style*="none"])').length
-                        : body.querySelectorAll('.add-exercise-row').length;
-            meta.firstChild.textContent = `${n} Übung${n === 1 ? '' : 'en'} `;
-          }
+          total += n;
+          gEl.style.display = n ? '' : 'none';
+          gEl.classList.toggle('open', q ? n > 0 : gEl.dataset.wasOpen === '1');
+          const cnt = gEl.querySelector('.ax-count');
+          if (cnt) cnt.textContent = n;
         });
+        const none = document.getElementById('axNoHits');
+        if (none) none.hidden = !(q && total === 0);
       };
     }
   }

@@ -3144,3 +3144,46 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .wk-dur{ font:12px 'JetBrains Mono', monospace; color:var(--text); flex-shrink:0; }
 .wk-tag{ font:10px 'JetBrains Mono', monospace; color:var(--muted); background:var(--surface-2); padding:1px 5px; border-radius:5px; }
 .workouts-year-header{ margin-top:12px; }
+/* "Übung hinzufügen" im laufenden Training */
+.ax-overlay.ax-in{ animation:axFade .2s ease both; }
+.ax-overlay.ax-in .ax-sheet{ animation:axUp .26s cubic-bezier(.2,.8,.2,1) both; }
+.ax-overlay.ax-out{ animation:axFade .18s ease reverse both; }
+.ax-overlay.ax-out .ax-sheet{ animation:axUp .18s ease-in reverse both; }
+@keyframes axFade{ from{ background:rgba(0,0,0,0); } to{ background:rgba(0,0,0,.6); } }
+@keyframes axUp{ from{ transform:translateY(100%); } to{ transform:translateY(0); } }
+.ax-sheet{ max-height:min(86vh, 86%); }
+.ax-grip{ width:38px; height:4px; border-radius:2px; background:var(--border); margin:8px auto 0; flex-shrink:0; }
+.ax-head{ display:flex; align-items:center; justify-content:space-between; padding:10px 16px 4px; flex-shrink:0; }
+.ax-title{ font-size:18px; font-weight:700; color:var(--text); }
+.ax-close{ background:none; border:none; color:var(--muted); font-size:17px; width:34px; height:34px; border-radius:9px; }
+.ax-close:active{ background:var(--surface-2); }
+.ax-tools{ padding:6px 16px 10px; flex-shrink:0; }
+.ax-search{ width:100%; box-sizing:border-box; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:15px; }
+.ax-search:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent); }
+.ax-actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.ax-action{ padding:10px; border-radius:11px; border:1px dashed var(--border); background:none; color:var(--accent); font-size:13.5px; font-weight:600; cursor:pointer; }
+.ax-action:active{ background:var(--surface-2); }
+.ax-body{ padding:0 16px 24px; overscroll-behavior:contain; }
+.ax-groups{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+.ax-group + .ax-group{ border-top:1px solid var(--border); }
+.ax-group-h{ display:flex; align-items:center; gap:10px; width:100%; padding:14px; background:none; border:none; color:var(--text); text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+.ax-dot{ width:8px; height:8px; border-radius:50%; background:var(--c); flex-shrink:0; }
+.ax-group-name{ flex:1; font-size:15px; font-weight:600; }
+.ax-count{ font:12px 'JetBrains Mono', monospace; color:var(--muted); }
+.ax-chev{ width:8px; height:8px; border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted); transform:rotate(-45deg); transition:transform .22s ease; margin:0 4px 0 6px; }
+.ax-group.open .ax-chev{ transform:rotate(45deg); }
+.ax-group-b{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .24s ease; }
+.ax-group.open .ax-group-b{ grid-template-rows:1fr; }
+.ax-group-inner{ overflow:hidden; min-height:0; }
+.ax-row.add-exercise-row{ margin:0 8px 6px; background:var(--surface-2); border:none; border-radius:12px; padding:8px 10px; }
+.ax-group-inner .ax-row:last-child{ margin-bottom:10px; }
+.ax-row.add-exercise-row:active{ filter:brightness(1.15); }
+.ax-plus{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); font-size:18px; font-weight:700; flex-shrink:0; }
+.ax-empty{ margin-top:14px; }
+/* "Letztes Mal" flach: Beschriftung links, Sätze als gleich breite Pillen nebeneinander */
+.reference-block{ padding:8px 10px; border-style:solid; }
+.reference-flat{ display:flex; align-items:center; gap:10px; }
+.reference-flat .reference-title{ margin:0; flex-shrink:0; width:44px; line-height:1.2; }
+.reference-pills{ flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:6px; }
+.reference-pill{ flex:1 1 72px; min-width:0; text-align:center; font:600 12.5px 'JetBrains Mono', monospace; color:var(--text); background:var(--surface); border-radius:8px; padding:6px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.reference-pill small{ font-size:10px; font-weight:400; color:var(--muted); margin-left:1px; }

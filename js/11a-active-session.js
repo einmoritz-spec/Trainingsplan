@@ -268,6 +268,8 @@ function toggleSessionPause(){
 }
 
 let addExerciseOpen = false;
+// Ob das "Übung hinzufügen"-Sheet beim letzten Render schon sichtbar war (Einfahr-Animation nur beim Öffnen).
+let addExerciseSheetShown = false;
 let addExerciseGroupOpen = new Set();
 // Für die beiden gleichnamigen Hüft-Übungen "Adduktoren"/"Abduktoren" (gleiches Gerät,
 // entgegengesetzte Bewegungsrichtung) wird überall, wo der Übungsname als sichtbarer Text

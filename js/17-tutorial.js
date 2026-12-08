@@ -61,7 +61,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '#btnAddSet', do: 'tap', title: 'Satz hinzufügen', text: 'Tippe hier, um einen weiteren Satz hinzuzufügen.' },
       { sel: '#plateEl', title: 'Pause', text: 'Nach jedem abgehakten Satz läuft hier die Pause herunter. Antippen für eine andere Pausenlänge.' },
       { sel: '#btnActiveTools', title: 'Trainingstools', text: 'Hilfen wie Scheibenrechner und Aufwärmsätze.' },
-      { sel: '#thumbAdd', do: 'tap', title: 'Übung dazunehmen', text: 'Tippe auf +, um spontan eine Übung dazuzunehmen – mit Suche. Schließ das Fenster danach einfach wieder.' },
+      { sel: '#thumbAdd', do: 'tap', title: 'Übung dazunehmen', text: 'Tippe auf +, um spontan eine Übung dazuzunehmen – mit Suche, neuer Übung oder Vorlage. Schließ das Fenster danach einfach wieder.' },
       { sel: '#btnActiveBack', title: 'Zwischendurch raus', text: 'Führt zur Startseite – das Training läuft im Hintergrund weiter und ist oben jederzeit wieder erreichbar.' },
       { title: 'Training beenden', text: 'Bei der letzten Übung (oder sobald alles abgehakt ist) erscheint unten „Training beenden“. Danach gibt es eine Zusammenfassung mit deinen Rekorden. Viel Spaß beim Training!' }
     ]
@@ -239,7 +239,8 @@ const TUTORIAL_CHAPTERS = [
     id: 'foodStats', view: 'foodStats', detect: '[data-ft-period]', optional: true, when: () => isFoodTrackerEnabled(),
     steps: [
       { sel: '[data-ft-period]', title: 'Zeitraum', text: 'Woche, Monat oder Jahr – Tage unter 1000 kcal zählen dabei nicht mit.' },
-      { sel: '.muscle-balance-charts-row', title: 'Makros', text: 'Wie sich deine Kalorien auf Protein, Kohlenhydrate und Fett verteilen.' },
+      { sel: '.ft-hero', title: 'Überblick', text: 'Ø Kalorien im Verhältnis zum Ziel, daneben Protein, Kohlenhydrate und Fett.' },
+      { sel: '.ft-macro-card', title: 'Makros', text: 'Wie sich deine Kalorien auf Protein, Kohlenhydrate und Fett verteilen.' },
       { sel: '#ftMainLegend', title: 'Aufschlüsseln', text: 'Makro antippen zeigt, welche Lebensmittel am meisten beitragen.' }
     ]
   },
