@@ -238,17 +238,20 @@ function renderWorkoutsOverview(){
       else compareClass = ' history-row-compare-dim';
     }
     const name = s.mode && s.mode !== 'frei' ? modeDisplayLabelHTML(s.mode) + (s.modeVariant ? ' ' + esc(s.modeVariant) : '') : 'Freies Training';
-    const vol = Math.round(sessionVolumeKg(s));
+    const vol = sessionVolumeKg(s);
+    const volTxt = vol >= 1000 ? `${(vol / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 })} t` : (vol > 0 ? `${Math.round(vol)} kg` : '');
+    const sec = s.durationSec || 0;
+    const durTxt = sec >= 3600 ? `${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')} h` : `${Math.round(sec / 60)} min`;
     return `<div class="history-row wk-row${compareClass}" data-id="${s.id}" role="button" tabindex="0" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;">
       <div class="wk-day wk-tile"><b>${String(d.getDate()).padStart(2, '0')}</b><span>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span></div>
-      <div class="wk-main"><div>${name}${s.deloadUsed ? ' <span class="wk-tag">Deload</span>' : ''}</div><div>${s.entries.length} Übungen · ${totalSets} Sätze${vol ? ` · ${vol.toLocaleString('de-DE')} kg` : ''}</div></div>
-      <div class="wk-dur">${fmtDuration(s.durationSec)}</div>
+      <div class="wk-main"><div>${name}</div><div>${[`${s.entries.length} Übungen`, volTxt, s.deloadUsed ? 'Deload' : ''].filter(Boolean).join(' · ')}</div></div>
+      <div class="wk-dur">${durTxt}</div>
     </div>`;
   };
   const wkMonthSub = (list) => {
     const sec = list.reduce((a, s) => a + (s.durationSec || 0), 0);
     const t = list.reduce((a, s) => a + sessionVolumeKg(s), 0) / 1000;
-    return `${list.length} · ${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')} h`;
+    return `${list.length} ${list.length === 1 ? 'Einheit' : 'Einheiten'}`;
   };
   const bodyHTML = yearGroups.map(yg => {
     const totalSessions = yg.months.reduce((a,m) => a + m.sessions.length, 0);
@@ -258,7 +261,7 @@ function renderWorkoutsOverview(){
         <div class="wk-month ${isOpen ? 'open' : ''}">
           <button class="wk-month-h" data-month="${mg.label.replace(/"/g,'&quot;')}" type="button">
             <span class="wk-month-t">${mg.label}</span><span class="wk-month-m">${wkMonthSub(mg.sessions)}</span>
-            <span class="wk-chev">${isOpen ? '▾' : '▸'}</span>
+            <span class="wk-chev"></span>
           </button>
           ${isOpen ? `<div class="wk-month-b">${mg.sessions.map(wkRow).join('')}</div>` : ''}
         </div>
