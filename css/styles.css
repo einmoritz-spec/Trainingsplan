@@ -2968,3 +2968,8 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .plan-card .plan-row-media{ border-radius:11px 0 0 11px; overflow:hidden; }
 .plan-card .plan-row-thumb, .plan-card .plan-row-thumb-fallback{ border-radius:0; }
 .detail-duration-edit{ cursor:pointer; }
+/* Strecke (m) bei Übungen mit distanceOption: schlanke Einzeile unter dem Satz (Label links,
+   Feld rechts) statt der hohen Kardio-Zusatzzeile. */
+.set-distance-row{ align-items:center; margin: -2px 0 8px 28px; }
+.set-distance-row .set-cardio-field{ flex-direction:row; align-items:center; gap:8px; }
+.set-distance-row .set-cardio-field input{ padding:4px; width:84px; }

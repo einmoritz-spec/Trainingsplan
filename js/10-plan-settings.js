@@ -190,6 +190,7 @@ function renderExerciseEditFieldsHTML(ex, i){
       ${toggle('assisted', 'Unterstützt <small>z. B. Klimmzugmaschine</small>')}
       ${toggle('bodyweightExercise', 'Eigenkörpergewicht <small>z. B. Klimmzüge</small>')}
       ${toggle('unilateral', 'Einseitig / wechselseitig <small>z. B. Ausfallschritte</small>')}
+      ${toggle('distanceOption', 'Strecke erfassbar <small>z. B. Ausfallschritte über eine Bahn</small>')}
       ${ex.bodyweightExercise ? `
       <div class="plan-row2" style="margin:12px 0 0;">
         <div>

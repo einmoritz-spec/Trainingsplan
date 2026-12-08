@@ -34,6 +34,8 @@ function renderSessionDetail(id){
   // Muster wie sessionHasCardio oben) — sonst stünde in jeder Zeile nur "—" und die Tabelle
   // würde unnötig breiter, obwohl der Nutzer RPE für dieses Training gar nicht genutzt hat.
   const sessionHasRpe = s.entries.some(e => e.sets.some(set => typeof set.rpe === 'number'));
+  // Strecke (m) nur als Spalte, wenn in dieser Einheit bei irgendeinem Satz eine eingetragen wurde.
+  const sessionHasDistance = s.entries.some(e => e.type !== 'time' && e.sets.some(set => typeof set.distance === 'number'));
   const rows = s.entries.map(e => {
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
     return e.sets.map((set, i) => `
@@ -42,6 +44,7 @@ function renderSessionDetail(id){
       <td>${i+1}</td>
       <td>${e.type === 'time' ? fmtSec(set.seconds) : (set.reps ?? '—')}</td>
       <td>${e.type === 'time' ? '—' : (set.weight ?? '—')}</td>
+      ${sessionHasDistance ? `<td>${typeof set.distance === 'number' ? set.distance + ' m' : '—'}</td>` : ''}
       ${sessionHasCardio ? `<td>${cardioSetSummary(planEx, set) || '—'}</td>` : ''}
       ${sessionHasRpe ? `<td>${typeof set.rpe === 'number' ? fmtRpe(set.rpe) : '—'}</td>` : ''}
     </tr>
@@ -53,7 +56,7 @@ function renderSessionDetail(id){
   const highlightsHTML = exerciseHighlights.map(h => {
     const planEx = plan.exercises.find(x => x.id === h.exerciseId);
     const img = planEx && planEx.imageData;
-    const setsLine = h.isTime ? h.sets.map(s2 => fmtSec(s2.seconds)).join(' · ') : h.sets.map(s2 => `${s2.reps}×${s2.weight ?? 0}kg`).join(' · ');
+    const setsLine = h.isTime ? h.sets.map(s2 => fmtSec(s2.seconds)).join(' · ') : h.sets.map(s2 => `${s2.reps}×${s2.weight ?? 0}kg${typeof s2.distance === 'number' ? ' · ' + s2.distance + ' m' : ''}`).join(' · ');
     return `
       <div class="summary-row" data-exerciseid="${h.exerciseId}" role="button" tabindex="0">
         <div class="summary-row-media">
@@ -104,7 +107,7 @@ function renderSessionDetail(id){
       <div class="muscle-group-body" id="fullTableWrap" style="display:none; padding:2px 16px 14px;">
         <div class="detail-table-wrap">
         <table class="detail-table">
-          <thead><tr><th>Übung</th><th>Satz</th><th>Wdh/Zeit</th><th>kg</th>${sessionHasCardio ? '<th>Kardio</th>' : ''}${sessionHasRpe ? '<th>RPE</th>' : ''}</tr></thead>
+          <thead><tr><th>Übung</th><th>Satz</th><th>Wdh/Zeit</th><th>kg</th>${sessionHasDistance ? "<th>Strecke</th>" : ""}${sessionHasCardio ? '<th>Kardio</th>' : ''}${sessionHasRpe ? '<th>RPE</th>' : ''}</tr></thead>
           <tbody>${rows}</tbody>
         </table>
         </div>
@@ -363,6 +366,13 @@ function openSessionEntryEditor(session, exerciseId, newEntry){
         <input type="number" inputmode="decimal" enterkeyhint="done" placeholder="kg" step="0.5" value="${noWeight ? '' : (set.weight ?? '')}" data-field="weight" data-si="${si}" ${noWeight ? 'disabled' : ''}>
         <button class="icon-x" data-removeset="${si}" aria-label="Satz ${si+1} entfernen">✕</button>
       </div>
+      ${(planEx && planEx.distanceOption) ? `
+      <div class="set-cardio-extra set-distance-row" data-set="${si}">
+        <div class="set-cardio-field">
+          <label>Strecke (m)</label>
+          <input type="number" inputmode="decimal" enterkeyhint="done" step="1" min="0" value="${set.distance ?? ''}" data-field="distance" data-si="${si}">
+        </div>
+      </div>` : ''}
     `).join('');
     // Kleine graue Spaltenbeschriftung über den Eingabefeldern (Wdh/kg bzw. Sek.), damit
     // klar ist, welches Feld was ist — ohne sich allein auf die Platzhalter zu verlassen.

@@ -623,6 +623,11 @@ async function init(){
     // Bild (DEFAULT_PLAN), übernehmen es bestehende Installationen hier bei jedem Start — aber nur,
     // wenn in der eigenen Kopie noch gar kein Bild gesetzt ist (ein selbst hochgeladenes Foto
     // bleibt unangetastet). Neue Bilder brauchen dadurch keine eigene Migrationsstufe mehr.
+    // Strecke (m) je Satz erfassbar: Ausfallschritte-Varianten bekommen die Option einmalig
+    // standardmäßig (undefined → true); wer sie im Übungs-Editor ausschaltet (false), behält das.
+    if (ex.distanceOption === undefined && ['e99', 'e31', 'e62'].includes(ex.id)){
+      ex.distanceOption = true; planChanged = true;
+    }
     // Weitere Muskelgruppen (z. B. Dips: Brust + Arme) für bereits hinzugefügte Standard-/
     // Bibliotheks-Übungen nachliefern, solange das Feld in der eigenen Kopie fehlt.
     if (ex.secondaryGroups === undefined){

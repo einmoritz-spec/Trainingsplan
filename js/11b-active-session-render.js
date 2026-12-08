@@ -106,6 +106,13 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
       <button class="icon-x" data-removeset="${si}" aria-label="Satz ${si+1} entfernen">✕</button>
       `}
     </div>
+    ${(currentPlanEx && currentPlanEx.distanceOption && !isSuggestSet) ? `
+    <div class="set-cardio-extra set-distance-row" data-set="${si}">
+      <div class="set-cardio-field">
+        <label>Strecke (m)</label>
+        <input type="number" inputmode="decimal" enterkeyhint="done" step="1" min="0" value="${set.distance ?? ''}" data-field="distance" data-si="${si}">
+      </div>
+    </div>` : ''}
   `;
   }).join('');
 
@@ -270,7 +277,8 @@ function wireCurrentSetsButtons(entry, ei, currentPlanEx){
         // bei gleichbleibendem Gewicht/Wdh nicht jeden Satz neu eintippen muss.
         applySetValueAndPropagate(entry, si, entry.type === 'time'
           ? { seconds: entry.sets[si].seconds, ...Object.fromEntries(cardioFieldsFor(currentPlanEx).map(f => [f.key, entry.sets[si][f.key]])) }
-          : { reps: entry.sets[si].reps, weight: entry.sets[si].weight });
+          : { reps: entry.sets[si].reps, weight: entry.sets[si].weight,
+              ...(currentPlanEx && currentPlanEx.distanceOption ? { distance: entry.sets[si].distance ?? null } : {}) });
       }
       if (!wasDone){
         afterSetChecked(entry, ei);
