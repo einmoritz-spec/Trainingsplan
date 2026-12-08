@@ -88,60 +88,94 @@ function periodDayList(from, to){
 function openPeriodExportPopup(kind, year, month){
   const existing = document.getElementById('periodExportOverlay');
   if (existing) existing.remove();
-
-  const monthLabel = `${MONTH_NAMES_DE[month]} ${year}`;
-  const weeks = periodWeeksInMonth(year, month);
-  const weekBtns = weeks.map((w, i) => `
-    <button class="wizard-choice" type="button" data-period-week="${i}">
-      KW ${periodIsoWeekNumber(w.from)} · ${periodShortDate(w.from)}–${periodShortDate(w.to)}
-    </button>
-  `).join('');
+  const isFood = kind === 'food';
+  const today = new Date(); today.setHours(0,0,0,0);
+  // Startpunkt: der Monat, aus dem heraus geöffnet wurde; Woche = letzte (bereits begonnene) Woche darin.
+  const st = { kind: 'month', month: new Date(year, month, 1), week: null };
+  const monthEnd = new Date(year, month + 1, 0);
+  st.week = periodMondayOf(monthEnd > today ? today : monthEnd);
 
   const overlay = document.createElement('div');
   overlay.className = 'add-exercise-overlay centered-overlay';
   overlay.id = 'periodExportOverlay';
-  overlay.innerHTML = `
-    <div class="add-exercise-modal" style="max-height:none;">
-      <div class="add-exercise-modal-header">
-        <div class="add-exercise-modal-title">${kind === 'food' ? 'Ernährung' : 'Trainings'} als PDF</div>
-        <div class="add-exercise-modal-header-icons">
-          <button class="add-exercise-modal-close" id="periodExportClose" aria-label="Schließen">✕</button>
-        </div>
-      </div>
-      <div class="new-exercise-modal-body">
-        <div class="ft-section-label">Zeitraum</div>
-        <button class="wizard-choice" type="button" data-period-month="1">Ganzer Monat · ${monthLabel}</button>
-        <div class="ft-section-label">Einzelne Woche</div>
-        ${weekBtns}
-      </div>
-    </div>
-  `;
   document.body.appendChild(overlay);
   pushOverlayState(remove);
-
   function remove(){ const el = document.getElementById('periodExportOverlay'); if (el) el.remove(); }
   const close = () => { popOverlayStateIfOpen(); remove(); };
-  document.getElementById('periodExportClose').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+  const chevron = dir => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${dir < 0 ? 'M15 6l-6 6 6 6' : 'M9 6l6 6-6 6'}"/></svg>`;
 
-  const run = (from, to, label, fileSuffix) => {
-    close();
-    if (kind === 'food') exportFoodPeriodPdf(from, to, label, fileSuffix);
-    else exportTrainingPeriodPdf(from, to, label, fileSuffix);
-  };
-
-  overlay.querySelector('[data-period-month]').onclick = () => {
-    const from = new Date(year, month, 1);
-    const to = new Date(year, month + 1, 0);
-    run(from, to, monthLabel, `${year}-${String(month+1).padStart(2,'0')}`);
-  };
-  overlay.querySelectorAll('[data-period-week]').forEach(btn => {
-    btn.onclick = () => {
-      const w = weeks[Number(btn.dataset.periodWeek)];
-      const kw = periodIsoWeekNumber(w.from);
-      run(w.from, w.to, `KW ${kw} · ${periodRangeLabel(w.from, w.to)}`, `${w.from.getFullYear()}-KW${String(kw).padStart(2,'0')}`);
+  function range(){
+    if (st.kind === 'month'){
+      const from = st.month, to = new Date(from.getFullYear(), from.getMonth() + 1, 0);
+      return { from, to, title: `${MONTH_NAMES_DE[from.getMonth()]} ${from.getFullYear()}`, sub: periodRangeLabel(from, to),
+        label: `${MONTH_NAMES_DE[from.getMonth()]} ${from.getFullYear()}`, file: `${from.getFullYear()}-${String(from.getMonth()+1).padStart(2,'0')}`,
+        canNext: new Date(from.getFullYear(), from.getMonth() + 1, 1) <= today };
+    }
+    const from = st.week, to = new Date(from); to.setDate(to.getDate() + 6);
+    const kw = periodIsoWeekNumber(from);
+    const nextMon = new Date(from); nextMon.setDate(nextMon.getDate() + 7);
+    return { from, to, title: `KW ${kw} · ${from.getFullYear()}`, sub: periodRangeLabel(from, to),
+      label: `KW ${kw} · ${periodRangeLabel(from, to)}`, file: `${from.getFullYear()}-KW${String(kw).padStart(2,'0')}`, canNext: nextMon <= today };
+  }
+  function preview(r){
+    if (isFood){
+      const days = periodDayList(r.from, r.to).map(iso => ftDayTotalsForISO(iso)).filter(Boolean);
+      const avg = k => days.length ? Math.round(days.reduce((a, d) => a + d[k], 0) / days.length) : null;
+      return { ok: days.length > 0, cells: [[String(days.length), days.length === 1 ? 'Tag erfasst' : 'Tage erfasst'], [avg('kcal') != null ? avg('kcal').toLocaleString('de-DE') : '–', 'Ø kcal'], [avg('p') != null ? avg('p') + ' g' : '–', 'Ø Protein']] };
+    }
+    const list = periodSessionsInRange(r.from, r.to);
+    const sec = list.reduce((a, s) => a + (s.durationSec || 0), 0);
+    const vol = list.reduce((a, s) => a + sessionVolumeKg(s), 0);
+    return { ok: list.length > 0, cells: [[String(list.length), list.length === 1 ? 'Einheit' : 'Einheiten'], [sec ? fmtDuration(sec) : '–', 'Trainingszeit'], [rpFmtKg(vol), 'bewegt']] };
+  }
+  function render(){
+    const r = range(), pv = preview(r);
+    overlay.innerHTML = `
+      <div class="add-exercise-modal rp-modal">
+        <div class="add-exercise-modal-header">
+          <div class="add-exercise-modal-title">${isFood ? 'Ernährung' : 'Trainings'} als PDF</div>
+          <button class="add-exercise-modal-close" id="periodExportClose" aria-label="Schließen">✕</button>
+        </div>
+        <div class="add-exercise-modal-body">
+          <div class="sd-seg rp-seg">
+            <button type="button" class="period-btn sd-seg-btn ${st.kind === 'week' ? 'active' : ''}" data-pkind="week">Woche</button>
+            <button type="button" class="period-btn sd-seg-btn ${st.kind === 'month' ? 'active' : ''}" data-pkind="month">Monat</button>
+          </div>
+          <div class="rp-range">
+            <button type="button" class="rp-step" id="pPrev" aria-label="Früher">${chevron(-1)}</button>
+            <div class="rp-range-mid"><b>${esc(r.title)}</b><span>${esc(r.sub)}</span></div>
+            <button type="button" class="rp-step" id="pNext" aria-label="Später" ${r.canNext ? '' : 'disabled'}>${chevron(1)}</button>
+          </div>
+          <div class="rp-preview">${pv.cells.map(c => `<div><b>${esc(c[0])}</b><span>${c[1]}</span></div>`).join('')}</div>
+        </div>
+        <div class="pop-actions">
+          <button class="btn btn-ghost" id="pCancel" type="button">Abbrechen</button>
+          <button class="btn btn-primary" id="pGo" type="button" ${pv.ok ? '' : 'disabled'}>PDF erstellen</button>
+        </div>
+      </div>`;
+    document.getElementById('periodExportClose').onclick = close;
+    document.getElementById('pCancel').onclick = close;
+    overlay.querySelectorAll('[data-pkind]').forEach(b => b.onclick = () => { st.kind = b.dataset.pkind; render(); });
+    document.getElementById('pPrev').onclick = () => {
+      if (st.kind === 'month') st.month = new Date(st.month.getFullYear(), st.month.getMonth() - 1, 1);
+      else { st.week = new Date(st.week); st.week.setDate(st.week.getDate() - 7); }
+      render();
     };
-  });
+    document.getElementById('pNext').onclick = () => {
+      if (!range().canNext) return;
+      if (st.kind === 'month') st.month = new Date(st.month.getFullYear(), st.month.getMonth() + 1, 1);
+      else { st.week = new Date(st.week); st.week.setDate(st.week.getDate() + 7); }
+      render();
+    };
+    document.getElementById('pGo').onclick = () => {
+      close();
+      const label = st.kind === 'month' ? r.label : `KW ${periodIsoWeekNumber(r.from)}`;
+      if (isFood) exportFoodPeriodPdf(r.from, r.to, label, r.file);
+      else exportTrainingPeriodPdf(r.from, r.to, label, r.file);
+    };
+  }
+  render();
 }
 
 // ---------------------------------------------------------------------------------------

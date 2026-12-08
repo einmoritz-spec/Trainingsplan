@@ -761,13 +761,31 @@ function settingsAccordionSection(key, title, bodyHTML, badge){
     <div class="muscle-group" style="margin-top:10px;">
       <button class="muscle-group-header" data-settingsgroup="${key}" type="button">
         <span class="mg-name">${title}</span>
-        <span class="mg-meta">${badge ? `<span>${badge}</span>` : ''}<span class="mg-arrow">${isOpen ? '▾' : '▸'}</span></span>
+        <span class="mg-meta">${badge ? `<span>${badge}</span>` : ''}<span class="mg-arrow${isOpen ? ' open' : ''}">${isOpen ? '▾' : '▸'}</span></span>
       </button>
       <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
         ${bodyHTML}
       </div>
     </div>
   `;
+}
+
+// Fasst alle Zeilen unter einer Abschnittsüberschrift zu EINER Karte mit Trennlinien zusammen
+// (statt jede Zeile als eigener Kasten). Reset-Knopf und Versionszeile bleiben außerhalb.
+function settingsGroupRows(root){
+  let group = null;
+  [...root.children].forEach(el => {
+    if (el.classList.contains('section-label')){
+      group = document.createElement('div');
+      group.className = 'set-group';
+      el.after(group);
+      return;
+    }
+    if (!group) return;
+    if (el === group) return;
+    if (el.classList.contains('settings-reset-btn') || el.tagName === 'INPUT'){ group = null; return; }
+    group.appendChild(el);
+  });
 }
 
 function renderSettings(){
@@ -811,6 +829,7 @@ function renderSettings(){
     <div class="back-row" style="margin-top:0;">
       <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
     </div>
+    <div class="set-title">Einstellungen</div>
 
     <div class="section-label" style="margin-top:0;">Design</div>
     ${settingsAccordionSection('darstellung', 'Darstellung', `
@@ -950,9 +969,6 @@ function renderSettings(){
     <div class="section-label">Training</div>
     ${settingsAccordionSection('split', 'Trainings-Split', `
       <div style="text-align:left; padding:14px 16px;">
-        <label class="justify-text" style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">
-          Markiert auf der Startseite automatisch das nächste fällige A/B, basierend auf deinem zuletzt absolvierten Training. Bei „Push / Pull / Legs" müssen entsprechend benannte Kacheln existieren (lang gedrückt halten zum Umbenennen oder als neue Kategorie anlegen).
-        </label>
         <div class="wizard-choice-list">
           <button class="wizard-choice ${!plan.splitMode ? 'selected' : ''}" data-split-mode="">Aus</button>
           <button class="wizard-choice ${plan.splitMode === 'okuk' ? 'selected' : ''}" data-split-mode="okuk">Oberkörper / Unterkörper</button>
@@ -1073,6 +1089,7 @@ function renderSettings(){
     </div>
   `;
 
+  settingsGroupRows(app);
   document.getElementById('btnBack').onclick = () => history.back();
   app.querySelectorAll('[data-settingsgroup]').forEach(btn => {
     btn.onclick = () => {

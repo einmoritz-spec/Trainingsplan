@@ -3358,3 +3358,20 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .rp-preview > div + div{ border-left:1px solid var(--border); }
 .rp-preview b{ font:600 15px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
 .rp-preview span{ font-size:11px; color:var(--muted); }
+
+/* ---------- Einstellungen: gruppierte Listen ---------- */
+.set-title{ font-size:26px; font-weight:750; letter-spacing:-.3px; margin:6px 0 16px; color:var(--text); }
+.set-group{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
+.set-group > *{ margin:0 !important; border:none !important; border-radius:0 !important; background:none !important; position:relative; }
+.set-group > * + *::before{ content:''; position:absolute; left:16px; right:0; top:0; height:1px; background:var(--border); z-index:1; pointer-events:none; }
+.set-group .muscle-group-header{ min-height:50px; padding:8px 16px; }
+.set-group > .muscle-group > .muscle-group-header .mg-name, .set-group > .muscle-group-header .mg-name, .set-group > .muscle-group > .settings-static-row .mg-name{ font-family:inherit; font-size:15px; letter-spacing:0; font-weight:500; text-transform:none; }
+.set-group > .muscle-group > .muscle-group-header .mg-meta{ font-family:inherit; font-size:13.5px; }
+.set-group > .muscle-group > .muscle-group-header .mg-arrow{ font-size:0; width:7px; height:7px; border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted); transform:rotate(-45deg); margin:0 2px 0 2px; transition:transform .18s; }
+.set-group > .muscle-group > .muscle-group-header .mg-arrow.open{ transform:rotate(45deg); }
+.set-group > .muscle-group > .muscle-group-body{ background:color-mix(in srgb, var(--surface-2) 45%, var(--surface)); }
+.set-group .settings-row-input{ background:none; border:none; width:90px; padding:8px 0; color:var(--muted); text-align:right; }
+.set-group .settings-row-input:focus{ color:var(--text); outline:none; }
+.set-group > div:not(.muscle-group):not(.muscle-group-header){ padding:12px 16px; }
+.set-group > div:not(.muscle-group):not(.muscle-group-header) > .mg-name{ font-size:15px; font-weight:500; }
+.set-group .settings-row-btns .btn{ margin:0; }
