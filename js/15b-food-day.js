@@ -223,7 +223,7 @@ function ftMealHTML(meal){
       <div class="meal-title"><span>${FT_MEAL_LABELS[meal]}</span> ${kcalBadgeHTML}</div>
       <div class="meal-head-actions">
         ${splitBtnHTML}
-        <button class="meal-add" id="addBtn_${meal}" aria-label="${FT_MEAL_LABELS[meal]} hinzufügen">+</button>
+        <button class="meal-add" id="addBtn_${meal}" aria-label="${FT_MEAL_LABELS[meal]} hinzufügen"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
         <span class="mg-arrow" aria-hidden="true">${collapsed ? '▸' : '▾'}</span>
       </div>
     </div>

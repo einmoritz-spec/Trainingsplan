@@ -2396,7 +2396,9 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .meal-add{
   width:32px; height:32px; border-radius:50%; border:none; background:var(--accent); color:#fff;
   font-size:1.3rem; line-height:1; display:flex; align-items:center; justify-content:center; cursor:pointer;
+  padding:0; flex-shrink:0;
 }
+.meal-add svg{ display:block; }
 /* .food-list ist jetzt reiner Zeilen-Container OHNE eigenen Rahmen (der sitzt auf der
    umgebenden .meal-section-Karte) — sonst wieder Kasten-im-Kasten wie vorher. */
 .food-list{ overflow:hidden; }
