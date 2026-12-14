@@ -107,19 +107,20 @@ function ftSuppNutText(s){
 
 /* ============ Tagesansicht ============ */
 function ftSuppDayHTML(iso){
-  const list = ftSupps.filter(s => ftSuppVisibleOn(s, iso));
+  // Bewusst schlank: eine einzige Zeile ohne Kasten — kleines Label, Chips, Stift zum Verwalten.
   if (!ftSupps.length){
-    return `<div class="ft-supp"><button class="ft-supp-add-first" id="ftSuppManage" type="button">+ Supplements</button></div>`;
+    return `<div class="ft-supp"><button class="ft-supp-empty" id="ftSuppManage" type="button">+ Supplements</button></div>`;
   }
+  const list = ftSupps.filter(s => ftSuppVisibleOn(s, iso));
   const chips = list.map(s => {
     const n = ftSuppCount(s, iso), planned = ftSuppScheduled(s, iso);
     const cls = n > 0 ? 'on' : planned ? 'skipped' : '';
-    return `<button class="ft-supp-chip ${cls}" data-supp="${s.id}" type="button" title="${ftEscapeHTML(s.dose || '')}">
-      <span class="ft-supp-check">${n > 0 ? ftIconCheck() : planned ? '' : '+'}</span>${ftEscapeHTML(s.name)}${n > 1 ? `<em>×${n}</em>` : ''}</button>`;
+    return `<button class="ft-supp-chip ${cls}" data-supp="${s.id}" type="button" title="${ftEscapeHTML(s.dose || '')}">${n > 0 ? '✓ ' : ''}${ftEscapeHTML(s.name)}${n > 1 ? `<em>×${n}</em>` : ''}</button>`;
   }).join('');
   return `<div class="ft-supp">
-    <div class="ft-supp-head"><span>Supplements</span><button class="ft-supp-gear" id="ftSuppManage" type="button" aria-label="Supplements verwalten">${ftIconGear()}</button></div>
-    <div class="ft-supp-chips">${chips || '<span class="ft-supp-none">Heute nichts geplant</span>'}</div>
+    <span class="ft-supp-l">Supplements</span>
+    ${chips}
+    <button class="ft-supp-edit" id="ftSuppManage" type="button" aria-label="Supplements verwalten">${ftIconPencil()}</button>
   </div>`;
 }
 function ftWireSuppDay(iso, rerender){
