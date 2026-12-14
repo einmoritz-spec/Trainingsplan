@@ -252,7 +252,16 @@ function ftOpenSuppEditor(supp, preset, onDone){
   }
   function render(first){
     if (first) ftOpenOverlay(html(), { type:'modal' });
-    else document.getElementById('ftSuppEdit').outerHTML = html();
+    else {
+      // Beim Neuaufbau die "open"-Klasse mitgeben — die setzt ftOpenOverlay() sonst nur beim
+      // ersten Öffnen, ohne sie bliebe das Fenster unsichtbar und nur der Hintergrund übrig.
+      const old = document.getElementById('ftSuppEdit');
+      const scroll = old.querySelector('.modal-body') ? old.querySelector('.modal-body').scrollTop : 0;
+      old.outerHTML = html();
+      const el = document.getElementById('ftSuppEdit');
+      el.classList.add('open');
+      const body = el.querySelector('.modal-body'); if (body) body.scrollTop = scroll;
+    }
     wire();
   }
   function wire(){
