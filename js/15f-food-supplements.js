@@ -146,27 +146,30 @@ function ftWireSuppDay(iso, rerender){
 }
 
 /* ============ Verwaltung ============ */
+const FT_SUPP_WD = ['Mo','Di','Mi','Do','Fr','Sa','So'];
+function ftSuppMiniNut(nut){
+  return Object.keys(nut || {}).filter(k => FT_MICRO_DEF[k]).map(k => `<span>${FT_MICRO_DEF[k].short}</span>`).join('');
+}
 function ftOpenSuppManager(onChange){
   const today = ftTodayISO();
   const rows = ftSupps.map(s => {
     const p = ftSuppPlanAt(s, today);
     const paused = !p || p.type === 'off';
-    return `<div class="result-row${paused ? ' ft-supp-paused' : ''}">
-      <div class="result-main"><div class="result-name">${ftEscapeHTML(s.name)}${s.dose ? ` <small>${ftEscapeHTML(s.dose)}</small>` : ''}</div>
-        <div class="result-sub">${ftSuppPlanText(p)}${ftSuppNutText(s) ? ' · ' + ftSuppNutText(s) : ''}</div></div>
-      <button class="result-star" data-supp-edit="${s.id}" title="Bearbeiten">${ftIconPencil()}</button>
-    </div>`;
+    return `<button class="ft-sm-item${paused ? ' paused' : ''}" data-supp-edit="${s.id}" type="button">
+      <span class="ft-sm-main"><b>${ftEscapeHTML(s.name)}</b>${s.dose ? `<small>${ftEscapeHTML(s.dose)}</small>` : ''}</span>
+      <span class="ft-sm-plan">${paused ? 'pausiert' : ftSuppPlanText(p)}</span>
+    </button>`;
   }).join('');
   ftOpenOverlay(`
     <div class="sheet" id="ftSuppSheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head"><div class="sheet-title">Supplements</div><button class="sheet-close" id="ftSuppClose">${ftIconX()}</button></div>
       <div class="sheet-body">
-        ${rows || ''}
-        <div class="ft-supp-sub-t">${ftSupps.length ? 'Hinzufügen' : 'Vorlage wählen oder eigenes anlegen'}</div>
-        <div class="ft-supp-presets">
-          ${FT_SUPP_PRESETS.map((p, i) => `<button class="ft-mic-chip" data-supp-preset="${i}" type="button">${ftEscapeHTML(p.name)} <em>${ftEscapeHTML(p.dose)}</em></button>`).join('')}
-          <button class="ft-mic-chip on" data-supp-preset="new" type="button">+ Eigenes</button>
+        ${rows ? `<div class="ft-sm-list">${rows}</div>` : ''}
+        <div class="ft-sm-t">${ftSupps.length ? 'Weitere hinzufügen' : 'Hinzufügen'}</div>
+        <div class="ft-sm-presets">
+          ${FT_SUPP_PRESETS.map((p, i) => `<button class="ft-sm-preset" data-supp-preset="${i}" type="button"><b>${ftEscapeHTML(p.name)}</b><small>${ftEscapeHTML(p.dose)}${p.plan && p.plan.n === 7 ? ' · wöchentl.' : ''}</small></button>`).join('')}
+          <button class="ft-sm-preset ft-sm-own" data-supp-preset="new" type="button"><b>+ Eigenes</b><small>frei anlegen</small></button>
         </div>
       </div>
     </div>`);
@@ -195,45 +198,60 @@ function ftOpenSuppEditor(supp, preset, onDone){
     n: curPlan.n || 2,
     days: (curPlan.days || []).slice(),
     since: supp ? (supp.plan[0] && supp.plan[0].from) || today : today,
+    picker: isNew && !Object.keys(src.nut).length,
+    q: '',
   };
   const paused = supp && (!ftSuppPlanAt(supp, today) || ftSuppPlanAt(supp, today).type === 'off');
   const nutRow = k => {
     const d = FT_MICRO_DEF[k];
     const isD = k === 'd';
     const val = state.nut[k];
-    const shown = isD && state.dUnit === 'ie' ? Math.round(val * 40) : val;
-    return `<div class="ft-supp-nut">
-      <span>${d.name}</span>
-      <input class="text-input" data-supp-nut="${k}" type="number" inputmode="decimal" step="any" value="${shown ?? ''}">
-      ${isD ? `<button class="ft-supp-unit" id="ftSuppDUnit" type="button">${state.dUnit === 'ie' ? 'I.E.' : 'µg'}</button>` : `<span class="ft-supp-u">${d.unit}</span>`}
-      <button class="ft-supp-x" data-supp-nut-del="${k}" type="button" aria-label="Entfernen">${ftIconX()}</button>
+    const shown = val == null ? '' : (isD && state.dUnit === 'ie' ? Math.round(val * 40) : val);
+    return `<div class="ft-se-nut">
+      <span class="ft-se-nut-n">${d.name}</span>
+      <span class="ft-se-field"><input data-supp-nut="${k}" type="number" inputmode="decimal" step="any" placeholder="0" value="${shown}">${isD
+        ? `<button class="ft-se-unit tg" id="ftSuppDUnit" type="button">${state.dUnit === 'ie' ? 'I.E.' : 'µg'}</button>`
+        : `<span class="ft-se-unit">${d.unit}</span>`}</span>
+      <button class="ft-se-x" data-supp-nut-del="${k}" type="button" aria-label="Entfernen">${ftIconX()}</button>
+    </div>`;
+  };
+  const pickerHTML = () => {
+    const q = ftNormalizeSearchText(state.q || '');
+    const avail = FT_MICRO_DEFS.filter(d => !(d.k in state.nut) && (!q || ftNormalizeSearchText(d.name + ' ' + d.short).includes(q)));
+    const grp = (g, l) => { const it = avail.filter(d => d.grp === g); return it.length ? `<div class="ft-se-pk-g">${l}</div><div class="ft-se-pk-chips">${it.map(d => `<button data-supp-nut-add="${d.k}" type="button">${d.name}</button>`).join('')}</div>` : ''; };
+    return `<div class="ft-se-pk">
+      <input class="ft-se-pk-q" id="ftSuppPkQ" type="search" placeholder="Nährstoff suchen" value="${ftEscapeHTML(state.q)}">
+      ${grp('vit', 'Vitamine')}${grp('min', 'Mineralstoffe')}
+      ${!avail.length ? '<div class="ft-se-pk-g">Nichts gefunden</div>' : ''}
     </div>`;
   };
   function html(){
     const nutKeys = FT_MICRO_DEFS.map(d => d.k).filter(k => k in state.nut);
     return `
-    <div class="modal" id="ftSuppEdit">
-      <div class="modal-head"><div class="modal-title">${isNew ? 'Supplement' : ftEscapeHTML(src.name)}</div><button class="sheet-close" id="ftSuppEdClose">${ftIconX()}</button></div>
-      <div class="modal-body ft-supp-form">
-        <div class="ft-supp-2col">
-          <div><div class="field-label" style="margin-top:0;">Name</div><input class="text-input" id="ftSuppName" value="${ftEscapeHTML(src.name)}" placeholder="z. B. Vitamin D3"></div>
-          <div><div class="field-label" style="margin-top:0;">Dosis</div><input class="text-input" id="ftSuppDose" value="${ftEscapeHTML(src.dose || '')}" placeholder="z. B. 1 Kapsel"></div>
+    <div class="modal ft-se" id="ftSuppEdit">
+      <div class="ft-se-head">
+        <div class="ft-se-names">
+          <input class="ft-se-name" id="ftSuppName" value="${ftEscapeHTML(src.name)}" placeholder="Name, z. B. Vitamin D3">
+          <input class="ft-se-dose" id="ftSuppDose" value="${ftEscapeHTML(src.dose || '')}" placeholder="Dosis, z. B. 1 Kapsel">
         </div>
-        <div class="field-label">Pro Einnahme</div>
-        ${nutKeys.map(nutRow).join('')}
-        <div class="ft-supp-addnut">${FT_MICRO_DEFS.filter(d => !(d.k in state.nut)).map(d => `<button class="ft-supp-nutchip" data-supp-nut-add="${d.k}" type="button">+ ${d.short}</button>`).join('')}</div>
-        <div class="field-label">Einnahme</div>
-        <div class="ft-supp-types">
-          ${[['daily','Täglich'],['every','Alle … Tage'],['weekdays','Wochentage'],['demand','Bei Bedarf']].map(([t, l]) => `<button class="ft-mic-chip${state.type === t ? ' on' : ''}" data-supp-type="${t}" type="button">${l}</button>`).join('')}
+        <button class="sheet-close" id="ftSuppEdClose">${ftIconX()}</button>
+      </div>
+      <div class="modal-body ft-se-body">
+        <div class="ft-se-sec">
+          <div class="ft-se-t">Pro Einnahme</div>
+          ${nutKeys.map(nutRow).join('')}
+          ${state.picker ? pickerHTML() : `<button class="ft-se-add" id="ftSuppPkOpen" type="button">+ Nährstoff</button>`}
         </div>
-        ${state.type === 'every' ? `<div class="ft-supp-every">alle <input class="text-input" id="ftSuppN" type="number" inputmode="numeric" min="2" value="${state.n}"> Tage</div>` : ''}
-        ${state.type === 'weekdays' ? `<div class="ft-supp-days">${['Mo','Di','Mi','Do','Fr','Sa','So'].map((l, i) => `<button class="ft-mic-chip${state.days.includes(i) ? ' on' : ''}" data-supp-day="${i}" type="button">${l}</button>`).join('')}</div>` : ''}
-        ${state.type !== 'demand' ? `<div class="ft-supp-since"><span>${state.type === 'every' ? 'Erste Einnahme' : 'Seit'}</span><input class="text-input" id="ftSuppSince" type="date" value="${state.since}"></div>` : ''}
-        <button class="ft-btn-primary" id="ftSuppSave" style="margin-top:14px;">Speichern</button>
-        ${!isNew ? `<div class="ft-supp-2col" style="margin-top:6px;">
-          <button class="ft-btn-ghost" id="ftSuppPause">${paused ? 'Fortsetzen' : 'Pausieren'}</button>
-          <button class="ft-btn-ghost" id="ftSuppDel" style="color:var(--danger); border-color:var(--danger)">Löschen</button>
-        </div>` : ''}
+        <div class="ft-se-sec">
+          <div class="ft-se-t">Einnahme</div>
+          <div class="sd-seg ft-se-seg">${[['daily','Täglich'],['every','Intervall'],['weekdays','Wochentage'],['demand','Bedarf']].map(([t, l]) =>
+            `<button class="sd-seg-btn ${state.type === t ? 'active' : ''}" data-supp-type="${t}" type="button">${l}</button>`).join('')}</div>
+          ${state.type === 'every' ? `<div class="ft-se-line"><span>Alle</span><span class="ft-se-step"><button data-supp-n="-1" type="button">−</button><b>${state.n}</b><button data-supp-n="1" type="button">+</button></span><span>Tage</span></div>` : ''}
+          ${state.type === 'weekdays' ? `<div class="ft-se-days">${FT_SUPP_WD.map((l, i) => `<button class="${state.days.includes(i) ? 'on' : ''}" data-supp-day="${i}" type="button">${l}</button>`).join('')}</div>` : ''}
+          ${state.type !== 'demand' ? `<label class="ft-se-line ft-se-since"><span>${state.type === 'every' ? 'Erste Einnahme' : 'Seit'}</span><input id="ftSuppSince" type="date" value="${state.since}"></label>` : ''}
+        </div>
+        <button class="ft-btn-primary ft-se-save" id="ftSuppSave">Speichern</button>
+        ${!isNew ? `<div class="ft-se-links"><button id="ftSuppPause" type="button">${paused ? 'Fortsetzen' : 'Pausieren'}</button><span>·</span><button id="ftSuppDel" class="del" type="button">Löschen</button></div>` : ''}
       </div>
     </div>`;
   }
@@ -248,10 +266,9 @@ function ftOpenSuppEditor(supp, preset, onDone){
       if (v !== null && k === 'd' && state.dUnit === 'ie') v = v / 40;
       state.nut[k] = v;
     });
-    const n = document.getElementById('ftSuppN'); if (n) state.n = Math.max(2, parseInt(n.value) || 2);
     const si = document.getElementById('ftSuppSince'); if (si && si.value) state.since = si.value;
   }
-  function render(first){
+  function render(first, focusSel){
     if (first) ftOpenOverlay(html(), { type:'modal' });
     else {
       // Beim Neuaufbau die "open"-Klasse mitgeben — die setzt ftOpenOverlay() sonst nur beim
@@ -264,22 +281,31 @@ function ftOpenSuppEditor(supp, preset, onDone){
       const body = el.querySelector('.modal-body'); if (body) body.scrollTop = scroll;
     }
     wire();
+    if (focusSel){ const f = document.querySelector(focusSel); if (f){ f.focus(); if (f.setSelectionRange && f.type !== 'number') f.setSelectionRange(f.value.length, f.value.length); } }
   }
   function wire(){
     document.getElementById('ftSuppEdClose').onclick = () => { ftCloseOverlay(); if (onDone) onDone(); };
-    document.querySelectorAll('[data-supp-nut-add]').forEach(b => b.onclick = () => { collect(); state.nut[b.dataset.suppNutAdd] = null; render(); });
-    document.querySelectorAll('[data-supp-nut-del]').forEach(b => b.onclick = () => { collect(); delete state.nut[b.dataset.suppNutDel]; render(); });
-    document.querySelectorAll('[data-supp-type]').forEach(b => b.onclick = () => { collect(); state.type = b.dataset.suppType; render(); });
+    const pkOpen = document.getElementById('ftSuppPkOpen');
+    if (pkOpen) pkOpen.onclick = () => { collect(); state.picker = true; state.q = ''; render(false); };
+    const pkQ = document.getElementById('ftSuppPkQ');
+    if (pkQ) pkQ.oninput = () => { collect(); state.q = pkQ.value; render(false, '#ftSuppPkQ'); };
+    document.querySelectorAll('[data-supp-nut-add]').forEach(b => b.onclick = () => {
+      collect(); const k = b.dataset.suppNutAdd; state.nut[k] = null; state.picker = false; render(false, `[data-supp-nut="${k}"]`);
+    });
+    document.querySelectorAll('[data-supp-nut-del]').forEach(b => b.onclick = () => { collect(); delete state.nut[b.dataset.suppNutDel]; render(false); });
+    document.querySelectorAll('[data-supp-type]').forEach(b => b.onclick = () => { collect(); state.type = b.dataset.suppType; render(false); });
+    document.querySelectorAll('[data-supp-n]').forEach(b => b.onclick = () => { collect(); state.n = Math.max(2, Math.min(60, state.n + (+b.dataset.suppN))); render(false); });
     document.querySelectorAll('[data-supp-day]').forEach(b => b.onclick = () => {
       collect(); const i = +b.dataset.suppDay;
-      state.days = state.days.includes(i) ? state.days.filter(x => x !== i) : [...state.days, i].sort(); render();
+      state.days = state.days.includes(i) ? state.days.filter(x => x !== i) : [...state.days, i].sort(); render(false);
     });
     const du = document.getElementById('ftSuppDUnit');
-    if (du) du.onclick = () => { collect(); state.dUnit = state.dUnit === 'ie' ? 'ug' : 'ie'; render(); };
+    if (du) du.onclick = () => { collect(); state.dUnit = state.dUnit === 'ie' ? 'ug' : 'ie'; render(false); };
     document.getElementById('ftSuppSave').onclick = () => {
       collect();
       const name = (src.name || '').trim();
       if (!name){ ftToast('Bitte einen Namen eingeben'); return; }
+      if (state.type === 'weekdays' && !state.days.length){ ftToast('Bitte mindestens einen Wochentag wählen'); return; }
       const nut = {};
       Object.keys(state.nut).forEach(k => { if (state.nut[k] > 0) nut[k] = Math.round(state.nut[k] * 1000) / 1000; });
       const plan = { from: state.type === 'demand' ? today : state.since, type: state.type };
@@ -324,5 +350,5 @@ function ftOpenSuppEditor(supp, preset, onDone){
       ftSuppSave(); ftCloseOverlay(); if (onDone) onDone();
     };
   }
-  render(true);
+  render(true, isNew && !src.name ? '#ftSuppName' : null);
 }
