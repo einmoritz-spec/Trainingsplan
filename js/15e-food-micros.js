@@ -362,13 +362,15 @@ function ftMicroSources(key, periodDays){
 const FT_MICRO_PORTION = { obst:150, gemuese:150, huelsen:150, getreide:200, brot:60, cerealien:50, milch:200,
   ei:60, veggie:150, fleisch:150, fisch:150, nuesse:30, fett:10 };
 function ftMicroPortionFor(food){
-  if (food.piece && food.piece.g && food.piece.g <= 400) return { g: food.piece.g, label: food.piece.label };
+  // Kleines Gemüse (1 Karotte = 70 g) als übliche Gemüseportion rechnen, sonst fällt es
+  // beim Vergleich hinter Salat & Co. zurück, obwohl es pro 100 g mehr enthält.
+  if (food.piece && food.piece.g && food.piece.g <= 400 && !(food.cat === 'gemuese' && food.piece.g < 100 && !/getrocknet/i.test(food.name))) return { g: food.piece.g, label: food.piece.label };
   let g = FT_MICRO_PORTION[food.cat] || 100;
   if (food.cat === 'getreide' && !/gekocht/i.test(food.name)) g = 50;
   if (/\(roh\)|\(trocken\)|getrocknet/i.test(food.name) && (food.cat === 'getreide' || food.cat === 'huelsen' || food.cat === 'veggie')) g = /\(trocken\)/i.test(food.name) ? 50 : 70;
   if (/kaviar/i.test(food.name)) g = 20;
   if (/jerky|salami|wurst|aufschnitt|schinken|speck/i.test(food.name)) g = 40;
-  if (/getrocknet/i.test(food.name) && food.cat === 'obst') g = 40;
+  if (/getrocknet|rosinen|sultaninen/i.test(food.name) && food.cat === 'obst') g = 40;
   if (/getrocknet/i.test(food.name) && food.cat === 'gemuese') g = 15;
   return { g, label: `${g} g` };
 }
@@ -406,7 +408,7 @@ function ftMicroSuggestions(key){
 // Möglichst unverarbeitete Lebensmittel aus der Grundliste, nach Gruppen — bewusst ohne
 // Fertigprodukte, Wurst, Süßes, Säfte o. Ä., damit die Vorschläge zu echten Grundzutaten führen.
 const FT_MICRO_WHOLE_GROUPS = [
-  { key:'gemuese', label:'Gemüse', test: f => (f.cat === 'gemuese' && !/chips|dose|glas|fertig|paniert|frittiert|tempura|würfel|püree|ganoush|ratatouille|ajvar|tomatenmark|passiert|ringe|in öl|gebraten|gegrillt|gedünstet|nudeln|tk|zubereitet|iglo|kühne|leibniz|reis/i.test(f.name)) || /^(Kartoffel|Süßkartoffel)$/.test(f.name) },
+  { key:'gemuese', label:'Gemüse', test: f => (f.cat === 'gemuese' && !/chips|dose|glas|fertig|paniert|frittiert|tempura|würfel|püree|ganoush|ratatouille|ajvar|tomatenmark|passiert|ringe|in öl|gebraten|gegrillt|gedünstet|nudeln|tk|zubereitet|iglo|kühne|leibniz|reis|trüffel|wasabi|meerrettich|knoblauch|ingwer|chili|kräuter/i.test(f.name)) || /^(Kartoffel|Süßkartoffel)$/.test(f.name) },
   { key:'obst', label:'Obst', test: f => f.cat === 'obst' && !/chips|fruchtsalat|melonenmischung|fruchtleder|fruchtmark|cranberries|dörrobst/i.test(f.name) },
   { key:'huelsen', label:'Hülsenfrüchte & Tofu', test: f => (f.cat === 'huelsen' && /linsen|kichererbsen|bohnen|erbsen|soja|edamame/i.test(f.name) && !/baked/i.test(f.name)) || /^(Tofu \(natur\)|Tempeh|Seidentofu)$/.test(f.name) },
   { key:'nuesse', label:'Nüsse & Samen', test: f => f.cat === 'nuesse' && !/mus|butter|tahin|flocken|chips|mix|flohsamen/i.test(f.name) },
@@ -428,7 +430,7 @@ function ftMicroWholeFoodSources(key){
       .sort((a, b) => b.v - a.v)
       .filter(x => {
         // Varianten derselben Sache nur einmal ("Linsen (roh)"/"Rote Linsen (roh)", "Lachs (roh)"/"Wildlachs (roh)")
-        const stem = (ftNormalizeSearchText(x.name.replace(/\([^)]*\)/g, '')).split(/\s+/).filter(Boolean).pop() || x.name).slice(0, 5);
+        const stem = (ftNormalizeSearchText(x.name.replace(/\([^)]*\)/g, '')).split(/\s+/).filter(Boolean).pop() || x.name).slice(0, 5) + (/getrocknet/i.test(x.name) ? '~tr' : ''); // frisch und getrocknet getrennt
         const vk = 'v' + x.v.toPrecision(2);
         if (used.has(stem) || used.has(vk)) return false;
         used.add(stem); used.add(vk); return true;
