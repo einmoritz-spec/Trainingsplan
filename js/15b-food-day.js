@@ -1003,6 +1003,16 @@ function ftSettingsBodyHTML(){
       </div>
     `, goalsSetCount ? `${goalsSetCount} gesetzt` : '')}
 
+    ${typeof ftMicroSex !== 'undefined' ? ftSettingsAccordionSection('mikro', 'Vitamine & Mineralstoffe', `
+      <div style="padding:14px 16px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Referenzwerte für</label>
+        <div class="wizard-choice-list">
+          <button class="wizard-choice ${ftMicroSex === 'm' ? 'selected' : ''}" data-ft-micro-sex="m">Männer</button>
+          <button class="wizard-choice ${ftMicroSex === 'w' ? 'selected' : ''}" data-ft-micro-sex="w">Frauen</button>
+        </div>
+      </div>
+    `, ftMicroSex === 'w' ? 'Frauen' : 'Männer') : ''}
+
     ${ftSettingsAccordionSection('design', 'Design', `
       <div style="padding:14px 16px;">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Farbmodus</label>
@@ -1201,6 +1211,15 @@ function ftWireSettingsBody(){
    ftMode='accent'/'bg', siehe openAccentColorPickerPrompt()), Kontrast-Regler,
    Zurücksetzen-Button. */
 function ftWireDesignControls(wrap, refresh){
+  // Bezugsgröße der Mikronährstoff-Referenzwerte (DGE-Werte unterscheiden sich teils nach
+  // Geschlecht) — hier mitverkabelt, da diese Funktion bei jedem Neuaufbau des Sheets läuft.
+  wrap.querySelectorAll('[data-ft-micro-sex]').forEach(btn => {
+    btn.onclick = () => {
+      ftMicroSetSex(btn.dataset.ftMicroSex);
+      refresh();
+      if (history.state && (history.state.view === 'foodStats')) renderFoodStats();
+    };
+  });
   wrap.querySelectorAll('[data-ft-theme-mode]').forEach(btn => {
     btn.onclick = async () => {
       const mode = btn.dataset.ftThemeMode;

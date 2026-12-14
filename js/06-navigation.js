@@ -293,7 +293,7 @@ function renderViewByState(state){
   // history.back() und landet hier). monthOverview/monthReport gehören NICHT zu den
   // Essenstracker-eigenen Views (siehe deren Kommentar bei initFoodTracker()-Aufruf unten) —
   // das sind Trainings-Kalenderseiten, die lediglich zusätzlich Essenstracker-Daten laden.
-  const FOOD_TRACKER_VIEWS = new Set(['foodTracker', 'foodStats', 'foodAddMeal', 'foodAutoMealBuilder', 'foodCalendar']);
+  const FOOD_TRACKER_VIEWS = new Set(['foodTracker', 'foodStats', 'foodMicro', 'foodAddMeal', 'foodAutoMealBuilder', 'foodCalendar']);
   if (!FOOD_TRACKER_VIEWS.has(state.view)) applyTheme();
   switch(state.view){
     case 'plan': renderPlanEditor(); break;
@@ -332,6 +332,7 @@ function renderViewByState(state){
     // ensureFoodTrackerScriptsLoaded(), 04-utils.js) und daher schon immer existieren.
     case 'foodTracker': ftEnsureLoaded().then(() => renderFoodTracker()); break;
     case 'foodStats': ftEnsureLoaded().then(() => renderFoodStats()); break;
+    case 'foodMicro': ftEnsureLoaded().then(() => renderFoodMicro(state.params.key)); break;
     case 'foodAddMeal': ftEnsureLoaded().then(() => renderFtAddFood(state.params.meal)); break;
     case 'foodAutoMealBuilder': ftEnsureLoaded().then(() => {
       // Beim direkten Ansprung dieser Route (Reload/Vorwärts-Navigation) gibt es keine

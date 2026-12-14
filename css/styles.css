@@ -3104,6 +3104,56 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-acc-v{ font:12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
 .ft-acc-chev{ color:var(--muted); font-size:11px; width:12px; text-align:center; }
 .ft-acc-b{ padding:0 14px 14px; }
+
+/* ---------- Vitamine & Mineralstoffe (15e-food-micros.js) ---------- */
+.ft-mic-card .sd-card-head{ margin-bottom:8px; }
+.ft-mic-cov{ font:10.5px 'JetBrains Mono', monospace; color:var(--muted); white-space:nowrap; padding-top:2px; }
+.ft-mic-grp{ font-size:11.5px; color:var(--muted); margin:14px 2px 7px; }
+.ft-mic-grid{ display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
+/* 12 Vitamine / 10 Mineralstoffe: Spaltenzahl so gewählt, dass nie eine halb leere Reihe bleibt */
+@media (min-width:620px){ .ft-mic-grid-vit{ grid-template-columns:repeat(4, minmax(0,1fr)); } .ft-mic-grid-min{ grid-template-columns:repeat(5, minmax(0,1fr)); } }
+.ft-mic-salt{ width:100%; margin-top:6px; }
+.ft-mic-name small{ font-size:11px; color:var(--muted); margin-left:4px; }
+.ft-mic-tile{ display:flex; flex-direction:column; gap:7px; min-width:0; margin:0; padding:9px 10px 10px; border-radius:10px; border:1px solid var(--border); background:none; box-shadow:none; color:var(--text); text-align:left; cursor:pointer; transition:background .15s; }
+.ft-mic-tile:active{ background:var(--surface-2); }
+@media (hover:hover){ .ft-mic-tile:hover{ background:var(--surface-2); } }
+.ft-mic-tile-top{ display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
+.ft-mic-name{ font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ft-mic-pct{ font:600 12px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
+.ft-mic-pct.ft-mic-low, .ft-mic-pct.ft-mic-high{ color:var(--danger); }
+.ft-mic-pct.ft-mic-mid{ color:var(--carbs); }
+.ft-mic-track{ display:block; height:5px; border-radius:3px; background:var(--surface-2); overflow:hidden; }
+.ft-mic-track i{ display:block; height:100%; border-radius:3px; }
+.ft-mic-focus{ display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:12px; background:var(--surface-2); }
+.ft-mic-focus-row{ display:flex; align-items:flex-start; gap:10px; }
+.ft-mic-focus-l{ font-size:11.5px; color:var(--muted); width:58px; flex-shrink:0; padding-top:6px; }
+.ft-mic-chips{ display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
+.ft-mic-chip{ display:inline-flex; align-items:center; gap:6px; margin:0; padding:5px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); box-shadow:none; color:var(--text); font-size:12.5px; cursor:pointer; }
+.ft-mic-chip em{ font:11px 'JetBrains Mono', monospace; font-style:normal; color:var(--muted); }
+.ft-mic-nav{ margin-left:auto; display:flex; gap:6px; }
+.ft-mic-nav-btn{ width:34px; height:34px; margin:0; padding:0; border-radius:10px; border:1px solid var(--border); background:var(--surface); box-shadow:none; color:var(--muted); font-size:19px; line-height:1; cursor:pointer; }
+.ft-mic-hero-txt{ flex:1; min-width:0; }
+.ft-mic-headline{ font-size:16px; font-weight:600; letter-spacing:-.2px; }
+.ft-mic-sub{ font-size:12px; color:var(--muted); margin:3px 0 10px; }
+.ft-mic-kv{ display:flex; justify-content:space-between; gap:8px; font-size:12.5px; color:var(--muted); padding:6px 0; border-top:1px solid var(--border); }
+.ft-mic-kv b{ font:500 12.5px 'JetBrains Mono', monospace; color:var(--text); white-space:nowrap; }
+.ft-mic-bars-wrap{ position:relative; padding-top:14px; }
+.ft-mic-ref{ position:absolute; left:0; right:0; border-top:1px dashed var(--muted); pointer-events:none; z-index:1; }
+.ft-mic-ref span{ position:absolute; right:0; bottom:2px; font:9.5px 'JetBrains Mono', monospace; color:var(--muted); background:var(--surface); padding-left:4px; }
+.ft-mic-src .ft-bd-row:last-of-type{ border-bottom:none; }
+.ft-mic-est{ color:var(--muted); }
+.ft-mic-sub-t{ font-size:11.5px; color:var(--muted); margin:2px 0 2px; }
+.ft-mic-sub-t:not(:first-child){ margin-top:16px; }
+.ft-mic-sug-row{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); }
+.ft-mic-sug-row:last-child, .ft-mic-sug-row:has(+ .ft-mic-sub-t){ border-bottom:none; }
+.ft-mic-sug-name{ font-size:13.5px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ft-mic-sug-name small{ display:block; font-size:11px; color:var(--muted); margin-top:1px; }
+.ft-mic-sug-val{ font:500 12.5px 'JetBrains Mono', monospace; text-align:right; white-space:nowrap; }
+.ft-mic-sug-val small{ display:block; font-size:10.5px; color:var(--muted); margin-top:1px; }
+.ft-mic-info{ font-size:12.5px; color:var(--muted); line-height:1.5; padding:16px 4px 28px; }
+.ft-mic-ref-src{ display:block; margin-top:8px; font-size:11px; opacity:.75; }
+.qty-preview-micro{ display:flex; flex-wrap:wrap; justify-content:center; gap:3px 12px; margin-top:7px; font-size:0.72rem; color:var(--muted); }
+.qty-preview-micro b{ color:var(--text); font-weight:600; }
 /* Trainingsdetail (renderSessionDetail) */
 .sdx-icons{ display:flex; gap:6px; flex-shrink:0; }
 .sdx-ico{ width:34px; height:34px; border-radius:10px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; padding:0; }

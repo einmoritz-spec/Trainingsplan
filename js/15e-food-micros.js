@@ -1,0 +1,630 @@
+/* ---------------------------------------------------
+   15e-food-micros.js
+   ---------------------------------------------------
+   Essenstracker: Vitamine & Mineralstoffe.
+
+   - Nährstoffprofile pro 100 g kommen aus js/data/micro-data.js (Grundlebensmittel +
+     recherchierte Markenprodukte). Online gefundene Produkte bringen ggf. eigene,
+     vom Hersteller deklarierte Werte mit (food.micro, siehe ftNormalizeOFF()) — die
+     haben Vorrang. Alles andere wird über den Namen einem passenden Grundlebensmittel
+     zugeordnet (ftMicroEstimate) und gilt als geschätzt.
+   - Die Tageseinträge selbst speichern KEINE Mikronährstoffe — gerechnet wird immer aus
+     sourceFoodId × Menge. Dadurch gilt alles automatisch auch rückwirkend für bereits
+     protokollierte Tage, und verbesserte Daten wirken sofort überall.
+   - Natrium: hat ein Eintrag einen eigenen Salzwert (Produktangabe), wird der genommen
+     (1 g Salz = 393 mg Natrium), sonst der Datenbankwert.
+   - Niacin als Niacin-Äquivalent: + Tryptophan-Anteil aus dem Eiweiß (≈ 1 % des Proteins,
+     60 mg Tryptophan = 1 mg Niacin-Äquivalent).
+   - Tage unter 1000 kcal zählen wie überall als "nicht eingetragen" (ftDayTotalsInPeriod).
+
+   Referenzwerte: DGE/ÖGE, Referenzwerte für die Nährstoffzufuhr, 3. Auflage 2025,
+   Erwachsene 25 bis unter 51 Jahre. Höchstmengen (UL): EFSA.
+--------------------------------------------------- */
+
+// ref: { m, w } = Referenzwert Männer/Frauen. kind: 'min' (Mindestens erreichen),
+// 'limit' (Natrium — Orientierung nach oben). range: Schätzwert-Spanne (nur Anzeige).
+// ul: tolerierbare Höchstmenge (EFSA) — nur als Warnung, wenn der Ø darüber liegt.
+const FT_MICRO_DEFS = [
+  { k:'a',   name:'Vitamin A', short:'Vit. A', unit:'µg', grp:'vit', ref:{ m:850, w:700 }, ul:3000,
+    info:'Sehen, Haut, Immunsystem. Als Retinol in tierischen Lebensmitteln, als Beta-Carotin in orangem und grünem Gemüse.' },
+  { k:'d',   name:'Vitamin D', short:'Vit. D', unit:'µg', grp:'vit', ref:{ m:20, w:20 }, ul:100, est:true,
+    info:'Knochen, Muskeln, Immunsystem. Wird zu 80–90 % in der Haut durch Sonnenlicht gebildet — der Referenzwert gilt für den Fall ohne Eigenbildung. Über Lebensmittel (v. a. fetter Fisch, Eier) kommen typischerweise nur 2–4 µg.' },
+  { k:'e',   name:'Vitamin E', short:'Vit. E', unit:'mg', grp:'vit', ref:{ m:8, w:8 }, ul:300, est:true,
+    info:'Schützt Zellen vor oxidativem Stress. Vor allem in Pflanzenölen, Nüssen und Samen.' },
+  { k:'k',   name:'Vitamin K', short:'Vit. K', unit:'µg', grp:'vit', ref:{ m:70, w:60 }, est:true,
+    info:'Blutgerinnung und Knochen. Vor allem in grünem Blattgemüse und Kohl.' },
+  { k:'b1',  name:'Vitamin B1', short:'B1', unit:'mg', grp:'vit', ref:{ m:1.2, w:1.0 },
+    info:'Thiamin — Energiestoffwechsel und Nerven. Vollkorn, Hülsenfrüchte, Schweinefleisch.' },
+  { k:'b2',  name:'Vitamin B2', short:'B2', unit:'mg', grp:'vit', ref:{ m:1.4, w:1.1 },
+    info:'Riboflavin — Energiestoffwechsel. Milchprodukte, Eier, Fleisch, Vollkorn.' },
+  { k:'b3',  name:'Niacin', short:'Niacin', unit:'mg', grp:'vit', ref:{ m:15, w:12 },
+    info:'Niacin-Äquivalente (inkl. Bildung aus Tryptophan) — Energiestoffwechsel. Fleisch, Fisch, Milchprodukte, Nüsse.' },
+  { k:'b5',  name:'Pantothensäure', short:'B5', unit:'mg', grp:'vit', ref:{ m:5, w:5 }, est:true,
+    info:'Energiestoffwechsel. In fast allen Lebensmitteln enthalten.' },
+  { k:'b6',  name:'Vitamin B6', short:'B6', unit:'mg', grp:'vit', ref:{ m:1.6, w:1.4 }, ul:12,
+    info:'Eiweißstoffwechsel und Nerven. Fleisch, Fisch, Vollkorn, Hülsenfrüchte, Bananen, Kartoffeln.' },
+  { k:'fol', name:'Folat', short:'Folat', unit:'µg', grp:'vit', ref:{ m:300, w:300 },
+    info:'Zellteilung und Blutbildung. Grünes Blattgemüse, Hülsenfrüchte, Vollkorn, Eier.' },
+  { k:'b12', name:'Vitamin B12', short:'B12', unit:'µg', grp:'vit', ref:{ m:4, w:4 }, est:true,
+    info:'Blutbildung und Nerven. Fast nur in tierischen Lebensmitteln — bei pflanzlicher Ernährung über angereicherte Produkte oder ein Präparat.' },
+  { k:'vc',  name:'Vitamin C', short:'Vit. C', unit:'mg', grp:'vit', ref:{ m:110, w:95 },
+    info:'Immunsystem, Bindegewebe, verbessert die Eisenaufnahme aus Pflanzen. Paprika, Kohl, Zitrusfrüchte, Beeren.' },
+  { k:'ca',  name:'Calcium', short:'Calcium', unit:'mg', grp:'min', ref:{ m:1000, w:1000 }, ul:2500,
+    info:'Knochen, Zähne, Muskeln. Milchprodukte, Käse, mit Calcium gefällter Tofu, calciumreiches Mineralwasser, Grünkohl.' },
+  { k:'mg',  name:'Magnesium', short:'Magnesium', unit:'mg', grp:'min', ref:{ m:350, w:300 }, est:true,
+    info:'Muskeln und Nerven. Vollkorn, Hülsenfrüchte, Nüsse, Samen, Tofu.' },
+  { k:'kal', name:'Kalium', short:'Kalium', unit:'mg', grp:'min', ref:{ m:4000, w:4000 }, est:true,
+    info:'Muskeln, Nerven, Blutdruck. Gemüse, Kartoffeln, Hülsenfrüchte, Obst, Nüsse.' },
+  { k:'na',  name:'Natrium', short:'Natrium', unit:'mg', grp:'min', ref:{ m:1500, w:1500 }, max:2400, kind:'limit', est:true,
+    info:'Kommt fast vollständig aus Salz (1 g Salz = 0,4 g Natrium). Orientierungswert der DGE: höchstens 6 g Salz am Tag.' },
+  { k:'ph',  name:'Phosphor', short:'Phosphor', unit:'mg', grp:'min', ref:{ m:550, w:550 }, est:true,
+    info:'Knochen und Energiestoffwechsel. Milchprodukte, Fleisch, Fisch, Vollkorn — Mangel ist praktisch ausgeschlossen.' },
+  { k:'fe',  name:'Eisen', short:'Eisen', unit:'mg', grp:'min', ref:{ m:11, w:16 },
+    info:'Sauerstofftransport. Fleisch, Hülsenfrüchte, Vollkorn, Tofu. Pflanzliches Eisen wird schlechter aufgenommen — Vitamin C zur Mahlzeit hilft, Kaffee/Tee hemmen.' },
+  { k:'zn',  name:'Zink', short:'Zink', unit:'mg', grp:'min', ref:{ m:14, w:8 }, ul:25,
+    info:'Immunsystem, Wundheilung, Stoffwechsel. Fleisch, Käse, Vollkorn, Hülsenfrüchte, Nüsse. Referenz bei mittlerer Phytatzufuhr.' },
+  { k:'jod', name:'Jod', short:'Jod', unit:'µg', grp:'min', ref:{ m:150, w:150 }, ul:600,
+    info:'Schilddrüse. Seefisch, Milchprodukte, Eier und mit Jodsalz hergestellte Lebensmittel. Wie viel Jodsalz in Fertigprodukten steckt, lässt sich nur schätzen.' },
+  { k:'se',  name:'Selen', short:'Selen', unit:'µg', grp:'min', ref:{ m:70, w:60 }, ul:255, est:true,
+    info:'Schutz vor oxidativem Stress, Schilddrüse. Fisch, Fleisch, Eier, Paranüsse (eine einzige deckt den Tagesbedarf).' },
+  { k:'cu',  name:'Kupfer', short:'Kupfer', unit:'mg', grp:'min', ref:{ m:1.0, w:1.0 }, range:'1,0–1,5', ul:5, est:true,
+    info:'Eisenstoffwechsel und Bindegewebe. Nüsse, Samen, Vollkorn, Hülsenfrüchte, Kakao.' },
+  { k:'mn',  name:'Mangan', short:'Mangan', unit:'mg', grp:'min', ref:{ m:2.0, w:2.0 }, range:'2,0–5,0', est:true,
+    info:'Knochen und Stoffwechsel. Vollkorn, Haferflocken, Nüsse, Hülsenfrüchte, Tee.' },
+];
+const FT_MICRO_IDX = {};
+FT_MICRO_KEYS.forEach((k, i) => { FT_MICRO_IDX[k] = i; });
+const FT_MICRO_DEF = {};
+FT_MICRO_DEFS.forEach(d => { FT_MICRO_DEF[d.k] = d; });
+const FT_MICRO_N = FT_MICRO_KEYS.length;
+
+/* ============ Einstellungen ============ */
+let ftMicroSex = 'm';
+let ftMicroSettingsLoaded = false;
+async function ftMicroLoadSettings(){
+  if (ftMicroSettingsLoaded) return;
+  ftMicroSettingsLoaded = true;
+  try { const s = await loadJSON('food:microSex', 'm'); if (s === 'w' || s === 'm') ftMicroSex = s; } catch(e){}
+}
+function ftMicroSetSex(sex){
+  ftMicroSex = sex === 'w' ? 'w' : 'm';
+  ftMicroCacheClear();
+  ftSave('microSex', ftMicroSex);
+}
+function ftMicroRef(def){ return def.ref[ftMicroSex] ?? def.ref.m; }
+
+/* ============ Zahlen-Formatierung ============ */
+function ftMicroFmt(v, unit){
+  if (!isFinite(v)) v = 0;
+  // mg-Werte ab 1000 als g, sonst mit sinnvoller Nachkommastelle
+  if (unit === 'mg' && v >= 1000) return (Math.round(v / 10) / 100).toLocaleString('de-DE') + ' g';
+  const a = Math.abs(v);
+  const dec = a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 1 : 2;
+  return (Math.round(v * 10 ** dec) / 10 ** dec).toLocaleString('de-DE') + ' ' + unit;
+}
+
+/* ============ Profile ============ */
+// Open-Food-Facts-Nährstoffschlüssel (Werte dort immer in g pro 100 g) → interne Einheit
+const FT_MICRO_OFF_KEYS = {
+  a:['vitamin-a',1e6], d:['vitamin-d',1e6], e:['vitamin-e',1e3], k:['vitamin-k',1e6],
+  b1:['vitamin-b1',1e3], b2:['vitamin-b2',1e3], b3:['vitamin-pp',1e3], b5:['pantothenic-acid',1e3],
+  b6:['vitamin-b6',1e3], fol:['vitamin-b9',1e6], b12:['vitamin-b12',1e6], vc:['vitamin-c',1e3],
+  ca:['calcium',1e3], mg:['magnesium',1e3], kal:['potassium',1e3], ph:['phosphorus',1e3],
+  fe:['iron',1e3], zn:['zinc',1e3], jod:['iodine',1e6], se:['selenium',1e6], cu:['copper',1e3], mn:['manganese',1e3],
+};
+// Liest deklarierte Vitamine/Mineralstoffe aus einem Open-Food-Facts-Produkt (von
+// ftNormalizeOFF() aufgerufen). Liefert null, wenn keine angegeben sind.
+function ftMicroFromOFF(nutriments){
+  const n = nutriments || {};
+  const out = {};
+  let any = false;
+  Object.keys(FT_MICRO_OFF_KEYS).forEach(k => {
+    const [key, mul] = FT_MICRO_OFF_KEYS[k];
+    const v = n[key + '_100g'];
+    if (v !== undefined && v !== null && v !== '' && isFinite(+v) && +v >= 0){
+      out[k] = Math.round(+v * mul * 1000) / 1000; any = true;
+    }
+  });
+  return any ? out : null;
+}
+
+const ftMicroEstimateCache = new Map(); // food.id -> { arr, viaId } | null
+function ftMicroCacheClear(){ ftMicroEstimateCache.clear(); ftMicroDayCache.clear(); }
+
+// Ordnet ein unbekanntes Produkt anhand seines Namens einem Grundlebensmittel zu. Jedes Wort
+// zählt einzeln (Markennamen und Sortenbezeichnungen sollen nicht den ganzen Treffer
+// verwerfen), dazu muss die Energiedichte grob passen — sonst lieber keine Schätzung als eine
+// falsche.
+function ftMicroEstimate(food){
+  if (!food || !food.name) return null;
+  if (ftMicroEstimateCache.has(food.id)) return ftMicroEstimateCache.get(food.id);
+  const raw = food.name.replace(/\([^)]*\)/g, ' ');
+  const tokens = ftNormalizeSearchText(raw).split(/\s+/).filter(t => t.length >= 3);
+  let best = null, bestScore = 0;
+  if (tokens.length){
+    for (const b of BASE_FOODS){
+      if (!FT_MICRO_BASE[b.id]) continue;
+      let s = 0, hits = 0;
+      for (const t of tokens){
+        const sc = ftFoodMatchScore(b, t);
+        if (sc > 0){ s += sc; hits++; }
+      }
+      if (!hits) continue;
+      // Anteil der Grundlebensmittel-Wörter, die im Produktnamen vorkommen — "Skyr" soll bei
+      // "Skyr Bourbon Vanille" klar vor "Skyr-Bowl (mit Beeren & Granola)" landen.
+      const bWords = ftNormalizeSearchText(b.name.replace(/\([^)]*\)/g, ' ')).split(/\s+/).filter(w => w.length >= 3);
+      const cover = bWords.length ? bWords.filter(w => tokens.some(t => t.includes(w) || w.includes(t))).length / bWords.length : 0;
+      s = s * (0.5 + cover);
+      if (food.kcal > 0 && b.kcal > 0){
+        const r = food.kcal / b.kcal;
+        if (r > 2.6 || r < 0.38) continue;
+        s -= Math.abs(Math.log(r)) * 1.5;
+      }
+      if (s > bestScore){ bestScore = s; best = b; }
+    }
+  }
+  const res = best && bestScore >= 2 ? { arr: FT_MICRO_BASE[best.id], viaId: best.id } : null;
+  ftMicroEstimateCache.set(food.id, res);
+  return res;
+}
+
+// Profil pro 100 g für eine Lebensmittel-ID. Rückgabe { arr, src } oder null.
+// src: 'db' (Datenbank/recherchiert), 'label' (Herstellerangabe), 'est' (über Namen geschätzt)
+function ftMicroProfile(foodId, nameFallback){
+  if (!foodId) return null;
+  const food = (typeof ftGetFoodById === 'function') ? ftGetFoodById(foodId) : null;
+  let arr = FT_MICRO_PRODUCTS[foodId] || FT_MICRO_BASE[foodId] || null;
+  let src = arr ? 'db' : null;
+  if (!arr){
+    const est = ftMicroEstimate(food || (nameFallback ? { id: foodId, name: nameFallback, kcal: 0 } : null));
+    if (est){ arr = est.arr; src = 'est'; }
+  }
+  if (food && food.micro){
+    const merged = arr ? arr.slice() : new Array(FT_MICRO_N).fill(0);
+    Object.keys(food.micro).forEach(k => { if (FT_MICRO_IDX[k] !== undefined) merged[FT_MICRO_IDX[k]] = food.micro[k]; });
+    return { arr: merged, src: 'label' };
+  }
+  return arr ? { arr, src } : null;
+}
+
+/* ============ Aggregation ============ */
+// Ruft cb(item, gramm, faktor) für jeden "echten" Lebensmittel-Posten eines Tages auf —
+// gruppierte Mahlzeiten werden in ihre Zutaten aufgelöst (× gewählte Portion).
+function ftMicroForEachItem(day, cb){
+  FT_MEAL_KEYS.forEach(k => (day[k] || []).forEach(e => {
+    if (e.kind === 'mealGroup'){
+      const por = e.portion ?? 1;
+      (e.items || []).forEach(i => cb(i, (parseFloat(i.amountG) || 0) * por, por));
+    } else cb(e, parseFloat(e.amountG) || 0, 1);
+  }));
+}
+
+const ftMicroDayCache = new Map(); // iso -> { sig, res }
+function ftMicroDaySig(day){
+  let s = '';
+  ftMicroForEachItem(day, (i, g) => { s += (i.sourceFoodId || i.name || '') + ':' + Math.round(g) + ';'; });
+  return s;
+}
+// Tagessummen: vals[] in interner Einheit, kcal gesamt, kcal mit Nährstoffdaten.
+function ftMicroDayTotals(iso){
+  const day = ftDays[iso];
+  if (!day) return null;
+  const sig = ftMicroDaySig(day);
+  const c = ftMicroDayCache.get(iso);
+  if (c && c.sig === sig) return c.res;
+  const vals = new Array(FT_MICRO_N).fill(0);
+  let kcal = 0, kcalCovered = 0;
+  const iNa = FT_MICRO_IDX.na, iB3 = FT_MICRO_IDX.b3;
+  ftMicroForEachItem(day, (i, g, por) => {
+    const k = (i.kcal || 0) * por;
+    kcal += k;
+    vals[iB3] += (i.p || 0) * por / 6; // Tryptophan → Niacin-Äquivalente (1 % des Proteins / 60)
+    const prof = ftMicroProfile(i.sourceFoodId, i.name);
+    if (!prof || !g) return;
+    kcalCovered += k;
+    const f = g / 100;
+    for (let n = 0; n < FT_MICRO_N; n++) vals[n] += prof.arr[n] * f;
+    if (i.salt !== undefined && i.salt !== null) vals[iNa] += i.salt * por * 393.4 - prof.arr[iNa] * f;
+  });
+  const res = { vals, kcal, kcalCovered };
+  ftMicroDayCache.set(iso, { sig, res });
+  return res;
+}
+
+// Ø pro protokolliertem Tag im Zeitraum (gleiche Tagesauswahl wie die übrige Statistik)
+function ftMicroPeriod(periodDays, offsetDays){
+  const today = ftTodayISO();
+  const to = ftAddDays(today, -(offsetDays || 0));
+  const from = ftAddDays(to, -(periodDays - 1));
+  const days = ftAllDayTotals().filter(d => d.date >= from && d.date <= to);
+  const sum = new Array(FT_MICRO_N).fill(0);
+  let kcal = 0, kcalCovered = 0;
+  const perDay = [];
+  days.forEach(d => {
+    const t = ftMicroDayTotals(d.date);
+    if (!t) return;
+    for (let n = 0; n < FT_MICRO_N; n++) sum[n] += t.vals[n];
+    kcal += t.kcal; kcalCovered += t.kcalCovered;
+    perDay.push({ date: d.date, vals: t.vals });
+  });
+  const cnt = perDay.length;
+  return {
+    count: cnt,
+    avg: sum.map(v => cnt ? v / cnt : 0),
+    perDay,
+    coverage: kcal ? kcalCovered / kcal : 0,
+  };
+}
+
+// Status eines Ø-Werts: { pct, level: 'low'|'mid'|'ok'|'high' , color }
+function ftMicroStatus(def, val){
+  const ref = ftMicroRef(def);
+  const pct = ref ? val / ref * 100 : 0;
+  if (def.kind === 'limit'){
+    const over = val > def.max;
+    return { pct, barPct: Math.min(100, val / def.max * 100), level: over ? 'high' : 'ok', color: over ? 'var(--danger)' : 'var(--improve)' };
+  }
+  if (def.ul && val > def.ul) return { pct, barPct: 100, level: 'high', color: 'var(--danger)' };
+  if (pct < 50) return { pct, barPct: pct, level: 'low', color: 'var(--danger)' };
+  if (pct < 80) return { pct, barPct: pct, level: 'mid', color: 'var(--carbs)' };
+  return { pct, barPct: Math.min(100, pct), level: 'ok', color: 'var(--improve)' };
+}
+
+/* ============ Quellen & Vorschläge ============ */
+// Welche Lebensmittel im Zeitraum wie viel beigetragen haben (Ø pro protokolliertem Tag),
+// ähnliche Produkte zusammengefasst (gleiche Logik wie bei der Makro-Aufschlüsselung).
+function ftMicroSources(key, periodDays){
+  const idx = FT_MICRO_IDX[key];
+  const today = ftTodayISO();
+  const from = ftAddDays(today, -(periodDays - 1));
+  const map = {};
+  let n = 0;
+  ftAllDayTotals().forEach(d => {
+    if (d.date < from || d.date > today) return;
+    n++;
+    ftMicroForEachItem(ftDays[d.date], (i, g, por) => {
+      let v;
+      if (key === 'b3') v = (i.p || 0) * por / 6; else v = 0;
+      const prof = ftMicroProfile(i.sourceFoodId, i.name);
+      if (prof && g){
+        if (key === 'na' && i.salt !== undefined && i.salt !== null) v = i.salt * por * 393.4;
+        else v += prof.arr[idx] * g / 100;
+      }
+      if (v > 0){
+        const nm = i.name || '?';
+        if (!map[nm]) map[nm] = { val: 0, g: 0, id: i.sourceFoodId, est: prof && prof.src === 'est' };
+        map[nm].val += v; map[nm].g += g;
+      }
+    });
+  });
+  if (!n) return [];
+  const names = Object.keys(map).sort((a, b) => map[b].val - map[a].val);
+  const { keyByName, tokensByName } = ftGroupNamesByKey(names);
+  const groups = {};
+  names.forEach(nm => {
+    const k = keyByName[nm];
+    if (!groups[k]) groups[k] = { key: k, members: [], val: 0, g: 0, est: false };
+    groups[k].members.push(nm); groups[k].val += map[nm].val; groups[k].g += map[nm].g;
+    groups[k].est = groups[k].est || map[nm].est;
+  });
+  return Object.values(groups).map(gr => {
+    let name = ftGroupLabel(gr.members, tokensByName, gr.key);
+    // Fällt die Gruppenbezeichnung auf den klein geschriebenen Schlüssel zurück, lieber den
+    // Namen des größten Mitglieds (ohne Marke) zeigen
+    if (name === gr.key || name.toLowerCase() === gr.key) name = gr.members[0].replace(/\s*\([^)]*\)\s*$/, '');
+    return { name, members: gr.members,
+    val: gr.val / n, g: gr.g / n, est: gr.est };
+  }).sort((a, b) => b.val - a.val);
+}
+
+// Übliche Portion für Vorschläge (g) — Stückangabe, falls vorhanden, sonst nach Kategorie.
+const FT_MICRO_PORTION = { obst:150, gemuese:150, huelsen:150, getreide:200, brot:60, cerealien:50, milch:200,
+  ei:60, veggie:150, fleisch:150, fisch:150, nuesse:30, fett:10 };
+function ftMicroPortionFor(food){
+  if (food.piece && food.piece.g && food.piece.g <= 400) return { g: food.piece.g, label: food.piece.label };
+  let g = FT_MICRO_PORTION[food.cat] || 100;
+  if (food.cat === 'getreide' && !/gekocht/i.test(food.name)) g = 50;
+  if (/\(roh\)|\(trocken\)|getrocknet/i.test(food.name) && (food.cat === 'getreide' || food.cat === 'huelsen' || food.cat === 'veggie')) g = /\(trocken\)/i.test(food.name) ? 50 : 70;
+  if (/kaviar/i.test(food.name)) g = 20;
+  if (/jerky|salami|wurst|aufschnitt|schinken|speck/i.test(food.name)) g = 40;
+  if (/getrocknet/i.test(food.name) && food.cat === 'obst') g = 40;
+  if (/getrocknet/i.test(food.name) && food.cat === 'gemuese') g = 15;
+  return { g, label: `${g} g` };
+}
+const FT_MICRO_SUGGEST_CATS = new Set(Object.keys(FT_MICRO_PORTION));
+// Lebensmittel, mit denen sich eine Lücke gut schließen lässt.
+// own: aus den eigenen Lebensmitteln der letzten 90 Tage (übliche eigene Menge)
+// more: weitere gute Quellen aus der Grundliste, die bisher nicht gegessen wurden
+function ftMicroSuggestions(key){
+  const idx = FT_MICRO_IDX[key];
+  const def = FT_MICRO_DEF[key];
+  const ref = ftMicroRef(def);
+  const today = ftTodayISO(), from = ftAddDays(today, -89);
+  const seen = new Map(); // id -> { name, gSum, count }
+  Object.keys(ftDays).forEach(iso => {
+    if (iso < from || iso > today) return;
+    ftMicroForEachItem(ftDays[iso], (i, g) => {
+      if (!i.sourceFoodId || !g) return;
+      const s = seen.get(i.sourceFoodId) || { name: i.name, gSum: 0, count: 0 };
+      s.gSum += g; s.count++;
+      seen.set(i.sourceFoodId, s);
+    });
+  });
+  const own = [];
+  seen.forEach((s, id) => {
+    const prof = ftMicroProfile(id, s.name);
+    if (!prof || prof.src === 'est') return;
+    const g = Math.round(s.gSum / s.count);
+    const v = prof.arr[idx] * g / 100;
+    if (v / ref >= 0.06) own.push({ id, name: s.name, g, label: `${g} g`, v, pct: v / ref * 100, count: s.count });
+  });
+  own.sort((a, b) => b.v - a.v);
+  const ownIds = new Set(seen.keys());
+  const more = [];
+  const usedStems = new Set();
+  BASE_FOODS.map(f => {
+    if (!FT_MICRO_SUGGEST_CATS.has(f.cat) || ownIds.has(f.id)) return null;
+    const arr = FT_MICRO_BASE[f.id];
+    if (!arr) return null;
+    const por = ftMicroPortionFor(f);
+    const v = arr[idx] * por.g / 100;
+    return { id: f.id, name: f.name, g: por.g, label: por.label, v, pct: v / ref * 100 };
+  }).filter(x => x && x.pct >= 12)
+    .sort((a, b) => b.v - a.v)
+    .forEach(x => {
+      if (more.length >= 8) return;
+      // Nahezu gleiche Einträge nur einmal ("Lachs (roh)"/"Lachs (gebraten)", "Rinderleber"/"Kalbsleber")
+      const stem = ftNormalizeSearchText(x.name.replace(/\([^)]*\)/g, '')).split(/\s+/)[0].slice(0, 5);
+      // gleicher Wert = gleiche Datenquelle (z. B. Dorade/Wolfsbarsch/Loup de Mer) → nur einmal
+      const vk = 'v' + x.v.toPrecision(3);
+      if (usedStems.has(stem) || usedStems.has(vk)) return;
+      usedStems.add(stem); usedStems.add(vk);
+      more.push(x);
+    });
+  return { own: own.slice(0, 6), more };
+}
+
+/* ============ Darstellung: Karte auf der Statistikseite ============ */
+function ftMicroTileHTML(def, val){
+  const st = ftMicroStatus(def, val);
+  const txt = def.kind === 'limit' ? ftMicroFmt(val, def.unit) : `${Math.round(st.pct)} %`;
+  return `<button class="ft-mic-tile" data-micro="${def.k}" type="button">
+    <span class="ft-mic-tile-top"><span class="ft-mic-name">${def.short}</span><b class="ft-mic-pct ft-mic-${st.level}">${txt}</b></span>
+    <span class="ft-mic-track"><i style="width:${Math.max(2, st.barPct).toFixed(1)}%;background:${st.color}"></i></span>
+  </button>`;
+}
+
+function ftMicroSectionHTML(periodDays){
+  const per = ftMicroPeriod(periodDays);
+  if (!per.count) return '';
+  const vals = {};
+  FT_MICRO_KEYS.forEach((k, i) => { vals[k] = per.avg[i]; });
+  // Fokus: die drei größten Lücken (< 80 %) plus Überschreitungen
+  const lows = FT_MICRO_DEFS.filter(d => d.kind !== 'limit')
+    .map(d => ({ d, st: ftMicroStatus(d, vals[d.k]) }))
+    .filter(x => x.st.level === 'low' || x.st.level === 'mid')
+    .sort((a, b) => a.st.pct - b.st.pct).slice(0, 3);
+  const highs = FT_MICRO_DEFS.map(d => ({ d, st: ftMicroStatus(d, vals[d.k]) })).filter(x => x.st.level === 'high');
+  const chip = (x, kind) => `<button class="ft-mic-chip" data-micro="${x.d.k}" type="button"><span class="dash-dot" style="background:${x.st.color}"></span>${x.d.name}<em>${kind === 'high' && x.d.kind === 'limit' ? ftMicroFmt(vals[x.d.k], x.d.unit) : Math.round(x.st.pct) + ' %'}</em></button>`;
+  const focusHTML = (lows.length || highs.length) ? `<div class="ft-mic-focus">
+      ${lows.length ? `<div class="ft-mic-focus-row"><span class="ft-mic-focus-l">Zu wenig</span><div class="ft-mic-chips">${lows.map(x => chip(x, 'low')).join('')}</div></div>` : ''}
+      ${highs.length ? `<div class="ft-mic-focus-row"><span class="ft-mic-focus-l">Zu viel</span><div class="ft-mic-chips">${highs.map(x => chip(x, 'high')).join('')}</div></div>` : ''}
+    </div>` : '';
+  // Natrium ist kein "möglichst erreichen"-Wert, sondern eine Obergrenze — eigene, breite
+  // Zeile unter den Mineralstoffen statt Kachel mit Prozentangabe.
+  const grid = grp => `<div class="ft-mic-grid ft-mic-grid-${grp}">${FT_MICRO_DEFS.filter(d => d.grp === grp && d.kind !== 'limit').map(d => ftMicroTileHTML(d, vals[d.k])).join('')}</div>`;
+  const na = FT_MICRO_DEF.na, naSt = ftMicroStatus(na, vals.na);
+  const saltG = Math.round(vals.na / 393.4 * 10) / 10;
+  const naHTML = `<button class="ft-mic-tile ft-mic-salt" data-micro="na" type="button">
+    <span class="ft-mic-tile-top"><span class="ft-mic-name">Natrium <small>≈ ${saltG.toLocaleString('de-DE')} g Salz · max. 6 g</small></span><b class="ft-mic-pct ft-mic-${naSt.level}">${ftMicroFmt(vals.na, 'mg')}</b></span>
+    <span class="ft-mic-track"><i style="width:${Math.max(2, naSt.barPct).toFixed(1)}%;background:${naSt.color}"></i></span>
+  </button>`;
+  const cov = Math.round(per.coverage * 100);
+  return `<div class="sd-card ft-mic-card">
+    <div class="sd-card-head"><div class="dash-title">Vitamine & Mineralstoffe<span class="dash-sub">${periodDays <= 1 ? 'heute' : 'Ø pro Tag'} · % der DGE-Referenz</span></div>${cov < 100 ? `<span class="ft-mic-cov" title="Anteil der Kalorien mit Nährstoffdaten">${cov} % erfasst</span>` : ''}</div>
+    ${focusHTML}
+    <div class="ft-mic-grp">Vitamine</div>
+    ${grid('vit')}
+    <div class="ft-mic-grp">Mineralstoffe</div>
+    ${grid('min')}
+    ${naHTML}
+  </div>`;
+}
+function ftWireMicroSection(root){
+  (root || document).querySelectorAll('.ft-mic-card [data-micro]').forEach(b => {
+    b.onclick = () => goFoodMicro(b.dataset.micro);
+  });
+}
+
+/* ============ Detailseite je Nährstoff ============ */
+function goFoodMicro(key, push){
+  if (push !== false) pushView('foodMicro', { key });
+  ftEnsureLoaded().then(() => renderFoodMicro(key));
+}
+
+// Säulen mit gestrichelter Referenzlinie (Tageswerte bzw. Wochen-/Monats-Ø)
+function ftMicroBarsHTML(points, def){
+  const ref = def.kind === 'limit' ? def.max : ftMicroRef(def);
+  const vals = points.map(p => p.value);
+  const max = Math.max(...vals, ref * 1.15, 0.0001);
+  const thin = points.length > 8;
+  // .sd-bar-area ist 96 px hoch, darunter 16 px Beschriftung (siehe styles.css)
+  const refPos = (16 + ref / max * 96).toFixed(1);
+  return `<div class="ft-mic-bars-wrap">
+    <div class="ft-mic-ref" style="bottom:${refPos}px"><span>${def.kind === 'limit' ? 'max.' : 'Ref.'} ${ftMicroFmt(ref, def.unit)}</span></div>
+    <div class="sd-bars ft-mic-bars">${points.map((p, i) => {
+      const st = ftMicroStatus(def, p.value);
+      const h = p.value > 0 ? Math.max(2, p.value / max * 100) : 0;
+      const showLbl = !thin || i % 2 === (points.length - 1) % 2;
+      return `<div class="sd-bar-col">
+        <div class="sd-bar-area"><div class="sd-bar" style="height:${h.toFixed(1)}%;background:${p.value > 0 ? st.color : 'transparent'};opacity:${i === points.length - 1 ? 1 : .55}"></div></div>
+        <span class="sd-bar-lbl">${showLbl ? (p.label || '') : ''}</span>
+      </div>`;
+    }).join('')}</div>
+  </div>`;
+}
+function ftMicroChartPoints(key, period){
+  const idx = FT_MICRO_IDX[key];
+  if (period === 'week' || period === 'month'){
+    const n = ftPeriodToDays(period), today = ftTodayISO();
+    const tracked = new Set(ftAllDayTotals().map(d => d.date));
+    const pts = [];
+    for (let i = n - 1; i >= 0; i--){
+      const iso = ftAddDays(today, -i);
+      const t = tracked.has(iso) ? ftMicroDayTotals(iso) : null;
+      pts.push({ label: period === 'week' ? ftParseISO(iso).toLocaleDateString('de-DE', { weekday: 'short' }) : shortDate(iso), value: t ? t.vals[idx] : 0 });
+    }
+    return period === 'month' ? pts.slice(-14) : pts;
+  }
+  const per = ftMicroPeriod(ftPeriodToDays(period));
+  const buckets = new Map();
+  per.perDay.forEach(d => {
+    const dt = ftParseISO(d.date);
+    let key2, label, sort;
+    if (period === 'quarter'){ const wb = weekBucket(dt); key2 = wb.key; label = wb.label; sort = wb.sortKey; }
+    else { key2 = dt.getFullYear() + '-' + dt.getMonth(); label = monthShortLabel(dt); sort = dt.getFullYear() * 100 + dt.getMonth(); }
+    if (!buckets.has(key2)) buckets.set(key2, { label, sort, sum: 0, cnt: 0 });
+    const b = buckets.get(key2); b.sum += d.vals[idx]; b.cnt++;
+  });
+  return [...buckets.values()].sort((a, b) => a.sort - b.sort).map(b => ({ label: b.label, value: b.sum / b.cnt }));
+}
+
+let ftMicroSourcesExpanded = false;
+let ftMicroCurrentKey = null;
+function renderFoodMicro(key){
+  ftApplyTheme();
+  const def = FT_MICRO_DEF[key];
+  if (!def){ history.back(); return; }
+  if (ftMicroCurrentKey !== key){ ftMicroSourcesExpanded = false; ftMicroCurrentKey = key; }
+  const periodDays = ftPeriodToDays(ftStatsPeriod);
+  const isDay = ftStatsPeriod === 'day';
+  const idx = FT_MICRO_IDX[key];
+  const per = ftMicroPeriod(periodDays);
+  const val = per.avg[idx];
+  const ref = ftMicroRef(def);
+  const st = ftMicroStatus(def, val);
+  const prev = isDay ? null : ftMicroPeriod(periodDays, periodDays);
+  const kd = prev && prev.count ? dashPctDelta(val || null, prev.avg[idx] || null) : { diff: null };
+  const prevLbl = { week: 'zur Vorwoche', month: 'zum Vormonat', quarter: 'zum Vorquartal', year: 'zum Vorjahr' }[ftStatsPeriod] || '';
+
+  let headline, sub;
+  if (def.kind === 'limit'){
+    const salt = val / 393.4;
+    headline = val > def.max ? 'Mehr als empfohlen' : 'Im Rahmen';
+    sub = `≈ ${(Math.round(salt * 10) / 10).toLocaleString('de-DE')} g Salz · Orientierung max. 6 g`;
+  } else if (st.level === 'high'){
+    headline = 'Über der Höchstmenge';
+    sub = `EFSA-Höchstmenge ${ftMicroFmt(def.ul, def.unit)} pro Tag`;
+  } else {
+    headline = st.pct >= 100 ? 'Gut versorgt' : st.pct >= 80 ? 'Fast erreicht' : st.pct >= 50 ? 'Etwas zu wenig' : 'Deutlich zu wenig';
+    sub = st.pct >= 100 ? (st.pct < 101 ? 'Referenz genau erreicht' : `${Math.round(st.pct - 100)} % über der Referenz`) : `Es fehlen ≈ ${ftMicroFmt(ref - val, def.unit)} pro Tag`;
+  }
+  const ringR = 50.5, ringC = 2 * Math.PI * ringR;
+  const ringFrac = Math.min(1, (def.kind === 'limit' ? val / def.max : st.pct / 100)) || 0;
+  const heroHTML = per.count ? `<div class="dash-hero ft-hero">
+    <div class="dash-hero-top"><span class="dash-title">${isDay ? 'Heute' : `Ø pro Tag · ${FT_PERIOD_LABELS[ftStatsPeriod]}`}</span>${kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${prevLbl}`) : ''}</div>
+    <div class="ft-hero-body">
+      <div class="ft-ring"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--surface-2)" stroke-width="11"/><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="${st.color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(ringC * ringFrac).toFixed(1)} ${ringC.toFixed(1)}" transform="rotate(-90 56 56)"/></svg>
+        <div class="ft-ring-c"><b>${def.kind === 'limit' ? ftMicroFmt(val, def.unit).replace(' ', '&nbsp;') : Math.round(st.pct) + ' %'}</b><span>${def.kind === 'limit' ? 'Natrium' : 'der Referenz'}</span></div></div>
+      <div class="ft-mic-hero-txt">
+        <div class="ft-mic-headline" style="color:${st.color}">${headline}</div>
+        <div class="ft-mic-sub">${sub}</div>
+        <div class="ft-mic-kv"><span>Ø ${isDay ? 'heute' : 'pro Tag'}</span><b>${ftMicroFmt(val, def.unit)}</b></div>
+        <div class="ft-mic-kv"><span>${def.kind === 'limit' ? 'Schätzwert' : 'Referenz'}</span><b>${def.range ? def.range + ' ' + def.unit : ftMicroFmt(ref, def.unit)}</b></div>
+      </div>
+    </div>
+  </div>` : '<div class="history-empty">Noch keine Einträge in diesem Zeitraum.</div>';
+
+  // Verlauf
+  const chartHTML = (!isDay && per.count) ? sdCardHTML('Verlauf', ftStatsPeriod === 'quarter' ? 'Ø je Woche' : ftStatsPeriod === 'year' ? 'Ø je Monat' : 'je Tag', ftMicroBarsHTML(ftMicroChartPoints(key, ftStatsPeriod), def)) : '';
+
+  // Quellen
+  const sources = per.count ? ftMicroSources(key, periodDays) : [];
+  const total = sources.reduce((a, s) => a + s.val, 0);
+  const significant = sources.filter(s => total && s.val / total >= 0.005);
+  const shown = ftMicroSourcesExpanded ? significant : significant.slice(0, 7);
+  const restCount = significant.length - shown.length;
+  const accent = def.kind === 'limit' ? cssVar('--danger') : cssVar('--accent');
+  const srcRows = shown.map((s, i) => {
+    const pct = total ? Math.round(s.val / total * 100) : 0;
+    const bm = String(s.name).match(/^(.*?)\s*\(([^)]*)\)\s*$/);
+    const nm = bm ? bm[1] : s.name, brand = bm ? bm[2] : '';
+    const members = s.members.length > 1 ? s.members : null;
+    const barW = shown.length ? Math.max(3, s.val / shown[0].val * 100) : 0;
+    return `<div class="ft-bd-row${members ? ' ft-breakdown-row-grouped' : ''}">
+      <span class="ft-bd-name">${ftEscapeHTML(nm)}${brand ? `<small> · ${ftEscapeHTML(brand)}</small>` : ''}${s.est ? '<small class="ft-mic-est" title="über den Namen geschätzt"> ≈</small>' : ''}</span>
+      <span class="ft-bd-val">${ftMicroFmt(s.val, def.unit)}<small>${pct} %</small></span>
+      <div class="ft-bd-bar"><i style="width:${barW.toFixed(1)}%;background:${shadeMuscleColor(accent, i)}"></i></div>
+      ${members ? `<span class="ft-breakdown-members">${ftEscapeHTML(members.join(' · '))}</span>` : ''}
+    </div>`;
+  }).join('');
+  const moreBtn = restCount > 0 ? `<button class="ft-bd-more" id="ftMicSrcMore" type="button">+ ${restCount} weitere</button>` : (ftMicroSourcesExpanded && significant.length > 7 ? `<button class="ft-bd-more" id="ftMicSrcLess" type="button">Weniger anzeigen</button>` : '');
+  const sourcesHTML = significant.length ? sdCardHTML(def.kind === 'limit' ? 'Größte Quellen' : 'Woher es kommt', isDay ? 'heute' : 'Ø pro Tag', `<div class="ft-mic-src">${srcRows}${moreBtn}</div>`) : '';
+
+  // Vorschläge
+  let suggestHTML = '';
+  if (def.kind !== 'limit' && st.level !== 'high'){
+    const sug = ftMicroSuggestions(key);
+    const gap = Math.max(0, ref - val);
+    const row = x => {
+      const closes = gap > 0 ? Math.min(100, Math.round(x.v / gap * 100)) : null;
+      return `<div class="ft-mic-sug-row">
+        <span class="ft-mic-sug-name">${ftEscapeHTML(x.name)}<small>${ftEscapeHTML(x.label)}</small></span>
+        <span class="ft-mic-sug-val">+${ftMicroFmt(x.v, def.unit)}<small>${closes !== null && st.pct < 100 ? (closes >= 100 ? 'deckt die Lücke' : `${closes} % der Lücke`) : `${Math.round(x.pct)} % Ref.`}</small></span>
+      </div>`;
+    };
+    const ownHTML = sug.own.length ? `<div class="ft-mic-sub-t">Aus deinen Lebensmitteln · übliche Menge</div>${sug.own.map(row).join('')}` : '';
+    const moreHTML = sug.more.length ? `<div class="ft-mic-sub-t">Weitere gute Quellen · pro Portion</div>${sug.more.map(row).join('')}` : '';
+    if (ownHTML || moreHTML) suggestHTML = sdCardHTML(st.pct >= 100 ? 'Gute Quellen' : 'So bekommst du mehr', '', ownHTML + moreHTML);
+  }
+
+  const infoHTML = `<div class="ft-mic-info">${def.info}<span class="ft-mic-ref-src">Referenz: DGE/ÖGE 2025, ${ftMicroSex === 'w' ? 'Frauen' : 'Männer'} 25–50 J.${def.ul ? ` · Höchstmenge (EFSA): ${ftMicroFmt(def.ul, def.unit)}` : ''}${def.k === 'a' ? ' (gilt nur für Retinol)' : ''}</span></div>`;
+
+  // Nachbar-Nährstoffe zum schnellen Durchblättern
+  const order = FT_MICRO_DEFS.map(d => d.k);
+  const pos = order.indexOf(key);
+  const prevK = order[(pos - 1 + order.length) % order.length], nextK = order[(pos + 1) % order.length];
+
+  app.innerHTML = `
+    <div class="sd-head">
+      <button class="back-btn-icon" id="ftMicBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+      <h2 class="sd-title">${def.name}</h2>
+      <span class="ft-mic-nav">
+        <button class="ft-mic-nav-btn" data-mic-go="${prevK}" type="button" aria-label="${FT_MICRO_DEF[prevK].name}">‹</button>
+        <button class="ft-mic-nav-btn" data-mic-go="${nextK}" type="button" aria-label="${FT_MICRO_DEF[nextK].name}">›</button>
+      </span>
+    </div>
+    <div class="sd-seg">${Object.keys(FT_PERIOD_LABELS).map(p =>
+      `<button class="period-btn sd-seg-btn ${ftStatsPeriod === p ? 'active' : ''}" data-ft-period="${p}" type="button">${FT_PERIOD_LABELS[p]}</button>`).join('')}</div>
+    ${heroHTML}
+    ${chartHTML}
+    ${sourcesHTML}
+    ${suggestHTML}
+    ${infoHTML}
+  `;
+  document.getElementById('ftMicBack').onclick = () => history.back();
+  app.querySelectorAll('[data-ft-period]').forEach(b => {
+    b.onclick = () => { ftStatsPeriod = b.dataset.ftPeriod; renderFoodMicro(key); };
+  });
+  app.querySelectorAll('[data-mic-go]').forEach(b => {
+    b.onclick = () => { replaceView('foodMicro', { key: b.dataset.micGo }); renderFoodMicro(b.dataset.micGo); window.scrollTo(0, 0); };
+  });
+  const m = document.getElementById('ftMicSrcMore');
+  if (m) m.onclick = () => { ftMicroSourcesExpanded = true; renderFoodMicro(key); };
+  const l = document.getElementById('ftMicSrcLess');
+  if (l) l.onclick = () => { ftMicroSourcesExpanded = false; renderFoodMicro(key); };
+}
+
+/* ============ Mengen-Dialog: was steckt in dieser Portion? ============ */
+function ftMicroQtyPreviewHTML(food, amountG){
+  if (!food || !amountG) return '';
+  const prof = ftMicroProfile(food.id, food.name);
+  if (!prof) return '';
+  const f = amountG / 100;
+  const top = FT_MICRO_DEFS.filter(d => d.kind !== 'limit')
+    .map(d => ({ d, pct: prof.arr[FT_MICRO_IDX[d.k]] * f / ftMicroRef(d) * 100 }))
+    .filter(x => x.pct >= 10)
+    .sort((a, b) => b.pct - a.pct).slice(0, 4);
+  if (!top.length) return '';
+  return `<div class="qty-preview-micro">${prof.src === 'est' ? '≈ ' : ''}${top.map(x => `<span>${x.d.short} <b>${Math.round(x.pct)} %</b></span>`).join('')}</div>`;
+}

@@ -579,8 +579,10 @@ function renderFoodStats(){
       `<button class="period-btn sd-seg-btn ${ftStatsPeriod === p ? 'active' : ''}" data-ft-period="${p}" type="button">${FT_PERIOD_LABELS[p]}</button>`).join('')}</div>
     ${macroDays.length ? heroHTML : '<div class="history-empty">Noch keine Einträge in diesem Zeitraum.</div>'}
     ${donutSectionHTML}
+    ${typeof ftMicroSectionHTML === 'function' ? ftMicroSectionHTML(periodDays) : ''}
     ${accHTML ? `<div class="ft-acc-group">${accHTML}</div>` : ''}
   `;
+  if (typeof ftWireMicroSection === 'function') ftWireMicroSection(app);
   app.querySelectorAll('[data-ftacc]').forEach(btn => {
     btn.onclick = () => {
       const k = btn.dataset.ftacc;

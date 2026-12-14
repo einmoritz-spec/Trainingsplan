@@ -561,6 +561,7 @@ function ftOpenQuantityModal(food, editCtx, opts){
       <div class="qty-preview-kcal">${kcal} kcal</div>
       <div class="qty-preview-macros"><span>P ${p}g</span><span>K ${c}g</span><span>F ${f}g</span></div>
       ${extraParts.length ? `<div class="qty-preview-extra">${extraParts.join(' · ')}</div>` : ''}
+      ${typeof ftMicroQtyPreviewHTML === 'function' ? ftMicroQtyPreviewHTML(food, amountG) : ''}
     `;
   }
   gInput.addEventListener('input', updatePreview);

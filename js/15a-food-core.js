@@ -129,6 +129,7 @@ async function initFoodTracker(){
   ftAutoMeals = autoMeals || { breakfast: null, lunch: null, dinner: null, snacks: null };
   ftMealCollapseOverride = mealCollapse || {};
   ftOffMemCache = {};
+  if (typeof ftMicroLoadSettings === 'function') await ftMicroLoadSettings();
   foodTrackerLoaded = true;
   // Erst NACHDEM alles geladen ist (braucht ftSavedMeals, um eine Auto-Mahlzeits-ID aufzulösen)
   // den Rest des aktuellen Monats mit den konfigurierten Auto-Mahlzeiten vorausfüllen (siehe
@@ -599,6 +600,11 @@ function ftNormalizeOFF(product, code){
   if(n['fiber_100g'] !== undefined && n['fiber_100g'] !== null) f.fiber = ftRound1(n['fiber_100g']);
   if(n['sugars_100g'] !== undefined && n['sugars_100g'] !== null) f.sugar = ftRound1(n['sugars_100g']);
   if(n['salt_100g'] !== undefined && n['salt_100g'] !== null) f.salt = Math.round(n['salt_100g']*100)/100;
+  // Vom Hersteller deklarierte Vitamine/Mineralstoffe (v. a. bei angereicherten Produkten wie
+  // Pflanzendrinks oder Shots) — haben in der Mikronährstoff-Auswertung Vorrang vor der
+  // Schätzung, siehe ftMicroProfile() in 15e-food-micros.js.
+  const micro = (typeof ftMicroFromOFF === 'function') ? ftMicroFromOFF(n) : null;
+  if(micro) f.micro = micro;
   return f;
 }
 function ftRound1(n){ return Math.round(n*10)/10; }

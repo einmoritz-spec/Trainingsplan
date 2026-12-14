@@ -743,10 +743,14 @@ function loadScriptSequence(urls){
 const FOOD_TRACKER_SCRIPT_URLS = [
   'js/data/food-data.js', 'js/15a-food-core.js', 'js/15b-food-day.js',
   'js/15c-food-add.js', 'js/15d-food-stats.js',
+  // Vitamine & Mineralstoffe (Datenbasis + Auswertung) — braucht Funktionen aus 15a–15d.
+  'js/data/micro-data.js', 'js/15e-food-micros.js',
 ];
 let foodTrackerScriptsLoadPromise = null;
 function ensureFoodTrackerScriptsLoaded(){
-  if (typeof initFoodTracker === 'function') return Promise.resolve(true);
+  // Auf das LETZTE Modul der Liste prüfen statt auf initFoodTracker (15a) — sonst gälte das
+  // Modul schon als geladen, während die späteren Dateien noch nachgeladen werden.
+  if (typeof ftMicroSectionHTML === 'function') return Promise.resolve(true);
   if (!foodTrackerScriptsLoadPromise){
     // "Fraunces" (siehe Kommentar bei <link> in index.html) wird ausschließlich vom
     // Essenstracker-eigenen Design genutzt — lädt daher zusammen mit dem Modul hier statt über
