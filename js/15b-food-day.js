@@ -1010,8 +1010,11 @@ function ftSettingsBodyHTML(){
           <button class="wizard-choice ${ftMicroSex === 'm' ? 'selected' : ''}" data-ft-micro-sex="m">Männer</button>
           <button class="wizard-choice ${ftMicroSex === 'w' ? 'selected' : ''}" data-ft-micro-sex="w">Frauen</button>
         </div>
+        <label style="display:block; font-size:12px; color:var(--muted); margin:18px 0 8px;">Eigene Ziele</label>
+        ${ftMicroCustomListHTML()}
+        ${ftMicroHasCustom() ? `<button class="ft-btn-ghost" id="ftMicroResetAll" style="margin-top:10px;">Alle auf DGE-Werte zurücksetzen</button>` : ''}
       </div>
-    `, ftMicroSex === 'w' ? 'Frauen' : 'Männer') : ''}
+    `, ftMicroHasCustom() ? `${Object.keys(ftMicroCustom).length} eigene` : (ftMicroSex === 'w' ? 'Frauen' : 'Männer')) : ''}
 
     ${ftSettingsAccordionSection('design', 'Design', `
       <div style="padding:14px 16px;">
@@ -1220,6 +1223,15 @@ function ftWireDesignControls(wrap, refresh){
       if (history.state && (history.state.view === 'foodStats')) renderFoodStats();
     };
   });
+  const reStats = () => { if (history.state && history.state.view === 'foodStats') renderFoodStats(); };
+  wrap.querySelectorAll('[data-ft-micro-edit]').forEach(btn => {
+    btn.onclick = () => ftOpenMicroGoalModal(btn.dataset.ftMicroEdit, () => { reStats(); ftOpenSettingsSheet(); });
+  });
+  wrap.querySelectorAll('[data-ft-micro-del]').forEach(btn => {
+    btn.onclick = () => { ftMicroSetCustom(btn.dataset.ftMicroDel, null); refresh(); reStats(); };
+  });
+  const microReset = document.getElementById('ftMicroResetAll');
+  if (microReset) microReset.onclick = () => { Object.keys(ftMicroCustom).forEach(k => ftMicroSetCustom(k, null)); refresh(); reStats(); };
   wrap.querySelectorAll('[data-ft-theme-mode]').forEach(btn => {
     btn.onclick = async () => {
       const mode = btn.dataset.ftThemeMode;

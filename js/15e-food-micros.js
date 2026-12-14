@@ -80,18 +80,29 @@ const FT_MICRO_N = FT_MICRO_KEYS.length;
 
 /* ============ Einstellungen ============ */
 let ftMicroSex = 'm';
+// Eigene Ziele je Nährstoff (interne Einheit), ersetzen den DGE-Wert. Bei Natrium ist es die
+// Obergrenze. { k: Zahl }
+let ftMicroCustom = {};
 let ftMicroSettingsLoaded = false;
 async function ftMicroLoadSettings(){
   if (ftMicroSettingsLoaded) return;
   ftMicroSettingsLoaded = true;
   try { const s = await loadJSON('food:microSex', 'm'); if (s === 'w' || s === 'm') ftMicroSex = s; } catch(e){}
+  try { const c = await loadJSON('food:microCustom', {}); if (c && typeof c === 'object') ftMicroCustom = c; } catch(e){}
 }
+function ftMicroSetCustom(k, val){
+  if (val === null || !isFinite(val) || val <= 0) delete ftMicroCustom[k]; else ftMicroCustom[k] = val;
+  ftSave('microCustom', ftMicroCustom);
+}
+function ftMicroHasCustom(){ return Object.keys(ftMicroCustom).length > 0; }
 function ftMicroSetSex(sex){
   ftMicroSex = sex === 'w' ? 'w' : 'm';
   ftMicroCacheClear();
   ftSave('microSex', ftMicroSex);
 }
-function ftMicroRef(def){ return def.ref[ftMicroSex] ?? def.ref.m; }
+function ftMicroDgeRef(def){ return def.ref[ftMicroSex] ?? def.ref.m; }
+function ftMicroRef(def){ return def.kind !== 'limit' && ftMicroCustom[def.k] ? ftMicroCustom[def.k] : ftMicroDgeRef(def); }
+function ftMicroMax(def){ return ftMicroCustom[def.k] && def.kind === 'limit' ? ftMicroCustom[def.k] : def.max; }
 
 /* ============ Zahlen-Formatierung ============ */
 function ftMicroFmt(v, unit){
@@ -261,8 +272,8 @@ function ftMicroStatus(def, val){
   const ref = ftMicroRef(def);
   const pct = ref ? val / ref * 100 : 0;
   if (def.kind === 'limit'){
-    const over = val > def.max;
-    return { pct, barPct: Math.min(100, val / def.max * 100), level: over ? 'high' : 'ok', color: over ? 'var(--danger)' : 'var(--improve)' };
+    const max = ftMicroMax(def), over = val > max;
+    return { pct, barPct: Math.min(100, val / max * 100), level: over ? 'high' : 'ok', color: over ? 'var(--danger)' : 'var(--improve)' };
   }
   if (def.ul && val > def.ul) return { pct, barPct: 100, level: 'high', color: 'var(--danger)' };
   if (pct < 50) return { pct, barPct: pct, level: 'low', color: 'var(--danger)' };
@@ -416,12 +427,12 @@ function ftMicroSectionHTML(periodDays){
   const na = FT_MICRO_DEF.na, naSt = ftMicroStatus(na, vals.na);
   const saltG = Math.round(vals.na / 393.4 * 10) / 10;
   const naHTML = `<button class="ft-mic-tile ft-mic-salt" data-micro="na" type="button">
-    <span class="ft-mic-tile-top"><span class="ft-mic-name">Natrium <small>≈ ${saltG.toLocaleString('de-DE')} g Salz · max. 6 g</small></span><b class="ft-mic-pct ft-mic-${naSt.level}">${ftMicroFmt(vals.na, 'mg')}</b></span>
+    <span class="ft-mic-tile-top"><span class="ft-mic-name">Natrium <small>≈ ${saltG.toLocaleString('de-DE')} g Salz · max. ${(Math.round(ftMicroMax(na) / 393.4 * 10) / 10).toLocaleString('de-DE')} g</small></span><b class="ft-mic-pct ft-mic-${naSt.level}">${ftMicroFmt(vals.na, 'mg')}</b></span>
     <span class="ft-mic-track"><i style="width:${Math.max(2, naSt.barPct).toFixed(1)}%;background:${naSt.color}"></i></span>
   </button>`;
   const cov = Math.round(per.coverage * 100);
   return `<div class="sd-card ft-mic-card">
-    <div class="sd-card-head"><div class="dash-title">Vitamine & Mineralstoffe<span class="dash-sub">${periodDays <= 1 ? 'heute' : 'Ø pro Tag'} · % der DGE-Referenz</span></div>${cov < 100 ? `<span class="ft-mic-cov" title="Anteil der Kalorien mit Nährstoffdaten">${cov} % erfasst</span>` : ''}</div>
+    <div class="sd-card-head"><div class="dash-title">Vitamine & Mineralstoffe<span class="dash-sub">${periodDays <= 1 ? 'heute' : 'Ø pro Tag'} · % ${ftMicroHasCustom() ? 'deiner Ziele' : 'der DGE-Referenz'}</span></div>${cov < 100 ? `<span class="ft-mic-cov" title="Anteil der Kalorien mit Nährstoffdaten">${cov} % erfasst</span>` : ''}</div>
     ${focusHTML}
     <div class="ft-mic-grp">Vitamine</div>
     ${grid('vit')}
@@ -444,14 +455,14 @@ function goFoodMicro(key, push){
 
 // Säulen mit gestrichelter Referenzlinie (Tageswerte bzw. Wochen-/Monats-Ø)
 function ftMicroBarsHTML(points, def){
-  const ref = def.kind === 'limit' ? def.max : ftMicroRef(def);
+  const ref = def.kind === 'limit' ? ftMicroMax(def) : ftMicroRef(def);
   const vals = points.map(p => p.value);
   const max = Math.max(...vals, ref * 1.15, 0.0001);
   const thin = points.length > 8;
   // .sd-bar-area ist 96 px hoch, darunter 16 px Beschriftung (siehe styles.css)
   const refPos = (16 + ref / max * 96).toFixed(1);
   return `<div class="ft-mic-bars-wrap">
-    <div class="ft-mic-ref" style="bottom:${refPos}px"><span>${def.kind === 'limit' ? 'max.' : 'Ref.'} ${ftMicroFmt(ref, def.unit)}</span></div>
+    <div class="ft-mic-ref" style="bottom:${refPos}px"><span>${def.kind === 'limit' ? 'max.' : ftMicroCustom[def.k] ? 'Ziel' : 'Ref.'} ${ftMicroFmt(ref, def.unit)}</span></div>
     <div class="sd-bars ft-mic-bars">${points.map((p, i) => {
       const st = ftMicroStatus(def, p.value);
       const h = p.value > 0 ? Math.max(2, p.value / max * 100) : 0;
@@ -507,30 +518,31 @@ function renderFoodMicro(key){
   const kd = prev && prev.count ? dashPctDelta(val || null, prev.avg[idx] || null) : { diff: null };
   const prevLbl = { week: 'zur Vorwoche', month: 'zum Vormonat', quarter: 'zum Vorquartal', year: 'zum Vorjahr' }[ftStatsPeriod] || '';
 
+  const custom = !!ftMicroCustom[key];
   let headline, sub;
   if (def.kind === 'limit'){
     const salt = val / 393.4;
-    headline = val > def.max ? 'Mehr als empfohlen' : 'Im Rahmen';
-    sub = `≈ ${(Math.round(salt * 10) / 10).toLocaleString('de-DE')} g Salz · Orientierung max. 6 g`;
+    headline = val > ftMicroMax(def) ? 'Mehr als empfohlen' : 'Im Rahmen';
+    sub = `≈ ${(Math.round(salt * 10) / 10).toLocaleString('de-DE')} g Salz · max. ${(Math.round(ftMicroMax(def) / 393.4 * 10) / 10).toLocaleString('de-DE')} g`;
   } else if (st.level === 'high'){
     headline = 'Über der Höchstmenge';
     sub = `EFSA-Höchstmenge ${ftMicroFmt(def.ul, def.unit)} pro Tag`;
   } else {
     headline = st.pct >= 100 ? 'Gut versorgt' : st.pct >= 80 ? 'Fast erreicht' : st.pct >= 50 ? 'Etwas zu wenig' : 'Deutlich zu wenig';
-    sub = st.pct >= 100 ? (st.pct < 101 ? 'Referenz genau erreicht' : `${Math.round(st.pct - 100)} % über der Referenz`) : `Es fehlen ≈ ${ftMicroFmt(ref - val, def.unit)} pro Tag`;
+    sub = st.pct >= 100 ? (st.pct < 101 ? 'Referenz genau erreicht' : `${Math.round(st.pct - 100)} % über ${custom ? 'deinem Ziel' : 'der Referenz'}`) : `Es fehlen ≈ ${ftMicroFmt(ref - val, def.unit)} pro Tag`;
   }
   const ringR = 50.5, ringC = 2 * Math.PI * ringR;
-  const ringFrac = Math.min(1, (def.kind === 'limit' ? val / def.max : st.pct / 100)) || 0;
+  const ringFrac = Math.min(1, (def.kind === 'limit' ? val / ftMicroMax(def) : st.pct / 100)) || 0;
   const heroHTML = per.count ? `<div class="dash-hero ft-hero">
     <div class="dash-hero-top"><span class="dash-title">${isDay ? 'Heute' : `Ø pro Tag · ${FT_PERIOD_LABELS[ftStatsPeriod]}`}</span>${kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${prevLbl}`) : ''}</div>
     <div class="ft-hero-body">
       <div class="ft-ring"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--surface-2)" stroke-width="11"/><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="${st.color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(ringC * ringFrac).toFixed(1)} ${ringC.toFixed(1)}" transform="rotate(-90 56 56)"/></svg>
-        <div class="ft-ring-c"><b>${def.kind === 'limit' ? ftMicroFmt(val, def.unit).replace(' ', '&nbsp;') : Math.round(st.pct) + ' %'}</b><span>${def.kind === 'limit' ? 'Natrium' : 'der Referenz'}</span></div></div>
+        <div class="ft-ring-c"><b>${def.kind === 'limit' ? ftMicroFmt(val, def.unit).replace(' ', '&nbsp;') : Math.round(st.pct) + ' %'}</b><span>${def.kind === 'limit' ? 'Natrium' : custom ? 'deines Ziels' : 'der Referenz'}</span></div></div>
       <div class="ft-mic-hero-txt">
         <div class="ft-mic-headline" style="color:${st.color}">${headline}</div>
         <div class="ft-mic-sub">${sub}</div>
         <div class="ft-mic-kv"><span>Ø ${isDay ? 'heute' : 'pro Tag'}</span><b>${ftMicroFmt(val, def.unit)}</b></div>
-        <div class="ft-mic-kv"><span>${def.kind === 'limit' ? 'Schätzwert' : 'Referenz'}</span><b>${def.range ? def.range + ' ' + def.unit : ftMicroFmt(ref, def.unit)}</b></div>
+        <button class="ft-mic-kv ft-mic-goal" id="ftMicGoalBtn" type="button"><span>${custom ? 'Dein Ziel' : def.kind === 'limit' ? 'Obergrenze' : 'Referenz'}<i class="ft-mic-pen">${ftIconPencil()}</i></span><b>${def.kind === 'limit' ? ftMicroFmt(ftMicroMax(def), def.unit) : (def.range && !custom) ? def.range + ' ' + def.unit : ftMicroFmt(ref, def.unit)}</b></button>
       </div>
     </div>
   </div>` : '<div class="history-empty">Noch keine Einträge in diesem Zeitraum.</div>';
@@ -578,7 +590,7 @@ function renderFoodMicro(key){
     if (ownHTML || moreHTML) suggestHTML = sdCardHTML(st.pct >= 100 ? 'Gute Quellen' : 'So bekommst du mehr', '', ownHTML + moreHTML);
   }
 
-  const infoHTML = `<div class="ft-mic-info">${def.info}<span class="ft-mic-ref-src">Referenz: DGE/ÖGE 2025, ${ftMicroSex === 'w' ? 'Frauen' : 'Männer'} 25–50 J.${def.ul ? ` · Höchstmenge (EFSA): ${ftMicroFmt(def.ul, def.unit)}` : ''}${def.k === 'a' ? ' (gilt nur für Retinol)' : ''}</span></div>`;
+  const infoHTML = `<div class="ft-mic-info">${def.info}<span class="ft-mic-ref-src">${custom ? `Dein Ziel · DGE/ÖGE 2025: ${def.kind === 'limit' ? ftMicroFmt(def.max, def.unit) : ftMicroFmt(ftMicroDgeRef(def), def.unit)}` : `Referenz: DGE/ÖGE 2025, ${ftMicroSex === 'w' ? 'Frauen' : 'Männer'} 25–50 J.`}${def.ul ? ` · Höchstmenge (EFSA): ${ftMicroFmt(def.ul, def.unit)}` : ''}${def.k === 'a' ? ' (gilt nur für Retinol)' : ''}</span></div>`;
 
   // Nachbar-Nährstoffe zum schnellen Durchblättern
   const order = FT_MICRO_DEFS.map(d => d.k);
@@ -603,6 +615,8 @@ function renderFoodMicro(key){
     ${infoHTML}
   `;
   document.getElementById('ftMicBack').onclick = () => history.back();
+  const goalBtn = document.getElementById('ftMicGoalBtn');
+  if (goalBtn) goalBtn.onclick = () => ftOpenMicroGoalModal(key, () => renderFoodMicro(key));
   app.querySelectorAll('[data-ft-period]').forEach(b => {
     b.onclick = () => { ftStatsPeriod = b.dataset.ftPeriod; renderFoodMicro(key); };
   });
@@ -627,4 +641,46 @@ function ftMicroQtyPreviewHTML(food, amountG){
     .sort((a, b) => b.pct - a.pct).slice(0, 4);
   if (!top.length) return '';
   return `<div class="qty-preview-micro">${prof.src === 'est' ? '≈ ' : ''}${top.map(x => `<span>${x.d.short} <b>${Math.round(x.pct)} %</b></span>`).join('')}</div>`;
+}
+
+/* ============ Eigenes Ziel je Nährstoff ============ */
+function ftOpenMicroGoalModal(key, onDone){
+  const def = FT_MICRO_DEF[key];
+  const isLimit = def.kind === 'limit';
+  const dge = isLimit ? def.max : ftMicroDgeRef(def);
+  // Natrium lieber als Salz eingeben — so steht es auf jeder Verpackung
+  const toUi = v => isLimit ? Math.round(v / 393.4 * 10) / 10 : v;
+  const fromUi = v => isLimit ? v * 393.4 : v;
+  const unit = isLimit ? 'g Salz' : def.unit;
+  const cur = ftMicroCustom[key] ? toUi(ftMicroCustom[key]) : '';
+  ftOpenOverlay(`
+    <div class="modal" id="ftMicGoalModal">
+      <div class="modal-head"><div class="modal-title">${def.name} · ${isLimit ? 'Obergrenze' : 'Tagesziel'}</div><button class="sheet-close" id="ftMicGoalClose">${ftIconX()}</button></div>
+      <div class="modal-body">
+        <div class="ft-mic-goal-input"><input class="qty-input" id="ftMicGoalInput" type="number" inputmode="decimal" step="any" placeholder="${toUi(dge).toLocaleString('de-DE')}" value="${cur}"><span>${unit}</span></div>
+        <div class="qty-preview-extra" style="margin:8px 0 14px;">DGE/ÖGE 2025: ${toUi(dge).toLocaleString('de-DE')} ${unit}${def.ul ? ` · Höchstmenge ${ftMicroFmt(def.ul, def.unit)}` : ''}</div>
+        <button class="ft-btn-primary" id="ftMicGoalSave">Speichern</button>
+        ${cur !== '' ? `<button class="ft-btn-ghost" id="ftMicGoalReset">DGE-Wert verwenden</button>` : ''}
+      </div>
+    </div>`, { type: 'modal' });
+  const inp = document.getElementById('ftMicGoalInput');
+  document.getElementById('ftMicGoalClose').onclick = ftCloseOverlay;
+  const done = () => { ftCloseOverlay(); if (onDone) onDone(); };
+  document.getElementById('ftMicGoalSave').onclick = () => {
+    const v = parseFloat(String(inp.value).replace(',', '.'));
+    ftMicroSetCustom(key, isFinite(v) && v > 0 ? fromUi(v) : null);
+    done();
+  };
+  const r = document.getElementById('ftMicGoalReset');
+  if (r) r.onclick = () => { ftMicroSetCustom(key, null); done(); };
+}
+// Liste der eigenen Ziele für die Einstellungen
+function ftMicroCustomListHTML(){
+  const keys = FT_MICRO_DEFS.filter(d => ftMicroCustom[d.k]);
+  if (!keys.length) return `<div class="no-results" style="text-align:left; padding:0;">Eigene Ziele setzt du auf der Seite des jeweiligen Nährstoffs (Statistik → antippen → Ziel).</div>`;
+  return keys.map(d => `<div class="result-row">
+      <div class="result-main"><div class="result-name">${d.name}</div><div class="result-sub">${d.kind === 'limit' ? `max. ${(Math.round(ftMicroCustom[d.k] / 393.4 * 10) / 10).toLocaleString('de-DE')} g Salz` : ftMicroFmt(ftMicroCustom[d.k], d.unit)} · DGE ${d.kind === 'limit' ? '6 g Salz' : ftMicroFmt(ftMicroDgeRef(d), d.unit)}</div></div>
+      <button class="result-star" data-ft-micro-edit="${d.k}" title="Bearbeiten">${ftIconPencil()}</button>
+      <button class="result-star" data-ft-micro-del="${d.k}" title="Auf DGE-Wert zurücksetzen">${ftIconTrash()}</button>
+    </div>`).join('');
 }

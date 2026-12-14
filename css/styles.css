@@ -3154,6 +3154,13 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-mic-ref-src{ display:block; margin-top:8px; font-size:11px; opacity:.75; }
 .qty-preview-micro{ display:flex; flex-wrap:wrap; justify-content:center; gap:3px 12px; margin-top:7px; font-size:0.72rem; color:var(--muted); }
 .qty-preview-micro b{ color:var(--text); font-weight:600; }
+.ft-mic-goal{ width:100%; margin:0; background:none; box-shadow:none; border-left:none; border-right:none; border-bottom:none; border-radius:0; cursor:pointer; text-align:left; }
+.ft-mic-goal span{ display:inline-flex; align-items:center; gap:5px; }
+.ft-mic-pen{ display:inline-flex; width:12px; height:12px; opacity:.6; }
+.ft-mic-pen svg{ width:12px; height:12px; }
+.ft-mic-goal-input{ display:flex; align-items:center; gap:10px; }
+.ft-mic-goal-input .qty-input{ flex:1; }
+.ft-mic-goal-input span{ font:13px 'JetBrains Mono', monospace; color:var(--muted); white-space:nowrap; }
 /* Trainingsdetail (renderSessionDetail) */
 .sdx-icons{ display:flex; gap:6px; flex-shrink:0; }
 .sdx-ico{ width:34px; height:34px; border-radius:10px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; padding:0; }
