@@ -71,6 +71,7 @@ function renderFoodTracker(navDirection){
       </div>
       ${copyPrevBtnHTML}
       ${FT_MEAL_KEYS.map(ftMealHTML).join('')}
+      ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
       ${extraNutrientsHTML}
     </div>
   `;
@@ -98,6 +99,7 @@ function renderFoodTracker(navDirection){
     const saveBtn = document.getElementById('saveMeal_'+meal);
     if(saveBtn) saveBtn.onclick = ()=>ftOpenSaveMealPrompt(meal);
   });
+  if (typeof ftWireSuppDay === 'function') ftWireSuppDay(ftCurrentDate, () => renderFoodTracker());
   document.querySelectorAll('[data-split-undo]').forEach(btn=>{
     btn.onclick = (ev)=>{ ev.stopPropagation(); ftUndoSplitMeal(btn.dataset.splitUndo); };
   });
@@ -1010,6 +1012,8 @@ function ftSettingsBodyHTML(){
           <button class="wizard-choice ${ftMicroSex === 'm' ? 'selected' : ''}" data-ft-micro-sex="m">Männer</button>
           <button class="wizard-choice ${ftMicroSex === 'w' ? 'selected' : ''}" data-ft-micro-sex="w">Frauen</button>
         </div>
+        <label style="display:block; font-size:12px; color:var(--muted); margin:18px 0 8px;">Supplements</label>
+        <button class="ft-btn-ghost" id="ftSuppFromSettings" style="margin:0;">${ftSupps.length ? `${ftSupps.length} Supplement${ftSupps.length === 1 ? '' : 's'} verwalten` : 'Supplements hinzufügen'}</button>
         <label style="display:block; font-size:12px; color:var(--muted); margin:18px 0 8px;">Eigene Ziele</label>
         ${ftMicroCustomListHTML()}
         ${ftMicroHasCustom() ? `<button class="ft-btn-ghost" id="ftMicroResetAll" style="margin-top:10px;">Alle auf DGE-Werte zurücksetzen</button>` : ''}
@@ -1230,6 +1234,8 @@ function ftWireDesignControls(wrap, refresh){
   wrap.querySelectorAll('[data-ft-micro-del]').forEach(btn => {
     btn.onclick = () => { ftMicroSetCustom(btn.dataset.ftMicroDel, null); refresh(); reStats(); };
   });
+  const suppBtn = document.getElementById('ftSuppFromSettings');
+  if (suppBtn) suppBtn.onclick = () => ftOpenSuppManager(() => { if (history.state && history.state.view === 'foodTracker') renderFoodTracker(); });
   const microReset = document.getElementById('ftMicroResetAll');
   if (microReset) microReset.onclick = () => { Object.keys(ftMicroCustom).forEach(k => ftMicroSetCustom(k, null)); refresh(); reStats(); };
   wrap.querySelectorAll('[data-ft-theme-mode]').forEach(btn => {

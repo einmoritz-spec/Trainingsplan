@@ -130,6 +130,7 @@ async function initFoodTracker(){
   ftMealCollapseOverride = mealCollapse || {};
   ftOffMemCache = {};
   if (typeof ftMicroLoadSettings === 'function') await ftMicroLoadSettings();
+  if (typeof ftSuppLoad === 'function') await ftSuppLoad();
   foodTrackerLoaded = true;
   // Erst NACHDEM alles geladen ist (braucht ftSavedMeals, um eine Auto-Mahlzeits-ID aufzulösen)
   // den Rest des aktuellen Monats mit den konfigurierten Auto-Mahlzeiten vorausfüllen (siehe
@@ -1227,6 +1228,10 @@ function ftBuildExportPayload(){
     // zeigte ein Antippen eines solchen Eintrags nach einem Reimport "Lebensmittel nicht mehr
     // verfügbar", obwohl die Daten selbst (Name, kcal, Menge) weiterhin korrekt angezeigt wurden.
     offCache: ftOffCache,
+    // Supplements, eigene Nährstoff-Ziele und Bezugsgröße (15e/15f)
+    supplements: typeof ftSupps !== 'undefined' ? { items: ftSupps, log: ftSuppLog } : undefined,
+    microCustom: typeof ftMicroCustom !== 'undefined' ? ftMicroCustom : undefined,
+    microSex: typeof ftMicroSex !== 'undefined' ? ftMicroSex : undefined,
   };
 }
 // Übernimmt ein per ftBuildExportPayload() (oder kompatibel) erzeugtes Essenstracker-
@@ -1247,6 +1252,13 @@ async function ftApplyImportedData(food){
   // sogar noch vorhandene, funktionierende Einträge kaputt machen. Nur überschreiben, wenn die
   // Datei tatsächlich welche mitbringt.
   if (food.offCache) ftOffCache = food.offCache;
+  if (food.supplements && typeof ftSupps !== 'undefined'){
+    ftSupps = food.supplements.items || []; ftSuppLog = food.supplements.log || {};
+    ftSave('supplements', { items: ftSupps, log: ftSuppLog });
+  }
+  if (food.microCustom && typeof ftMicroCustom !== 'undefined'){ ftMicroCustom = food.microCustom; ftSave('microCustom', ftMicroCustom); }
+  if (food.microSex && typeof ftMicroSex !== 'undefined'){ ftMicroSex = food.microSex; ftSave('microSex', ftMicroSex); }
+  if (typeof ftMicroCacheClear === 'function') ftMicroCacheClear();
   foodTrackerLoaded = true;
   await Promise.all([
     // BUGFIX: schreibt jetzt direkt korrekt gechunkt (siehe writeFoodDayChunks(), 01-storage.js)
