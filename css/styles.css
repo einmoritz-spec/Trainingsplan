@@ -3218,7 +3218,9 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-se-pk-chips{ display:flex; flex-wrap:wrap; gap:5px; }
 .ft-se-pk-chips button{ margin:0; padding:4px 10px; border-radius:999px; border:1px solid var(--border); background:var(--surface); box-shadow:none; color:var(--text); font-size:12.5px; cursor:pointer; }
 .ft-se-seg{ margin:0; }
-.ft-se-seg .sd-seg-btn{ font-size:12px; padding:8px 3px; white-space:nowrap; }
+.ft-se-seg{ gap:2px; }
+.ft-se-seg .sd-seg-btn{ flex:1 1 auto; min-width:auto; font-size:12px; padding:8px 4px; white-space:nowrap; }
+@media (max-width:380px){ .ft-se-seg .sd-seg-btn{ font-size:11px; padding:8px 2px; } }
 .ft-se-field input::-webkit-outer-spin-button, .ft-se-field input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
 .ft-se-field input{ -moz-appearance:textfield; appearance:textfield; }
 .ft-se-line{ display:flex; align-items:center; gap:10px; margin-top:10px; font-size:13.5px; color:var(--muted); }
