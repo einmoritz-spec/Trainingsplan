@@ -386,15 +386,24 @@ function openSessionEntryEditor(session, exerciseId, newEntry){
   function render(){
     const planEx = plan.exercises.find(x => x.id === draftEntry.exerciseId);
     const isTime = draftEntry.type === 'time';
+    const isCardio = isTime && !!(planEx && planEx.cardioMachine);
     const noWeight = !!(planEx && planEx.noWeight);
     // Reihenfolge Wdh vor kg, passend zur Anzeige an anderer Stelle in der App (z. B.
     // "10×20kg" in der Trainingsdetail-Liste, siehe setsLine weiter unten in dieser Datei).
     const setsHTML = draftEntry.sets.map((set, si) => isTime ? `
       <div class="set-row set-row-time" data-set="${si}">
         <span class="set-idx">${si+1}</span>
-        <input type="number" inputmode="numeric" enterkeyhint="done" placeholder="Sekunden" value="${set.seconds ?? ''}" data-field="seconds" data-si="${si}">
+        <div class="set-dur" data-si="${si}">${durationFieldsHTML(set.seconds, isCardio)}</div>
         <button class="icon-x" data-removeset="${si}" aria-label="Satz ${si+1} entfernen">✕</button>
       </div>
+      ${isCardio && cardioFieldsFor(planEx).length ? `
+      <div class="set-cardio-extra" data-set="${si}">
+        ${cardioFieldsFor(planEx).map(f => `
+          <div class="set-cardio-field">
+            <label>${f.label}</label>
+            <input type="number" inputmode="decimal" enterkeyhint="done" step="${f.step}" min="${f.min ?? 0}" ${f.max !== undefined ? `max="${f.max}"` : ''} value="${set[f.key] ?? ''}" data-field="${f.key}" data-si="${si}">
+          </div>`).join('')}
+      </div>` : ''}
     ` : `
       <div class="set-row" data-set="${si}">
         <span class="set-idx">${si+1}</span>
@@ -415,7 +424,7 @@ function openSessionEntryEditor(session, exerciseId, newEntry){
     const setsHeaderHTML = draftEntry.sets.length ? (isTime ? `
       <div class="sets-header sets-header-time">
         <span class="sets-header-cell">#</span>
-        <span class="sets-header-cell">Sek.</span>
+        <span class="sets-header-cell">${isCardio ? 'Dauer' : 'Zeit'}</span>
         <span class="sets-header-cell"></span>
         <span class="sets-header-cell"></span>
       </div>
@@ -471,6 +480,12 @@ function openSessionEntryEditor(session, exerciseId, newEntry){
         draftEntry.sets.splice(si, 1);
         render();
       };
+    });
+    document.querySelectorAll('#sessionEntryEditorSets .set-dur').forEach(dur => {
+      const si = Number(dur.dataset.si);
+      dur.querySelectorAll('[data-mmss]').forEach(input => {
+        input.oninput = () => { draftEntry.sets[si].seconds = readDurationFields(dur); };
+      });
     });
     document.querySelectorAll('#sessionEntryEditorSets input[data-field]').forEach(input => {
       input.oninput = () => {

@@ -273,6 +273,28 @@ function cardioLiveHTML(m){
   return exact.join('') + (approx.length ? `<span class="cardio-live-approx">≈</span>${approx.join('')}` : '');
 }
 
+/* ---------- Dauer-Eingabe Std : Min : Sek ----------
+   Kardio-Zeiten werden in Stunden, Minuten und Sekunden eingegeben (vorher nur Min : Sek bzw.
+   reine Sekunden — "1:05" war dadurch schnell 1 Minute statt 1 Stunde). withHours = false für
+   kurze Zeit-Übungen (Plank): dann nur Min : Sek. Überlaufende Werte (z. B. 90 Min) werden beim
+   Lesen einfach mitgerechnet und beim nächsten Anzeigen sauber als 1:30:00 dargestellt. */
+function durationFieldsHTML(seconds, withHours){
+  const has = seconds != null && seconds !== '';
+  const sec = has ? Math.max(0, Math.round(Number(seconds))) : 0;
+  const h = Math.floor(sec / 3600), m = withHours ? Math.floor((sec % 3600) / 60) : Math.floor(sec / 60), s = sec % 60;
+  const inp = (key, ph, val, max) => `<input type="number" inputmode="numeric" enterkeyhint="done" placeholder="${ph}" min="0"${max ? ` max="${max}"` : ''} value="${has ? val : ''}" data-mmss="${key}" aria-label="${ph}">`;
+  const sep = '<span class="set-mmss-sep">:</span>';
+  return `<div class="set-mmss${withHours ? ' set-hms' : ''}">${withHours ? inp('h', 'Std', h) + sep : ''}${inp('min', 'Min', withHours ? String(m).padStart(2, '0') : m)}${sep}${inp('sec', 'Sek', String(s).padStart(2, '0'), 59)}</div>`;
+}
+// Liest die Felder aus durationFieldsHTML() (beliebiger Container) → Sekunden oder null (alle leer).
+function readDurationFields(container){
+  if (!container) return null;
+  const els = ['h', 'min', 'sec'].map(k => container.querySelector(`[data-mmss="${k}"]`));
+  if (els.every(el => !el || el.value === '')) return null;
+  const v = el => (el && el.value !== '' ? Math.max(0, Number(el.value) || 0) : 0);
+  return Math.round(v(els[0]) * 3600 + v(els[1]) * 60 + v(els[2]));
+}
+
 /* ---------------------------------------------------
    KARDIO-STOPPUHR
    ---------------------------------------------------

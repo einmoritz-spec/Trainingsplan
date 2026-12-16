@@ -58,11 +58,7 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
       </button>
       ` : currentPlanEx && currentPlanEx.cardioMachine ? `
       <div class="mmss-field-row">
-        <div class="set-mmss">
-          <input type="number" inputmode="numeric" enterkeyhint="done" placeholder="Min" min="0" value="${set.seconds != null ? Math.floor(set.seconds / 60) : ''}" data-mmss="min">
-          <span class="set-mmss-sep">:</span>
-          <input type="number" inputmode="numeric" enterkeyhint="done" placeholder="Sek" min="0" max="59" value="${set.seconds != null ? String(set.seconds % 60).padStart(2,'0') : ''}" data-mmss="sec">
-        </div>
+        ${durationFieldsHTML(set.seconds, true)}
         <button type="button" class="seconds-timer-btn" data-start-timer="${si}" aria-label="Stoppuhr für Satz ${si+1} starten">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path><path d="M9 2h6"></path></svg>
         </button>
@@ -140,11 +136,9 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
     const setRow = document.querySelector(`#currentSets .set-row[data-set="${si}"]`);
     const extraRow = document.querySelector(`#currentSets .set-cardio-extra[data-set="${si}"]`);
     const probe = { ...entry.sets[si] };
-    const minEl = setRow && setRow.querySelector('[data-mmss="min"]');
-    const secEl = setRow && setRow.querySelector('[data-mmss="sec"]');
-    if (minEl && secEl){
-      const hasTime = minEl.value !== '' || secEl.value !== '';
-      probe.seconds = hasTime ? (Number(minEl.value || 0) * 60 + Number(secEl.value || 0)) : null;
+    const durEl = setRow && setRow.querySelector('.set-mmss');
+    if (durEl){
+      probe.seconds = readDurationFields(durEl);
     } else if (probe.sw){
       probe.seconds = Math.floor(cardioSwElapsedMs(probe.sw) / 1000);
     }
@@ -215,17 +209,16 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
     // allen anderen Zeit-Übungen (Verlauf, Rekorde, PDF etc. bleiben dadurch unverändert).
     const minEl = row.querySelector('[data-mmss="min"]');
     const secEl = row.querySelector('[data-mmss="sec"]');
+    const durEl = row.querySelector('.set-mmss');
     if (minEl && secEl){
       const commit = () => {
-        const min = minEl.value === '' ? 0 : Number(minEl.value);
-        const sec = secEl.value === '' ? 0 : Number(secEl.value);
-        const seconds = (minEl.value === '' && secEl.value === '') ? null : (min * 60 + sec);
+        const seconds = readDurationFields(durEl);
         // Wie bei Gewicht/Wdh: Dauer direkt beim Eintragen in Folge-Sätze übernehmen.
         applySetValueAndPropagate(entry, si, { seconds });
         persistActiveSession();
         refreshCurrentSets(); // reine Werteingabe, siehe Kommentar oben
       };
-      [minEl, secEl].forEach(el => {
+      durEl.querySelectorAll('[data-mmss]').forEach(el => {
         el.onkeydown = (ev) => { if (ev.key === 'Enter'){ ev.preventDefault(); el.blur(); } };
         el.onchange = commit;
         el.oninput = () => refreshCardioDistanceDisplay(si);

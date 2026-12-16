@@ -3625,3 +3625,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .cardio-recent-time{ font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:700; color:var(--text); flex-shrink:0; }
 .sd-hbar-row[data-exname]{ cursor:pointer; }
 .cardio-grid-4 .sd-stat-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+/* Dauer-Eingabe Std : Min : Sek (durationFieldsHTML(), 04b-cardio.js) */
+.set-dur{ min-width:0; }
+.set-hms{ gap:3px; }
+.set-hms input{ padding:10px 2px; }

@@ -573,7 +573,7 @@ function openAddPastSessionWizard(replaceParentOverlay){
             ${isTime ? `
               <div class="sets-header sets-header-time">
                 <span class="sets-header-cell">#</span>
-                <span class="sets-header-cell">Sek.</span>
+                <span class="sets-header-cell">${isCardio ? 'Dauer' : 'Zeit'}</span>
                 <span class="sets-header-cell"></span>
                 <span class="sets-header-cell"></span>
               </div>` : `
@@ -595,7 +595,7 @@ function openAddPastSessionWizard(replaceParentOverlay){
             setsEl.innerHTML = sets.map((s, si) => isTime ? `
               <div class="set-row set-row-time" data-set="${si}">
                 <span class="set-idx">${si + 1}</span>
-                <input type="number" inputmode="numeric" enterkeyhint="done" placeholder="Sekunden" value="${s.seconds ?? ''}" data-field="seconds" data-si="${si}">
+                <div class="set-dur" data-si="${si}">${durationFieldsHTML(s.seconds, isCardio)}</div>
                 <button class="icon-x" data-removeset="${si}" aria-label="Satz ${si + 1} entfernen" ${isCardio ? 'style="visibility:hidden;"' : ''}>✕</button>
               </div>
               ${cardioFields.length ? `
@@ -617,6 +617,17 @@ function openAddPastSessionWizard(replaceParentOverlay){
             `).join('');
             setsEl.querySelectorAll('[data-removeset]').forEach(btn => {
               btn.onclick = () => { sets.splice(Number(btn.dataset.removeset), 1); renderSets(); };
+            });
+            setsEl.querySelectorAll('.set-dur').forEach(dur => {
+              const si = Number(dur.dataset.si);
+              dur.querySelectorAll('[data-mmss]').forEach(input => {
+                input.oninput = () => { sets[si].seconds = readDurationFields(dur); };
+                input.onchange = () => {
+                  const val = readDurationFields(dur);
+                  if (val !== null) applySetValueAndPropagate({ sets }, si, { seconds: val });
+                  else sets[si].seconds = null;
+                };
+              });
             });
             setsEl.querySelectorAll('input[data-field]').forEach(input => {
               // oninput: Wert sofort im Draft merken, aber OHNE Neu-Rendern — sonst würde

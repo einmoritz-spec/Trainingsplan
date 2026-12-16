@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v169: Kardio-Dauer überall als Std : Min : Sek (Training, Nachbearbeiten inkl. Gerätefeldern, Nachtragen).
  * v168: Kardio: Schätzung von Strecke, Schritte, Höhenmeter und kcal je Gerät (js/04b-cardio.js),
  *       Kardio-Stoppuhr mit Pause/Fertig (übersteht Neuladen), eigene Kardio-Statistik (js/08g-stats-cardio.js).
  * v110: Statistik-Dashboard (js/08d-stats-dashboard.js).
@@ -308,7 +309,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v168';
+const CACHE_NAME = 'trainingsplan-cache-v169';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
