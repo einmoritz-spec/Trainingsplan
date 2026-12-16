@@ -220,6 +220,14 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
+    id: 'cardio', view: 'cardioStats', detect: '.sd-hero', optional: true,
+    steps: [
+      { sel: '.sd-hero', title: 'Kardio', text: 'Deine Kardio-Zeit im gewählten Zeitraum.' },
+      { sel: '#app .sd-card', title: 'Geschätzt', text: 'Strecke, Schritte und kcal – berechnet aus Dauer, Tempo, Neigung, Strecke oder Stufen des Geräts und deinen Körperdaten.' },
+      { sel: '#app .sd-card ~ .sd-card', title: 'Auswertungen', text: 'Minuten pro Woche, Zeit je Gerät, letzte Einheiten und Bestwerte. Gerät antippen öffnet den Verlauf.' }
+    ]
+  },
+  {
     id: 'workouts', view: 'workoutsOverview', detect: '.workouts-filter-row', optional: true,
     steps: [
       { sel: '.workouts-filter-row', title: 'Filtern', text: 'Nach Jahr oder Kategorie filtern.' },

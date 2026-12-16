@@ -380,6 +380,7 @@ function openIncompleteSetsPrompt(problems, proceedFn){
 
 async function endSession(){
   accrueExerciseTime(); // letzte offene Übung bis zum Beenden noch einbuchen
+  finalizeCardioStopwatches(active); // noch laufende Kardio-Stoppuhren übernehmen (04b-cardio.js)
   clearInterval(timerHandle);
   clearInterval(restInterval);
   restState = null;

@@ -51,6 +51,11 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
       <span class="set-idx">${isSuggestSet ? `<svg class="perf-suggest-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4"></path><path d="M5 11l7-7 7 7"></path></svg>` : si+1}</span>
       ${isSuggestSet ? `
       <input type="number" inputmode="numeric" enterkeyhint="done" id="perfSuggestSeconds" value="${perfSuggestion.seconds}" aria-label="Sekunden">
+      ` : currentPlanEx && currentPlanEx.cardioMachine && set.sw ? `
+      <button type="button" class="cardio-sw-chip ${set.sw.start ? 'running' : 'paused'}" data-cardio-sw="${ei}:${si}" data-open-sw="${si}" aria-label="Stoppuhr öffnen">
+        <span class="cardio-sw-dot"></span><span class="cardio-sw-chip-time">${fmtDuration(Math.floor(cardioSwElapsedMs(set.sw) / 1000))}</span>
+        <span class="cardio-sw-chip-state">${set.sw.start ? 'läuft' : 'Pause'}</span>
+      </button>
       ` : currentPlanEx && currentPlanEx.cardioMachine ? `
       <div class="mmss-field-row">
         <div class="set-mmss">
@@ -87,10 +92,9 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
           <input type="number" inputmode="decimal" enterkeyhint="done" step="${f.step}" min="${f.min ?? 0}" ${f.max !== undefined ? `max="${f.max}"` : ''} value="${set[f.key] ?? ''}" data-field="${f.key}">
         </div>
       `).join('')}
-      ${currentPlanEx.cardioMachine === 'laufband' ? `
-        <div class="set-cardio-distance" id="cardioDistance${si}">${cardioDistanceKm(currentPlanEx, set) != null ? `≈ ${cardioDistanceKm(currentPlanEx, set).toLocaleString('de-DE')} km` : ''}</div>
-      ` : ''}
     </div>` : ''}
+    ${currentPlanEx && currentPlanEx.cardioMachine && !isSuggestSet ? `
+    <div class="cardio-live" id="cardioLive${si}">${cardioLiveHTML(cardioSetMetrics(currentPlanEx, set, { seconds: set.sw ? Math.floor(cardioSwElapsedMs(set.sw) / 1000) : set.seconds, rpe: cardioEntryRpe(entry) }))}</div>` : ''}
   ` : `
     <div class="set-row ${rpeShown ? 'has-rpe' : ''} ${set.done ? 'set-done' : ''} ${isSuggestSet ? 'perf-suggest-active' : ''}" data-set="${si}">
       <span class="set-idx">${isSuggestSet ? `<svg class="perf-suggest-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V4"></path><path d="M5 11l7-7 7 7"></path></svg>` : (set.warmup ? 'WU' : si+1)}</span>
@@ -126,25 +130,28 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
    ohne die komplette Verkabelungslogik zu duplizieren.
 --------------------------------------------------- */
 function wireCurrentSetsInputs(entry, ei, currentPlanEx){
-  // Aktualisiert die Live-Distanzanzeige (≈ X km) beim Laufband anhand der GERADE
-  // getippten Werte (nicht erst nach dem Speichern) — liest Minuten/Sekunden und Tempo
-  // direkt aus dem DOM, da diese über zwei getrennte Zeilen (.set-row/.set-cardio-extra)
-  // verteilt sind.
+  // Aktualisiert die Live-Zeile (≈ km · Schritte · kcal) eines Kardio-Satzes anhand der GERADE
+  // getippten Werte (nicht erst nach dem Speichern) — liest Minuten/Sekunden und die Gerätefelder
+  // direkt aus dem DOM, da diese über zwei getrennte Zeilen (.set-row/.set-cardio-extra) verteilt sind.
   function refreshCardioDistanceDisplay(si){
-    if (!currentPlanEx || currentPlanEx.cardioMachine !== 'laufband') return;
-    const distEl = document.getElementById(`cardioDistance${si}`);
-    if (!distEl) return;
+    if (!currentPlanEx || !currentPlanEx.cardioMachine) return;
+    const liveEl = document.getElementById(`cardioLive${si}`);
+    if (!liveEl) return;
     const setRow = document.querySelector(`#currentSets .set-row[data-set="${si}"]`);
     const extraRow = document.querySelector(`#currentSets .set-cardio-extra[data-set="${si}"]`);
+    const probe = { ...entry.sets[si] };
     const minEl = setRow && setRow.querySelector('[data-mmss="min"]');
     const secEl = setRow && setRow.querySelector('[data-mmss="sec"]');
-    const speedEl = extraRow && extraRow.querySelector('[data-field="speed"]');
-    const min = minEl && minEl.value !== '' ? Number(minEl.value) : 0;
-    const sec = secEl && secEl.value !== '' ? Number(secEl.value) : 0;
-    const speed = speedEl && speedEl.value !== '' ? Number(speedEl.value) : null;
-    const hasTime = !!((minEl && minEl.value !== '') || (secEl && secEl.value !== ''));
-    const dist = (speed != null && hasTime) ? Math.round(speed * ((min*60+sec)/3600) * 100)/100 : null;
-    distEl.textContent = dist != null ? `≈ ${dist.toLocaleString('de-DE')} km` : '';
+    if (minEl && secEl){
+      const hasTime = minEl.value !== '' || secEl.value !== '';
+      probe.seconds = hasTime ? (Number(minEl.value || 0) * 60 + Number(secEl.value || 0)) : null;
+    } else if (probe.sw){
+      probe.seconds = Math.floor(cardioSwElapsedMs(probe.sw) / 1000);
+    }
+    if (extraRow) extraRow.querySelectorAll('input[data-field]').forEach(el => {
+      probe[el.dataset.field] = el.value === '' ? null : Number(el.value);
+    });
+    liveEl.innerHTML = cardioLiveHTML(cardioSetMetrics(currentPlanEx, probe, { rpe: cardioEntryRpe(entry) }));
   }
 
   const currentSetsEl = document.getElementById('currentSets');
@@ -177,6 +184,8 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
       input.onchange = () => {
         const val = input.value === '' ? null : Number(input.value);
         const field = input.dataset.field;
+        // Läuft gerade die Kardio-Stoppuhr, zählt der alte Wert bis jetzt (Ø-Tempo etc.).
+        if (entry.sets[si] && entry.sets[si].sw) cardioSwFieldChanged(entry.sets[si], field, val);
         // Trägt den Wert direkt beim Eintragen (kein Abhaken nötig) in diesen Satz ein
         // und schreibt ihn wie beim Abhaken automatisch in alle direkt folgenden, noch
         // leeren bzw. nur automatisch befüllten Sätze fort (applySetValueAndPropagate).
@@ -197,7 +206,7 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
           const volEl = row.querySelector('.set-vol');
           if (volEl) volEl.textContent = setMetricValue(reps, weight, currentPlanEx, activeSetMetricMode) ?? '–';
         };
-      } else if (input.dataset.field === 'speed'){
+      } else if (currentPlanEx && currentPlanEx.cardioMachine){
         input.oninput = () => refreshCardioDistanceDisplay(si);
       }
     });
@@ -221,21 +230,20 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
         el.onchange = commit;
         el.oninput = () => refreshCardioDistanceDisplay(si);
       });
-      const cardioTimerBtn = row.querySelector('.mmss-field-row .seconds-timer-btn');
-      if (cardioTimerBtn) cardioTimerBtn.onclick = () => {
-        openPlankTimerOverlay((sec) => {
-          minEl.value = Math.floor(sec / 60);
-          secEl.value = String(sec % 60).padStart(2, '0');
-          applySetValueAndPropagate(entry, si, { seconds: sec });
-          // autoCheckSetAfterTimer hakt den Satz zusätzlich ab (siehe dort) — das ändert den
-          // erledigt-Status (Bilderleiste, ggf. automatischer Pausetimer), betrifft also mehr
-          // als nur #currentSets. Bleibt deshalb bewusst beim vollen renderActive().
-          autoCheckSetAfterTimer(entry, ei, si);
-          persistActiveSession();
-          renderActive();
-        });
-      };
     }
+    // Kardio-Stoppuhr (openCardioStopwatch(), 04b-cardio.js): startet über den Uhr-Knopf, der
+    // laufende/pausierte Chip öffnet sie wieder. "Fertig" schreibt die Zeit in den Satz und hakt
+    // ihn ab — autoCheckSetAfterTimer ändert den erledigt-Status (Bilderleiste, ggf. Pausetimer),
+    // betrifft also mehr als nur #currentSets, daher der volle renderActive().
+    const openSw = () => openCardioStopwatch(ei, si, (sec) => {
+      if (sec > 0) autoCheckSetAfterTimer(entry, ei, si);
+      persistActiveSession();
+      renderActive();
+    });
+    const cardioTimerBtn = row.querySelector('.mmss-field-row .seconds-timer-btn');
+    if (cardioTimerBtn) cardioTimerBtn.onclick = openSw;
+    const swChip = row.querySelector('[data-open-sw]');
+    if (swChip){ swChip.onclick = openSw; cardioSwEnsureTicker(); }
     if (entry.type === 'time' && !(minEl && secEl)){
       const secondsInput = row.querySelector('[data-field="seconds"]');
       const timerBtn = row.querySelector('.seconds-timer-btn');
@@ -269,6 +277,8 @@ function wireCurrentSetsButtons(entry, ei, currentPlanEx){
   scope.querySelectorAll('[data-checkset]').forEach(btn => {
     btn.onclick = () => {
       const si = Number(btn.dataset.checkset);
+      // Abhaken bei laufender/pausierter Kardio-Stoppuhr übernimmt die gestoppte Zeit.
+      if (entry.sets[si].sw) cardioSwFinish(entry.sets[si], cardioFieldsFor(currentPlanEx));
       const wasDone = entry.sets[si].done;
       entry.sets[si].done = !wasDone;
       if (!wasDone){

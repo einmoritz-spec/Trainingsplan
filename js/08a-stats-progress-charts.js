@@ -35,6 +35,9 @@ function shortDate(iso){
 // tatsächlich ein Zusatzgewicht eingetragen (z. B. Gewichtsweste), wird das weiterhin mit
 // angezeigt — nur der Fall "kein Gewicht eingetragen" wird ohne "×0kg" dargestellt.
 function formatSetsLine(entry, planEx){
+  if (planEx && planEx.cardioMachine){
+    return entry.sets.map(s => [s.seconds ? fmtSec(s.seconds) : '', cardioSetSummary(planEx, s)].filter(Boolean).join(' · ')).join(' | ');
+  }
   if (entry.type === 'time'){
     return entry.sets.map(s => fmtSec(s.seconds)).join(' · ');
   }
@@ -334,13 +337,28 @@ function exerciseHistory(name){
       const e = s.entries.find(e => e.name === name);
       if (isTime){
         const valid = e.sets.filter(st => st.seconds);
-        return {
+        const out = {
           date: s.date,
           deload: !!s.deloadUsed,
           isTime: true,
           maxSeconds: Math.max(...valid.map(st => st.seconds)),
           totalSeconds: valid.reduce((a,st) => a + st.seconds, 0)
         };
+        // Kardio: Strecke/Tempo/Leistung/Schritte/Höhenmeter/kcal je Einheit (04b-cardio.js)
+        if (planEx && planEx.cardioMachine){
+          const m = cardioEntryMetrics(e, planEx, s.date);
+          if (m){
+            const key = cardioMachineKey(planEx);
+            out.cardioDistance = m.distanceKm ? Math.round(m.distanceKm * 100) / 100 : 0;
+            out.cardioSpeed = (key === 'laufband' || key === 'fahrrad') && m.distanceKm && m.seconds ? Math.round(m.distanceKm / (m.seconds / 3600) * 10) / 10 : 0;
+            const w = m.sets.filter(x => x.watts).map(x => x.watts);
+            out.cardioPower = key === 'rudern' && w.length ? Math.round(w.reduce((a, v) => a + v, 0) / w.length) : 0;
+            out.cardioSteps = m.steps ? Math.round(m.steps) : 0;
+            out.cardioClimb = m.climbM ? Math.round(m.climbM) : 0;
+            out.cardioKcal = m.kcal && cardioKcalShown() ? Math.round(m.kcal) : 0;
+          }
+        }
+        return out;
       }
       const m = computeExerciseMetrics(e, planEx);
       return {

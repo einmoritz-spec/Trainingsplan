@@ -75,24 +75,22 @@ function cardioFieldsFor(planEx){
   const cfg = planEx && planEx.cardioMachine && cardioMachineConfig(planEx.cardioMachine);
   return cfg ? cfg.fields : [];
 }
-// Distanz nur beim Laufband automatisch berechenbar (Tempo × Zeit) — bei Crosstrainer/Fahrrad/
-// Rudern gibt es kein Tempo-Feld, daher keine sinnvolle Distanz herleitbar.
+// Strecke eines Kardio-Satzes in km — eingetragen (Fahrrad/Rudern: Feld "Strecke"), aus Tempo ×
+// Zeit (Laufband) oder geschätzt (Crosstrainer: Schritte × Schrittlänge). Stairmaster hat keine
+// waagerechte Strecke (dort zählen Höhenmeter). Rechenmodell: cardioEstimate(), 04b-cardio.js.
 function cardioDistanceKm(planEx, set){
-  if (!planEx || planEx.cardioMachine !== 'laufband') return null;
-  if (!set || set.speed == null || set.seconds == null) return null;
-  return Math.round(set.speed * (set.seconds / 3600) * 100) / 100;
+  const m = cardioSetMetrics(planEx, set);
+  return (m && m.distanceKm != null) ? Math.round(m.distanceKm * 100) / 100 : null;
 }
-// Kompakte Textzusammenfassung eines Kardio-Satzes (Zusatzwerte + ggf. Distanz) für
-// Verlauf/PDF-Tabelle — leerer String bei Nicht-Kardio-Übungen.
+// Kompakte Textzusammenfassung eines Kardio-Satzes (Gerätewerte + geschätzte Strecke/Schritte/
+// Höhenmeter) für Verlauf/PDF-Tabelle — leerer String bei Nicht-Kardio-Übungen.
 function cardioSetSummary(planEx, set){
+  if (!planEx || !planEx.cardioMachine || !set) return '';
   const fields = cardioFieldsFor(planEx);
-  if (!fields.length) return '';
   const parts = fields
-    .map(f => set[f.key] != null ? `${f.shortLabel} ${set[f.key]}${f.unit ? ' ' + f.unit : ''}` : null)
+    .map(f => set[f.key] != null ? `${f.shortLabel} ${String(set[f.key]).replace('.', ',')}${f.unit ? ' ' + f.unit : ''}` : null)
     .filter(Boolean);
-  const dist = cardioDistanceKm(planEx, set);
-  if (dist != null) parts.push(`≈ ${dist.toLocaleString('de-DE')} km`);
-  return parts.join(' · ');
+  return parts.concat(cardioDerivedParts(cardioSetMetrics(planEx, set))).join(' · ');
 }
 
 

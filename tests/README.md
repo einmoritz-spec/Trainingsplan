@@ -58,6 +58,7 @@ bewusst nicht Teil dieses leichtgewichtigen Setups.
 | `effective-set-weight.test.js` | `effectiveSetWeight` — unterstützte/Eigenkörpergewicht-Übungen, inkl. Kniebeugen (volles Körpergewicht) und Multipresse-Gerätegewicht | `js/04-utils.js` |
 | `set-volume.test.js` | `setVolumeKg` — Trainingsvolumen, inkl. Verdopplung bei einseitigen/wechselseitigen Übungen (Ausfallschritte, einarmiges Rudern/Curls) | `js/04-utils.js` |
 | `formatting.test.js` | `parseGermanNumber`, `formatGermanNumber`, `fmtDuration` | `js/04-utils.js` |
+| `cardio-estimates.test.js` | `cardioEstimate` — Kardio-Schätzung (Strecke, Schritte, Höhenmeter, kcal) je Gerät gegen Referenzwerte (Compendium, ACSM, Concept2) | `js/04b-cardio.js` |
 | `week-bucket.test.js` | `weekBucket` (Kalenderwochen-Zuordnung für Monatsbericht/-übersicht) | `js/08a-stats-progress-charts.js` |
 
 ## Weitere Tests ergänzen

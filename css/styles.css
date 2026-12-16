@@ -3551,3 +3551,77 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .wk-main div:first-child{ font-size:15px; font-weight:500; }
 .wk-main div:last-child{ font:12.5px var(--font-app, 'Inter', sans-serif); color:var(--muted); margin-top:3px; }
 .wk-dur{ font:13px var(--font-app, 'Inter', sans-serif); color:var(--muted); }
+
+/* ---------- Kardio: Live-Zeile, Stoppuhr-Chip, Stoppuhr (js/04b-cardio.js) ---------- */
+.cardio-live{
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; margin:-4px 0 12px 28px;
+  font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--muted); min-height:0;
+}
+.cardio-live:empty{ display:none; }
+.cardio-live b{ color:var(--text); font-weight:600; }
+.cardio-live-approx{ color:var(--accent); font-weight:700; margin-right:-6px; }
+.cardio-sw-chip{
+  width:100%; min-width:0; display:flex; align-items:center; gap:8px; padding:0 12px; min-height:40px;
+  border:1px solid var(--accent); border-radius:8px; background:color-mix(in srgb, var(--accent) 10%, transparent);
+  color:var(--accent); font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:700; cursor:pointer;
+}
+.cardio-sw-chip-time{ flex:1; text-align:left; }
+.cardio-sw-chip-state{ font-family:inherit; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; opacity:.75; }
+.cardio-sw-dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); flex-shrink:0; }
+.cardio-sw-chip.running .cardio-sw-dot{ animation: cardioSwPulse 1.4s ease-in-out infinite; }
+.cardio-sw-chip.paused{ color:var(--text); border-color:var(--border); background:var(--surface-2); }
+.cardio-sw-chip.paused .cardio-sw-dot{ background:var(--muted); }
+@keyframes cardioSwPulse{ 0%,100%{ opacity:1; } 50%{ opacity:.25; } }
+
+.cardio-sw-overlay{
+  position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:20px;
+  background:rgba(10,10,12,0.72); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+}
+.cardio-sw-inner{ width:100%; max-width:360px; text-align:center; }
+.cardio-sw-head{ position:relative; display:flex; justify-content:center; align-items:center; min-height:32px; }
+.cardio-sw-label{ font-size:12px; text-transform:uppercase; letter-spacing:1.5px; color:var(--muted); max-width:75%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cardio-sw-min{
+  position:absolute; right:0; top:0; width:32px; height:32px; border:none; border-radius:9px;
+  background:var(--surface-2); color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.cardio-sw-time{
+  font-family:'JetBrains Mono', monospace; font-size:68px; font-weight:700; color:var(--accent);
+  letter-spacing:2px; line-height:1.1; margin:14px 0 6px; transition:opacity .2s ease;
+}
+.cardio-sw-overlay.paused .cardio-sw-time{ opacity:.45; }
+.cardio-sw-stats{ display:flex; justify-content:center; gap:8px; margin:10px 0 18px; min-height:0; }
+.cardio-sw-stats:empty{ display:none; }
+.cardio-sw-stat{ flex:1; max-width:110px; background:var(--surface); border:1px solid var(--border); border-radius:11px; padding:9px 6px; display:flex; flex-direction:column; gap:1px; }
+.cardio-sw-stat b{ font-family:'JetBrains Mono', monospace; font-size:18px; color:var(--text); white-space:nowrap; }
+.cardio-sw-stat span{ font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+.cardio-sw-fields{ display:flex; justify-content:center; gap:10px; margin-bottom:20px; }
+.cardio-sw-field{ display:flex; flex-direction:column; gap:3px; }
+.cardio-sw-field span{ font-size:9px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted); }
+.cardio-sw-field input{
+  width:92px; background:var(--surface-2); border:1px solid var(--border); color:var(--text); border-radius:8px;
+  padding:9px 4px; font-family:'JetBrains Mono', monospace; font-size:15px; text-align:center;
+}
+.cardio-sw-field input:focus{ outline:2px solid var(--accent); outline-offset:1px; border-color:var(--accent); }
+.cardio-sw-actions{ display:flex; gap:10px; }
+.cardio-sw-actions .btn{ flex:1; margin:0; }
+.cardio-sw-actions .btn-primary{ padding:14px; }
+.cardio-sw-pause{ display:flex; align-items:center; justify-content:center; gap:7px; color:var(--text); }
+
+/* ---------- Kardio-Statistik (js/08g-stats-cardio.js) ---------- */
+.cardio-best{ display:flex; flex-direction:column; }
+.cardio-best-row{ display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border); cursor:pointer; }
+.cardio-best-row:first-child{ border-top:none; padding-top:2px; }
+.cardio-best-name{ flex:1; min-width:0; font-size:13.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cardio-best-vals{ display:flex; gap:6px; flex-shrink:0; }
+.cardio-best-val{ display:flex; flex-direction:column; align-items:flex-end; min-width:58px; }
+.cardio-best-val b{ font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--text); white-space:nowrap; }
+.cardio-best-val span{ font-size:9.5px; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; white-space:nowrap; }
+.cardio-recent-row{ display:flex; align-items:center; gap:10px; padding:10px 0; border-top:1px solid var(--border); cursor:pointer; }
+.cardio-recent-row:first-child{ border-top:none; padding-top:2px; }
+.cardio-recent-date{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); width:44px; flex-shrink:0; }
+.cardio-recent-main{ flex:1; min-width:0; }
+.cardio-recent-name{ font-size:13.5px; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cardio-recent-meta{ font-family:'JetBrains Mono', monospace; font-size:11px; color:var(--muted); margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cardio-recent-time{ font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:700; color:var(--text); flex-shrink:0; }
+.sd-hbar-row[data-exname]{ cursor:pointer; }
+.cardio-grid-4 .sd-stat-grid{ grid-template-columns:repeat(2, minmax(0, 1fr)); }

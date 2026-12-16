@@ -179,10 +179,16 @@ function dashboardTiles(){
     go: () => goStatsChart('time')
   });
 
-  // Strecke: nur, wenn überhaupt eine zurückgelegte Strecke erfasst wurde (Übungen mit
-  // "Strecke erfassbar" oder Laufband). Gesamtsumme + Veränderung der letzten 30 Tage.
+  // Kardio: Zeit der letzten 30 Tage + Minuten je Woche — eigene Seite mit Strecke/Schritte/kcal
+  // (08g-stats-cardio.js). Nur, wenn es überhaupt Kardio-Einheiten gibt.
+  const cardioTile = cardioDashboardTile(sorted, last30, prev30);
+  if (cardioTile) tiles.push(cardioTile);
+
+  // Strecke: nur, wenn außerhalb von Kardio eine Strecke erfasst wurde (Übungen mit "Strecke
+  // erfassbar", z. B. Ausfallschritte) — reine Kardio-Strecken stehen in der Kardio-Kachel.
+  // Gesamtsumme (inkl. Kardio) + Veränderung der letzten 30 Tage.
   const distTotal = sorted.reduce((a, s) => a + sessionDistanceKm(s), 0);
-  if (distTotal > 0){
+  if (distTotal > 0 && sorted.some(s => sessionNonCardioDistanceKm(s) > 0)){
     const dCur = last30.reduce((a, s) => a + sessionDistanceKm(s), 0);
     const dPrev = prev30.reduce((a, s) => a + sessionDistanceKm(s), 0);
     const dDiff = dCur - dPrev;

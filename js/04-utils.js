@@ -74,7 +74,8 @@ document.addEventListener('visibilitychange', () => {
    Unsicherheiten handelt) — bei AUS liefert estimateSessionKcal() überall konsequent null zurück, an ALLEN
    Anzeigestellen (Trainingsdetail, Zusammenfassungs-PDF, Essenstracker-Snapshot) verschwindet
    die Anzeige dann einfach, ganz ohne eigene Prüfung an jeder einzelnen Stelle.
-   Als Trainingsdauer je Übung wird e.timeSpentSec verwendet (siehe accrueExerciseTime(), zählt
+   Kardiogeräte rechnen nach eigenem Modell mit ihrer tatsächlichen Dauer (siehe 04b-cardio.js).
+   Als Trainingsdauer je (Kraft-)Übung wird e.timeSpentSec verwendet (siehe accrueExerciseTime(), zählt
    die Zeit, die die Übungskarte im aktiven Training geöffnet war — inkl. Satzpausen dieser
    Übung, was für eine Durchschnittsbetrachtung über die ganze Übung hinweg passt). Ältere, vor
    Einführung dieses Trackings gespeicherte Einheiten haben kein timeSpentSec (0/undefined) —
@@ -95,35 +96,11 @@ function kcalEstimateEnabled(){
 }
 const MET_STRENGTH = 5.0;       // Krafttraining allgemein (freie Gewichte/Maschinen), Mittelwert moderat–intensiv inkl. Satzpausen
 const MET_BODYWEIGHT = 4.0;     // Eigengewichtsübungen (Liegestütze, Klimmzüge etc.), moderat inkl. Satzpausen
-const MET_CARDIO_MACHINE = {
-  stepper: 5.0,       // Crosstrainer, moderat
-  fahrrad: 6.0,        // Fahrradergometer, moderat (Widerstandsstufe wird bewusst nicht mit einberechnet — zu grobe Datenlage)
-  rudern: 7.0,          // Rudergerät, moderat
-  stairmaster: 9.0      // Stairmaster, intensiv
-};
-// Laufband: MET anhand des eingetragenen Tempos (km/h) — grobe Stufen angelehnt an die
-// gängigen Compendium-Werte für Gehen/Laufen auf dem Laufband. Ohne eingetragenes Tempo (z. B.
-// nur Zeit erfasst) Rückfall auf einen mittleren Jogging-Wert.
-function estimateLaufbandMET(speedKmh){
-  if (speedKmh == null || speedKmh <= 0) return 7.0;
-  if (speedKmh < 4) return 2.0;
-  if (speedKmh < 5.5) return 3.0;
-  if (speedKmh < 6.5) return 3.5;
-  if (speedKmh < 8) return 6.0;
-  if (speedKmh < 9.5) return 8.0;
-  if (speedKmh < 11) return 9.8;
-  if (speedKmh < 12.5) return 11.0;
-  if (speedKmh < 14.5) return 11.8;
-  return 12.8;
-}
+// Kardiogeräte: eigenes Rechenmodell je Gerät (Tempo/Neigung, Strecke, Stufen, …), siehe
+// cardioEstimate() in 04b-cardio.js. metForEntry() liefert für sie nur noch den Compendium-
+// Standardwert (falls irgendwo ohne Satzdaten gebraucht).
 function metForEntry(entry, planEx){
-  if (planEx && planEx.cardioMachine){
-    if (planEx.cardioMachine === 'laufband'){
-      const speed = entry.sets && entry.sets[0] ? entry.sets[0].speed : null;
-      return estimateLaufbandMET(speed);
-    }
-    return MET_CARDIO_MACHINE[planEx.cardioMachine] ?? 6.0;
-  }
+  if (planEx && planEx.cardioMachine) return cardioMetProfile(cardioMachineKey(planEx)).def;
   if (planEx && (planEx.bodyweightExercise || planEx.noWeight)) return MET_BODYWEIGHT;
   return MET_STRENGTH;
 }
@@ -170,23 +147,37 @@ function estimateSessionKcal(session){
 // je Trainingsart, siehe computeKcalByMuscleGroup()/computeKcalPerMinuteByCategory() weiter
 // unten). estimateSessionKcal() selbst summiert nur noch das Ergebnis davon, damit die
 // eigentliche MET-/Faktor-Rechnung an genau einer Stelle steht.
+// Körpergewicht: das am Tag der Einheit gültige (Gewichtsverlauf, siehe bodyWeightOnDate()).
+// Zeit je Übung: Kardio = eingetragene bzw. gestoppte Dauer der Sätze (die tatsächliche
+// Belastung — nicht die Zeit, die die Übung insgesamt geöffnet war), sonst timeSpentSec. Übungen
+// ganz ohne eigene Zeit (alte Einheiten) teilen sich die restliche Trainingsdauer.
 function estimateSessionKcalBreakdown(session){
   if (!kcalEstimateEnabled()) return null;
-  const bw = plan && plan.bodyWeight;
-  if (!bw || !session || !session.entries || !session.entries.length) return null;
+  if (!plan || !plan.bodyWeight || !session || !session.entries || !session.entries.length) return null;
+  const bw = bodyWeightOnDate(session.date) || plan.bodyWeight;
   const bodyFactor = bodyCompositionKcalFactor(bw, plan.bodyHeightCm, plan.bodySex);
-  const entriesWithoutOwnTime = session.entries.filter(e => !e.timeSpentSec);
-  const fallbackSecPerEntry = entriesWithoutOwnTime.length
-    ? (session.durationSec || 0) / entriesWithoutOwnTime.length
-    : 0;
+  const planExes = session.entries.map(e => plan.exercises.find(x => x.id === e.exerciseId));
+  const ownSec = session.entries.map((e, i) => {
+    const cardio = planExes[i] && planExes[i].cardioMachine ? cardioEntrySeconds(e) : 0;
+    return cardio || e.timeSpentSec || 0;
+  });
+  const withoutOwn = ownSec.filter(v => !v).length;
+  const restSec = Math.max(0, (session.durationSec || 0) - ownSec.reduce((a, v) => a + v, 0));
+  const fallbackSecPerEntry = withoutOwn ? restSec / withoutOwn : 0;
   const out = [];
-  session.entries.forEach(e => {
-    const planEx = plan.exercises.find(x => x.id === e.exerciseId);
-    const sec = e.timeSpentSec || fallbackSecPerEntry;
+  session.entries.forEach((e, i) => {
+    const planEx = planExes[i];
+    const sec = ownSec[i] || fallbackSecPerEntry;
     if (!sec) return;
-    const met = metForEntry(e, planEx);
-    const rpeFactor = rpeEnabled() ? rpeIntensityFactor(avgRpeForSessions([{ entries: [e] }])) : 1;
-    const kcal = met * rpeFactor * bodyFactor * 3.5 * bw / 200 * (sec / 60);
+    let kcal;
+    if (planEx && planEx.cardioMachine){
+      const m = cardioEntryMetrics(e, planEx, session.date, { fallbackSeconds: cardioEntrySeconds(e) ? 0 : sec });
+      kcal = (m && m.kcal) || 0;
+    } else {
+      const met = metForEntry(e, planEx);
+      const rpeFactor = rpeEnabled() ? rpeIntensityFactor(avgRpeForSessions([{ entries: [e] }])) : 1;
+      kcal = met * rpeFactor * bodyFactor * 3.5 * bw / 200 * (sec / 60);
+    }
     out.push({ entry: e, planEx, sec, kcal });
   });
   return out;
@@ -549,17 +540,27 @@ function exerciseMuscleGroups(planEx){
   return [main, ...extra.filter(g => g && g !== main)];
 }
 // Zurückgelegte Strecke einer Einheit in km: eingetragene Strecke (set.distance in Metern, bei
-// Übungen mit "Strecke erfassbar", z. B. Ausfallschritte) plus die berechnete Laufband-Distanz.
+// Übungen mit "Strecke erfassbar", z. B. Ausfallschritte) plus die Kardio-Strecke (eingetragen,
+// aus Tempo × Zeit oder geschätzt, siehe cardioDistanceKm()).
+// Nur die Nicht-Kardio-Strecke (Dashboard: "Strecke"-Kachel nur, wenn es so etwas gibt).
+function sessionNonCardioDistanceKm(s){
+  let km = 0;
+  (s.entries || []).forEach(e => {
+    const planEx = plan.exercises.find(x => x.id === e.exerciseId);
+    if (planEx && planEx.cardioMachine) return;
+    (e.sets || []).forEach(st => { if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000; });
+  });
+  return km;
+}
 function sessionDistanceKm(s){
   let km = 0;
   (s.entries || []).forEach(e => {
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
     (e.sets || []).forEach(st => {
-      if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000;
       if (planEx && planEx.cardioMachine){
         const d = cardioDistanceKm(planEx, st);
         if (d) km += d;
-      }
+      } else if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000;
     });
   });
   return km;
@@ -571,8 +572,8 @@ function distanceByExercise(list){
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
     let km = 0;
     (e.sets || []).forEach(st => {
-      if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000;
       if (planEx && planEx.cardioMachine){ const d = cardioDistanceKm(planEx, st); if (d) km += d; }
+      else if (typeof st.distance === 'number' && st.distance > 0) km += st.distance / 1000;
     });
     if (km > 0) map[e.name] = (map[e.name] || 0) + km;
   }));

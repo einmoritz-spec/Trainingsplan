@@ -176,7 +176,7 @@ let exerciseProgressAutoFor = null;
 // und Zeit-Übungen wie Plank ("time", siehe isTime-Zweig in renderExerciseProgress()).
 const DEFAULT_PROGRESS_STAT_ORDER = {
   weight: ['maxWeight', 'cumulativeVolume', 'volume', 'volumeMax', 'volumeAvg', 'rm10Max', 'rm10Avg', 'rm1Max', 'rm1Avg', 'repsMax', 'repsAvg'],
-  time: ['maxTime', 'totalTime']
+  time: ['maxTime', 'totalTime', 'cardioDistance', 'cardioSpeed', 'cardioPower', 'cardioSteps', 'cardioClimb', 'cardioKcal']
 };
 // Generische Anzeigenamen der Statistiken — zentrale Quelle, damit dieselben Bezeichnungen sowohl
 // in den Einstellungen (globale Grundauswahl) als auch im Bearbeiten-Popup einzelner Übungen
@@ -189,7 +189,9 @@ const PROGRESS_STAT_LABELS = {
     rm1Max: '1RM Max (geschätzt)', rm1Avg: '1RM Ø (geschätzt)', repsMax: 'Wdh Max je Einheit', repsAvg: 'Wdh Ø je Einheit'
   },
   time: {
-    maxTime: 'Längste Haltezeit/Zeit je Einheit', totalTime: 'Gesamte Haltezeit/Zeit je Einheit'
+    maxTime: 'Längste Haltezeit/Zeit je Einheit', totalTime: 'Gesamte Haltezeit/Zeit je Einheit',
+    cardioDistance: 'Kardio: Strecke je Einheit', cardioSpeed: 'Kardio: Tempo Ø je Einheit', cardioPower: 'Kardio: Leistung Ø je Einheit',
+    cardioSteps: 'Kardio: Schritte je Einheit', cardioClimb: 'Kardio: Höhenmeter je Einheit', cardioKcal: 'Kardio: kcal je Einheit'
   }
 };
 // Aktuell gültige Reihenfolge (gespeichert + per Drag angepasst, siehe wireProgressStatsReorder()),
@@ -461,6 +463,26 @@ function renderExerciseProgress(name){
       maxTime: () => exAcc('maxTime', labels.maxTime, points, cssVar('--accent'), fmtSec, buildLineChart(points, cssVar('--accent'), fmtSec)),
       totalTime: () => exAcc('totalTime', labels.totalTime, totalPoints, cssVar('--accent'), fmtSec, buildLineChart(totalPoints, cssVar('--accent'), fmtSec))
     };
+    // Kardiogeräte: nur ein Satz je Einheit → "Dauer" statt Längste/Gesamte Haltezeit, dazu die
+    // geschätzten Werte (nur Diagramme, für die es Daten gibt).
+    if (planExForName && planExForName.cardioMachine){
+      labels = { ...PROGRESS_STAT_LABELS.time, maxTime: 'Dauer je Einheit', cardioDistance: 'Strecke je Einheit', cardioSpeed: 'Tempo Ø je Einheit',
+        cardioPower: 'Leistung Ø je Einheit', cardioSteps: 'Schritte je Einheit', cardioClimb: 'Höhenmeter je Einheit', cardioKcal: 'kcal je Einheit' };
+      delete chartsMap.totalTime;
+      const cardioFmt = {
+        cardioDistance: v => fmtCardioKm(v) || '0 m',
+        cardioSpeed: v => `${v.toLocaleString('de-DE')} km/h`,
+        cardioPower: v => `${v.toLocaleString('de-DE')} W`,
+        cardioSteps: v => Math.round(v).toLocaleString('de-DE'),
+        cardioClimb: v => `${Math.round(v).toLocaleString('de-DE')} m`,
+        cardioKcal: v => `${Math.round(v).toLocaleString('de-DE')} kcal`
+      };
+      Object.keys(cardioFmt).forEach(key => {
+        if (!hist.some(h => h[key] > 0)) return;
+        const pts = agg(key).filter(p => p.value > 0);
+        chartsMap[key] = () => exAcc(key, labels[key], pts, cssVar('--accent'), cardioFmt[key], buildLineChart(pts, cssVar('--accent'), cardioFmt[key]));
+      });
+    }
   } else {
     statType = 'weight';
     // Bei reinen Körpergewichtsübungen (noWeight ODER bodyweightExercise) OHNE jemals

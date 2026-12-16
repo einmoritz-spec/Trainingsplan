@@ -154,6 +154,9 @@ function dashboardFoodHTML(){
     </div>`;
 }
 function dashboardFoodWire(){
+  // Ohne aktiven/geladenen Essenstracker gibt es keine Kacheln — vorher lief dashFoodTiles()
+  // trotzdem und warf "ftTodayISO is not defined" ("Kleiner Fehler" beim Öffnen der Statistik).
+  if (!dashFoodAvailable()) return;
   const go = () => goFoodStats();
   ['cardFoodHero', 'cardFoodMacros'].forEach(id => { const el = document.getElementById(id); if (el) el.onclick = go; });
   dashFoodTiles().forEach(t => { const el = document.getElementById(t.id); if (el) el.onclick = t.go; });

@@ -138,6 +138,10 @@ function goKcalStats(push){
   // nicht — siehe den ReferenceError-Bug-Report dazu.
   Promise.all([ensureSessionsFullyLoaded(), isFoodTrackerEnabled() ? ftEnsureLoaded() : null]).then(renderKcalStats);
 }
+function goCardioStats(push){
+  if (push !== false) pushView('cardioStats');
+  ensureSessionsFullyLoaded().then(renderCardioStats);
+}
 function goProgressDetail(name, push){
   if (push !== false) pushView('progressDetail', { name });
   ensureSessionsFullyLoaded().then(() => renderExerciseProgress(name));
@@ -303,6 +307,7 @@ function renderViewByState(state){
     case 'muscleBalance': ensureSessionsFullyLoaded().then(renderMuscleBalance); break;
     case 'intensityStats': ensureSessionsFullyLoaded().then(renderIntensityStats); break;
     case 'kcalStats': Promise.all([ensureSessionsFullyLoaded(), isFoodTrackerEnabled() ? ftEnsureLoaded() : null]).then(renderKcalStats); break;
+    case 'cardioStats': ensureSessionsFullyLoaded().then(renderCardioStats); break;
     case 'progressDetail': ensureSessionsFullyLoaded().then(() => renderExerciseProgress(state.params.name)); break;
     case 'sessionDetail': ensureSessionsFullyLoaded().then(() => renderSessionDetail(state.params.id)); break;
     case 'sessionSummary': ensureSessionsFullyLoaded().then(() => {

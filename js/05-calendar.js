@@ -869,7 +869,7 @@ function computeMonthReportData(year, month){
   const topExercise = Object.entries(exerciseSetCounts).sort((a, b) => b[1] - a[1])[0] || null;
 
   // Cardio-Gesamtzeit/-Distanz des Monats — Distanz nur dort aufsummiert, wo überhaupt eine
-  // berechenbar ist (aktuell nur Laufband, siehe cardioDistanceKm()).
+  // bestimmbar ist (eingetragen, aus Tempo × Zeit oder geschätzt, siehe cardioDistanceKm()).
   let cardioSeconds = 0, cardioDistanceTotal = 0;
   monthSessions.forEach(s => s.entries.forEach(e => {
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);

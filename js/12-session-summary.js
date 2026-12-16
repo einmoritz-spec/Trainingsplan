@@ -118,7 +118,8 @@ function renderSessionSummary(session){
   const rowsHTML = exerciseHighlights.map(h => {
     const planEx = plan.exercises.find(x => x.id === h.exerciseId);
     const img = planEx && planEx.imageData;
-    const setsLine = h.isTime ? h.sets.map(s => fmtSec(s.seconds)).join(' · ') : h.sets.map(s => `${s.reps}×${s.weight ?? 0}kg`).join(' · ');
+    const setsLine = (planEx && planEx.cardioMachine) ? formatSetsLine({ type: 'time', sets: h.sets }, planEx)
+      : h.isTime ? h.sets.map(s => fmtSec(s.seconds)).join(' · ') : h.sets.map(s => `${s.reps}×${s.weight ?? 0}kg`).join(' · ');
     return `
       <div class="summary-row" data-exerciseid="${h.exerciseId}" role="button" tabindex="0">
         <div class="summary-row-media">

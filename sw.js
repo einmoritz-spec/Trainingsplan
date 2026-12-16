@@ -30,6 +30,8 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v168: Kardio: Schätzung von Strecke, Schritte, Höhenmeter und kcal je Gerät (js/04b-cardio.js),
+ *       Kardio-Stoppuhr mit Pause/Fertig (übersteht Neuladen), eigene Kardio-Statistik (js/08g-stats-cardio.js).
  * v110: Statistik-Dashboard (js/08d-stats-dashboard.js).
  * v109: Statistik 'Insgesamt': Werte pro Training statt aufsummiert, Trendlinie deutlicher, Y-Achse ab knapp unter Minimum.
  * v108: Trainingsbenachrichtigung standardmäßig aus.
@@ -306,7 +308,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v167';
+const CACHE_NAME = 'trainingsplan-cache-v168';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -319,6 +321,7 @@ const APP_SHELL = [
   './js/02-state-theme.js',
   './js/03-input-widgets.js',
   './js/04-utils.js',
+  './js/04b-cardio.js',
   './js/05-calendar.js',
   './js/06-navigation.js',
   './js/07-home.js',
@@ -328,6 +331,7 @@ const APP_SHELL = [
   './js/08d-stats-dashboard.js',
   './js/08e-stats-dashboard-food.js',
   './js/08f-stats-detail-ui.js',
+  './js/08g-stats-cardio.js',
   './js/09a-start-select.js',
   './js/09b-start-select-mode-settings.js',
   './js/09c-start-select-tiles.js',
