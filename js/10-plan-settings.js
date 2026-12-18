@@ -798,7 +798,7 @@ function renderSettings(){
   // Performancemodus-Logik (siehe checkPerformanceSuggestion(), 11a-active-session.js).
   const rpeOn = rpeEnabled();
   const themeLabel = currentThemeMode() === 'light' ? 'Hell' : 'Dunkel';
-  const darstellungBadge = `${themeLabel} · ${currentAccentColor().name}`;
+  const darstellungBadge = isSoftStyle() ? `Weich · ${themeLabel}` : `${themeLabel} · ${currentAccentColor().name}`;
   const numberModeLabels = { system: 'Normale Tastatur', wheel: 'Scroll-Rad', keypad: 'Ziffernblock', combo: 'Rad + Block' };
   const zahlBadge = numberModeLabels[numberInputMode()] || '';
   const homeOnTop = homeLayoutMode() !== 'historyFirst';
@@ -834,11 +834,17 @@ function renderSettings(){
     <div class="section-label" style="margin-top:0;">Design</div>
     ${settingsAccordionSection('darstellung', 'Darstellung', `
       <div style="text-align:left; padding:14px 16px;">
+        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Stil</label>
+        <div class="wizard-choice-list" style="margin-bottom:18px;">
+          <button class="wizard-choice ${!isSoftStyle() ? 'selected' : ''}" data-ui-style="classic">Klassisch</button>
+          <button class="wizard-choice ${isSoftStyle() ? 'selected' : ''}" data-ui-style="soft">Weich</button>
+        </div>
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Farbmodus</label>
         <div class="wizard-choice-list" style="margin-bottom:18px;">
           <button class="wizard-choice ${currentThemeMode() === 'dark' ? 'selected' : ''}" data-theme-mode="dark">Dunkel</button>
           <button class="wizard-choice ${currentThemeMode() === 'light' ? 'selected' : ''}" data-theme-mode="light">Hell</button>
         </div>
+        <div style="display:${isSoftStyle() ? 'none' : 'block'};">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Akzentfarbe</label>
         <button class="muscle-group-header" id="accentPickerToggle" type="button" style="margin-bottom:${accentPickerOpen ? '12px' : '0'};">
           <span class="mg-name" style="display:flex; align-items:center; gap:10px; font-family:inherit; font-size:14px; letter-spacing:normal;">
@@ -879,6 +885,7 @@ function renderSettings(){
           <span style="font-size:11px; color:var(--muted); white-space:nowrap;">Dunkler Text</span>
           <input type="range" id="accentContrastSlider" min="0" max="1" step="0.01" value="${currentAccentContrastThreshold()}" style="flex:1; accent-color: var(--accent);">
           <span style="font-size:11px; color:var(--muted); white-space:nowrap;">Weißer Text</span>
+        </div>
         </div>
       </div>
     `, darstellungBadge)}
@@ -1105,6 +1112,14 @@ function renderSettings(){
       const current = progressStatsHidden(type);
       const newHidden = willBeOn ? current.filter(k => k !== key) : [...current, key];
       await setProgressStatsHidden(type, newHidden);
+      renderSettings();
+    };
+  });
+  app.querySelectorAll('[data-ui-style]').forEach(btn => {
+    btn.onclick = async () => {
+      plan.uiStyle = btn.dataset.uiStyle === 'soft' ? 'soft' : 'classic';
+      await saveJSON('plan', plan);
+      applyTheme();
       renderSettings();
     };
   });

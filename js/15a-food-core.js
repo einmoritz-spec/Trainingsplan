@@ -941,7 +941,9 @@ function ftApplyTheme(){
     root.removeProperty('--surface-2');
     root.removeProperty('--border');
   }
-  ftSyncStatusBarColor(bgColor);
+  // Stil „Weich": gleiche festen Farben wie in der übrigen App (siehe applySoftStyle()).
+  const soft = (typeof applySoftStyle === 'function') ? applySoftStyle(ftCurrentThemeMode()) : null;
+  ftSyncStatusBarColor(soft || bgColor);
 }
 
 // Gesamtgewicht (g) einer Mahlzeit-Basis (Portion 1×) = Summe der hinterlegten Gramm-Mengen aller

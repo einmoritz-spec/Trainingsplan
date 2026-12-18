@@ -678,7 +678,8 @@ function renderHome(){
     <button class="brand-food-btn" id="btnFoodTracker" aria-label="Essenstracker" title="Essenstracker"></button>
   ` : '';
 
-  app.innerHTML = `
+  if (isSoftStyle()) app.innerHTML = softHomeHTML({ backupReminderHTML, foodOn });
+  else app.innerHTML = `
     <div class="${isHistoryFirst ? 'home-thumb-wrap' : ''}">
       <div class="brand" style="margin-bottom:${isHistoryFirst ? '20px' : '14px'};">
         <h1>Trainingsplan</h1>
@@ -720,6 +721,7 @@ function renderHome(){
   // Kopf-Icon ist unabhängig vom Mahlzeiten-Akkordeon jederzeit antippbar (auch BEVOR dieses
   // je aufgeklappt wurde) — anders als die Akkordeon-interaktionen unten kann das Modul hier
   // also noch ungeladen sein, deshalb über ftEnsureLoaded() statt direkt goFoodTracker().
+  if (document.getElementById('btnSoftFree')) document.getElementById('btnSoftFree').onclick = () => goFreeSelect();
   if (document.getElementById('btnFoodTracker')) document.getElementById('btnFoodTracker').onclick = () => ftEnsureLoaded().then(() => goFoodTracker());
   if (document.getElementById('btnBackupReminder')){
     // Führt direkt in die Einstellungen zum Exportieren-Button statt nur die Seite zu öffnen —

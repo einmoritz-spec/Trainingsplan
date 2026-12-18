@@ -415,6 +415,33 @@ function applyFontFamily(){
   document.documentElement.classList.toggle('font-override', font.id !== 'default');
 }
 
+// Stil „Weich" (Neumorphismus, css/soft.css) — als eigene Auswahl unter Einstellungen →
+// Darstellung → Stil. Das klassische Design bleibt unverändert und ist der Standard. Im Stil
+// „Weich" sind Akzent- und Hintergrundfarbe fest (Orange auf Grau, hell oder dunkel), weil
+// Licht und Schatten genau auf diese Töne abgestimmt sind; die eigenen Farben bleiben
+// gespeichert und gelten wieder, sobald man zurück auf „Klassisch" stellt.
+const SOFT_STYLE_BG = { light: '#D5D9D6', dark: '#26282C' };
+function isSoftStyle(){ return !!(plan && plan.uiStyle === 'soft'); }
+// Setzt bzw. entfernt data-style auf <html> und liefert im Stil „Weich" die Hintergrundfarbe
+// für Status-/Navigationsleiste (gleiches Format wie currentBgColor()), sonst null.
+function applySoftStyle(mode){
+  const html = document.documentElement;
+  if (!isSoftStyle()){ html.removeAttribute('data-style'); return null; }
+  html.setAttribute('data-style', 'soft');
+  const root = html.style;
+  ['--accent', '--accent-contrast', '--bg', '--surface', '--surface-2', '--border'].forEach(v => root.removeProperty(v));
+  return { id: 'soft', name: 'Weich', hex: SOFT_STYLE_BG[mode === 'light' ? 'light' : 'dark'] };
+}
+// Kurzes, leichtes Vibrieren beim Antippen von Knöpfen — nur im Stil „Weich" und nur, wo das
+// Gerät es kann (Android/Chrome). Unterstützt das „Reindrücken"-Gefühl der Knöpfe.
+(function installSoftHaptics(){
+  const SEL = 'button, .set-check, .toggle-switch, .week-strip-day, .history-row, .start-cell-split, .split-cell-btn, .thumb, .wizard-choice, .meal-add';
+  document.addEventListener('pointerdown', e => {
+    if (!isSoftStyle() || !navigator.vibrate) return;
+    if (e.target && e.target.closest && e.target.closest(SEL)){ try{ navigator.vibrate(6); }catch(_){} }
+  }, { passive: true });
+})();
+
 function applyTheme(){
   document.documentElement.setAttribute('data-theme', currentThemeMode());
   const accentHex = currentAccentColor().hex;
@@ -434,8 +461,9 @@ function applyTheme(){
     root.removeProperty('--surface-2');
     root.removeProperty('--border');
   }
+  const soft = applySoftStyle(currentThemeMode());
   applyFontFamily();
-  syncStatusBarColor(bgColor);
+  syncStatusBarColor(soft || bgColor);
   syncFullscreenForTheme();
 }
 
@@ -486,7 +514,7 @@ function applyTheme(){
 // - Android blendet im Vollbild auch die Navigationsleiste unten aus; beide lassen sich per
 //   Wischen vom Rand kurzzeitig wieder einblenden.
 function themeWantsFullscreen(){
-  return currentThemeMode() === 'light' || !!currentBgColor();
+  return currentThemeMode() === 'light' || !!currentBgColor() || isSoftStyle();
 }
 // wantOverride: Der Essenstracker hat ein eigenes Farbschema (ftSyncStatusBarColor(),
 // 15a-food-core.js) und reicht seinen eigenen Wunsch durch, damit dort dieselbe Regel gilt.

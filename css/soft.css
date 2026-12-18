@@ -1,0 +1,590 @@
+/* =========================================================================
+   Stil „Weich" (Neumorphismus) — nur aktiv mit html[data-style="soft"]
+   (Einstellungen → Darstellung → Stil). Das klassische Design bleibt unberührt.
+
+   Höhenregel (überall gleich, damit sich die Oberfläche wie ein Gerät anfühlt):
+   - ERHABEN: alles, was man antippen kann (Knöpfe, Kacheln, Zeilen mit Ziel).
+   - VERTIEFT: alles, was etwas anzeigt oder aufnimmt (Eingabefelder, Balken,
+     Diagrammflächen, Timer, Kalorienanzeige).
+   - GEDRÜCKT bleibt unten: ein abgehakter Satz / aktiver Schalter sinkt ein.
+   - KARTEN sind die einzige Ebene dazwischen und tragen den Inhalt.
+   Die Listen weiter unten sind aus styles.css abgeleitet: Flächen mit
+   var(--surface) werden erhaben, Flächen mit var(--surface-2) vertieft.
+   ========================================================================= */
+html[data-style="soft"]{
+  --bg:#D5D9D6; --surface:#D5D9D6; --surface-2:#CDD1CE; --well:#CDD1CE;
+  --text:#1A1C1B; --muted:#757C78; --border:#BDC2BF;
+  --sd:rgba(146,155,150,.80); --sl:rgba(252,254,253,.95);
+  --accent:#EE5A1F; --accent-contrast:#ffffff; --record:#EE5A1F; --improve:#2F8F5B;
+  --protein:#EC561B; --carbs:#FF9A63; --fat:#6F7672;
+  --img-well:#EEF0EF;
+  --raise: 6px 6px 14px var(--sd), -6px -6px 14px var(--sl);
+  --raise-sm: 3px 3px 7px var(--sd), -3px -3px 7px var(--sl);
+  --press: inset 4px 4px 9px var(--sd), inset -4px -4px 9px var(--sl);
+  --press-sm: inset 2px 2px 5px var(--sd), inset -2px -2px 5px var(--sl);
+  --orange: linear-gradient(135deg,#FF8E52,#EC561B);
+  --soft-ease: cubic-bezier(.3,.7,.2,1);
+  --radius: 18px;
+}
+html[data-style="soft"][data-theme="dark"]{
+  --bg:#26282C; --surface:#26282C; --surface-2:#212327; --well:#212327;
+  --text:#ECEDEF; --muted:#8B8F97; --border:#383B41;
+  --sd:rgba(8,9,11,.80); --sl:rgba(62,65,71,.50);
+  --improve:#5FBF8A; --fat:#9DA2A9;
+  --img-well:#1C1D21;
+}
+html[data-style="soft"] body{ font-feature-settings:"ss01","cv11"; }
+
+/* ---------- Erhabene Flächen ---------- */
+html[data-style="soft"] .add-exercise-row,
+html[data-style="soft"] .ax-groups,
+html[data-style="soft"] .ax-search,
+html[data-style="soft"] .backup-reminder,
+html[data-style="soft"] .btn,
+html[data-style="soft"] .cardio-sw-stat,
+html[data-style="soft"] .centered-overlay .add-exercise-modal,
+html[data-style="soft"] .chart-wrap,
+html[data-style="soft"] .dash-ex-list,
+html[data-style="soft"] .dash-food-goal em,
+html[data-style="soft"] .dash-hero,
+html[data-style="soft"] .dash-tile,
+html[data-style="soft"] .dist-list,
+html[data-style="soft"] .ex-all .ex-acc-head,
+html[data-style="soft"] .ex-hero ~ .period-row,
+html[data-style="soft"] .ex-row,
+html[data-style="soft"] .ex-search,
+html[data-style="soft"] .ex-stats-card,
+html[data-style="soft"] .exercise-card,
+html[data-style="soft"] .free-row,
+html[data-style="soft"] .ft-acc-group,
+html[data-style="soft"] .ft-copy-prev-btn,
+html[data-style="soft"] .ft-mic-chip,
+html[data-style="soft"] .ft-mic-nav-btn,
+html[data-style="soft"] .ft-mic-ref span,
+html[data-style="soft"] .ft-se-pk-chips button,
+html[data-style="soft"] .ft-se-pk-q,
+html[data-style="soft"] .history-context-menu,
+html[data-style="soft"] .history-empty,
+html[data-style="soft"] .history-row,
+html[data-style="soft"] .home-meal-box,
+html[data-style="soft"] .keypad-sheet,
+html[data-style="soft"] .meal-section,
+html[data-style="soft"] .metric-card,
+html[data-style="soft"] .mini-player,
+html[data-style="soft"] .modal,
+html[data-style="soft"] .month-report-card,
+html[data-style="soft"] .muscle-balance-legend,
+html[data-style="soft"] .muscle-group,
+html[data-style="soft"] .muscle-group-header,
+html[data-style="soft"] .pe-card,
+html[data-style="soft"] .period-btn,
+html[data-style="soft"] .pl-groups,
+html[data-style="soft"] .pl-search,
+html[data-style="soft"] .plan-all .ex-group .plan-row.plan-card,
+html[data-style="soft"] .plan-search,
+html[data-style="soft"] .reference-pill,
+html[data-style="soft"] .rest-row,
+html[data-style="soft"] .sd-card,
+html[data-style="soft"] .sd-seg,
+html[data-style="soft"] .sdx-card,
+html[data-style="soft"] .sdx-ex,
+html[data-style="soft"] .sdx-ico,
+html[data-style="soft"] .select-row,
+html[data-style="soft"] .set-group,
+html[data-style="soft"] .set-row input:disabled,
+html[data-style="soft"] .sheet,
+html[data-style="soft"] .start-cell-split,
+html[data-style="soft"] .start-option,
+html[data-style="soft"] .stat-card,
+html[data-style="soft"] .stat-toggle-row,
+html[data-style="soft"] .summary-badge,
+html[data-style="soft"] .summary-card,
+html[data-style="soft"] .summary-pill,
+html[data-style="soft"] .summary-row,
+html[data-style="soft"] .time-box,
+html[data-style="soft"] .training-widget,
+html[data-style="soft"] .tutorial-card,
+html[data-style="soft"] .wk-chip,
+html[data-style="soft"] .wk-dd select,
+html[data-style="soft"] .wk-group,
+html[data-style="soft"] .wk-hero,
+html[data-style="soft"] .wk-month,
+html[data-style="soft"] .wk-month-b{
+  background: var(--bg) !important;
+  box-shadow: var(--raise);
+  border-color: transparent !important;
+  transition: box-shadow .22s var(--soft-ease), transform .22s var(--soft-ease);
+}
+
+/* ---------- Vertiefte Flächen ---------- */
+html[data-style="soft"] .accent-custom-btn,
+html[data-style="soft"] .accent-picker-fav-btn,
+html[data-style="soft"] .accent-picker-hex-input,
+html[data-style="soft"] .add-exercise-thumb-fallback,
+html[data-style="soft"] .ax-row.add-exercise-row,
+html[data-style="soft"] .bodyweight-prompt-input,
+html[data-style="soft"] .cardio-sw-chip.paused,
+html[data-style="soft"] .cardio-sw-field input,
+html[data-style="soft"] .cardio-sw-min,
+html[data-style="soft"] .centered-overlay .add-exercise-modal-body .btn-ghost,
+html[data-style="soft"] .centered-overlay .new-exercise-modal-body .btn-ghost,
+html[data-style="soft"] .centered-overlay input[type="number"],
+html[data-style="soft"] .centered-overlay input[type="text"],
+html[data-style="soft"] .centered-overlay select,
+html[data-style="soft"] .centered-overlay textarea,
+html[data-style="soft"] .compare-mode-pill,
+html[data-style="soft"] .dash-day,
+html[data-style="soft"] .dash-delta-flat,
+html[data-style="soft"] .dash-food-bar,
+html[data-style="soft"] .dash-food-cmp-track,
+html[data-style="soft"] .entry-menu-item,
+html[data-style="soft"] .ex-cell,
+html[data-style="soft"] .exercise-image-popup-img,
+html[data-style="soft"] .exercise-image-popup-placeholder,
+html[data-style="soft"] .font-picker-search,
+html[data-style="soft"] .food-row-del,
+html[data-style="soft"] .free-row-thumb-fallback,
+html[data-style="soft"] .ft-bd-bar,
+html[data-style="soft"] .ft-goal-bar,
+html[data-style="soft"] .ft-mic-focus,
+html[data-style="soft"] .ft-mic-supp-tag,
+html[data-style="soft"] .ft-mic-track,
+html[data-style="soft"] .ft-mtrack,
+html[data-style="soft"] .ft-se-field,
+html[data-style="soft"] .ft-se-pk,
+html[data-style="soft"] .ft-se-since input,
+html[data-style="soft"] .history-row-compare-a,
+html[data-style="soft"] .history-row.wk-row,
+html[data-style="soft"] .icon-btn,
+html[data-style="soft"] .keypad-confirm,
+html[data-style="soft"] .keypad-key,
+html[data-style="soft"] .metric-card-thumb-fallback,
+html[data-style="soft"] .month-overview-report-btn,
+html[data-style="soft"] .month-report-muscle-bar,
+html[data-style="soft"] .move-btn,
+html[data-style="soft"] .muscle-balance-swatch,
+html[data-style="soft"] .muscle-balance-swatch-static,
+html[data-style="soft"] .pe-img,
+html[data-style="soft"] .pe-img-x,
+html[data-style="soft"] .pe-img2,
+html[data-style="soft"] .pe-list,
+html[data-style="soft"] .pe-num,
+html[data-style="soft"] .pe-toggle input,
+html[data-style="soft"] .pl-search-clear,
+html[data-style="soft"] .plan-all .pl-group .plan-row.plan-card,
+html[data-style="soft"] .plan-edit-modal-body input[type="text"],
+html[data-style="soft"] .plan-grid input,
+html[data-style="soft"] .plan-row-delete-btn,
+html[data-style="soft"] .plan-row-edit-btn,
+html[data-style="soft"] .plan-row-thumb-fallback,
+html[data-style="soft"] .plan-row2 input[type="text"],
+html[data-style="soft"] .plan-row2 select,
+html[data-style="soft"] .plate-calc-barweight-row input,
+html[data-style="soft"] .plate-calc-input-row input,
+html[data-style="soft"] .pop-chips button,
+html[data-style="soft"] .pop-num,
+html[data-style="soft"] .portion-pill,
+html[data-style="soft"] .progress-stat-editbtn,
+html[data-style="soft"] .qty-btn,
+html[data-style="soft"] .qty-input,
+html[data-style="soft"] .qty-preview,
+html[data-style="soft"] .reference-block,
+html[data-style="soft"] .rp-date,
+html[data-style="soft"] .rp-range,
+html[data-style="soft"] .scroll-wheel-highlight,
+html[data-style="soft"] .sd-hbar-track,
+html[data-style="soft"] .sd-icon-btn,
+html[data-style="soft"] .sd-stat,
+html[data-style="soft"] .sdx-chip,
+html[data-style="soft"] .sdx-pills i,
+html[data-style="soft"] .sdx-thumb-fb,
+html[data-style="soft"] .search-input,
+html[data-style="soft"] .set-cardio-field input,
+html[data-style="soft"] .set-check,
+html[data-style="soft"] .set-mmss input,
+html[data-style="soft"] .set-row input,
+html[data-style="soft"] .settings-row-input,
+html[data-style="soft"] .sheet-close,
+html[data-style="soft"] .split-cell-btn,
+html[data-style="soft"] .start-edit-btn,
+html[data-style="soft"] .summary-thumb-fallback,
+html[data-style="soft"] .text-input,
+html[data-style="soft"] .thumb,
+html[data-style="soft"] .toggle-switch,
+html[data-style="soft"] .tools-rest-row,
+html[data-style="soft"] .training-widget-history-btn,
+html[data-style="soft"] .undo-toast,
+html[data-style="soft"] .unit-toggle,
+html[data-style="soft"] .wizard-choice,
+html[data-style="soft"] .wk-tag,
+html[data-style="soft"] .workouts-filter-select,
+html[data-style="soft"] .workouts-year-header{
+  background: var(--well) !important;
+  box-shadow: var(--press-sm);
+  border-color: transparent !important;
+}
+
+/* ---------- Gedrückt / aktiv: sinkt ein ---------- */
+html[data-style="soft"] #pastExList .stat-toggle-row.checked,
+html[data-style="soft"] .accent-custom-btn:active,
+html[data-style="soft"] .accent-picker-fav-btn:active,
+html[data-style="soft"] .add-exercise-row:active,
+html[data-style="soft"] .ax-action:active,
+html[data-style="soft"] .ax-close:active,
+html[data-style="soft"] .bodyweight-prompt-close:active,
+html[data-style="soft"] .centered-overlay .add-exercise-modal-close:active,
+html[data-style="soft"] .compare-stat-row-clickable:active,
+html[data-style="soft"] .date-label:active,
+html[data-style="soft"] .detail-table-add-btn:active,
+html[data-style="soft"] .ex-hero ~ .period-row .period-btn.active,
+html[data-style="soft"] .ex-row:active,
+html[data-style="soft"] .font-picker-item:active,
+html[data-style="soft"] .ft-leg-row.on,
+html[data-style="soft"] .ft-mic-tile:active,
+html[data-style="soft"] .ft-mic-tile:hover,
+html[data-style="soft"] .ft-se-days button.on,
+html[data-style="soft"] .ft-sm-item:active,
+html[data-style="soft"] .ft-sm-preset:active,
+html[data-style="soft"] .history-context-icon-btn:active,
+html[data-style="soft"] .history-row:active,
+html[data-style="soft"] .icon-x:active,
+html[data-style="soft"] .keypad-confirm:active,
+html[data-style="soft"] .keypad-key:active,
+html[data-style="soft"] .meal-split-btn:active,
+html[data-style="soft"] .muscle-balance-breakdown-close:active,
+html[data-style="soft"] .muscle-balance-legend-row-more:active,
+html[data-style="soft"] .note-btn:active,
+html[data-style="soft"] .period-btn.active,
+html[data-style="soft"] .pl-more:active,
+html[data-style="soft"] .plan-add-card:active,
+html[data-style="soft"] .plan-card:active,
+html[data-style="soft"] .portion-pill.active,
+html[data-style="soft"] .progress-row:active,
+html[data-style="soft"] .rest-btn.is-active,
+html[data-style="soft"] .rest-btn:active,
+html[data-style="soft"] .rp-step:active,
+html[data-style="soft"] .sd-seg .sd-seg-btn.active,
+html[data-style="soft"] .seconds-timer-btn:active,
+html[data-style="soft"] .start-cell-split:active,
+html[data-style="soft"] .start-option:active,
+html[data-style="soft"] .stat-card:active,
+html[data-style="soft"] .stat-toggle-row:active,
+html[data-style="soft"] .tools-rest-btn.is-active,
+html[data-style="soft"] .tools-rest-btn:active,
+html[data-style="soft"] .training-widget-history-btn:active,
+html[data-style="soft"] .unit-toggle button.active,
+html[data-style="soft"] .wizard-choice:active{
+  background: var(--well) !important;
+  box-shadow: var(--press) !important;
+  border-color: transparent !important;
+}
+
+/* ---------- Akzentflächen: oranger Verlauf ---------- */
+html[data-style="soft"] .accent-picker-fav-btn.active .accent-picker-fav-star,
+html[data-style="soft"] .bodyweight-prompt-save,
+html[data-style="soft"] .btn-primary,
+html[data-style="soft"] .cardio-sw-dot,
+html[data-style="soft"] .dash-day.on,
+html[data-style="soft"] .free-row.checked .free-row-check,
+html[data-style="soft"] .ft-btn-primary,
+html[data-style="soft"] .meal-add,
+html[data-style="soft"] .select-row.checked .select-check,
+html[data-style="soft"] .stat-toggle-row.checked .stat-toggle-check,
+html[data-style="soft"] .time-box-pause-icon,
+html[data-style="soft"] .toggle-switch.on,
+html[data-style="soft"] .update-toast,
+html[data-style="soft"] .wk-hero-bars i{
+  background: var(--orange) !important;
+  color:#fff;
+  border-color: transparent !important;
+}
+
+/* =========================================================================
+   Einzelne Bausteine (von Hand abgestimmt)
+   ========================================================================= */
+
+/* Eine Schrift für alles (Bebas/JetBrains entfallen), Ziffern gleich breit */
+html[data-style="soft"] :not(.scroll-wheel-item-text):not(.font-preview-item){
+  font-family: var(--font-app, 'Inter', system-ui, sans-serif) !important;
+}
+html[data-style="soft"] body{ font-variant-numeric: tabular-nums; letter-spacing:0; }
+
+/* Drücken: jedes erhabene Bedienelement sinkt beim Antippen weich ein */
+html[data-style="soft"] :is(button, .history-row, .ex-row, .plan-card, .stat-card, .muscle-group-header,
+  .start-option, .select-row, .free-row, .dash-tile, .dash-hero, .sd-card, .wk-month, .meal-section .meal-head){
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-style="soft"] :is(.btn, .gear, .soft-tile, .soft-round-btn, .soft-cta-main, .soft-list-more,
+  .wizard-choice, .rest-btn, .period-btn, .sd-seg-btn, .thumb, .start-cell-split, .split-cell-btn,
+  .history-row, .ex-row, .plan-card, .stat-card, .muscle-group-header, .dash-tile, .sd-card, .meal-add,
+  .backup-reminder-btn, .accent-custom-btn, .keypad-key, .keypad-confirm, .set-check, .icon-btn){
+  transition: box-shadow .2s var(--soft-ease), transform .2s var(--soft-ease), background-color .2s ease, color .2s ease;
+}
+html[data-style="soft"] :is(.btn, .gear, .soft-tile, .soft-round-btn, .soft-list-more, .wizard-choice,
+  .start-cell-split, .split-cell-btn, .history-row, .ex-row, .plan-card, .stat-card, .muscle-group-header,
+  .dash-tile, .sd-card, .meal-add, .backup-reminder-btn, .accent-custom-btn, .keypad-key, .icon-btn,
+  .thumb):active{
+  box-shadow: var(--press) !important;
+  transform: scale(.975);
+}
+
+/* ---------- Grundflächen ---------- */
+html[data-style="soft"] .gear{
+  background: var(--bg); color: var(--text); border-color: transparent;
+  box-shadow: var(--raise-sm); border-radius: 16px; font-weight:600;
+}
+html[data-style="soft"] .btn{ border-radius: 999px; }
+html[data-style="soft"] .btn-primary{
+  background: var(--orange) !important; color:#fff !important; border:none !important;
+  font-size:16px !important; font-weight:600; letter-spacing:0; padding:19px;
+  box-shadow: var(--raise), inset 0 1px 1px rgba(255,255,255,.35);
+}
+html[data-style="soft"] .btn-primary:active{
+  box-shadow: inset 3px 4px 8px rgba(110,35,0,.5), inset -2px -2px 5px rgba(255,190,150,.35) !important;
+  transform: scale(.985);
+}
+html[data-style="soft"] .btn-repeat{ background: var(--orange) !important; color:#fff !important; border:none !important; }
+html[data-style="soft"] .btn-repeat img, html[data-style="soft"] .btn-repeat svg{ filter:none; color:#fff; }
+html[data-style="soft"] .section-label{ font-size:10.5px; font-weight:700; letter-spacing:.13em; margin:26px 6px 12px; }
+html[data-style="soft"] .set-title{ font-size:28px; font-weight:600; letter-spacing:-.025em; }
+html[data-style="soft"] .brand h1{ letter-spacing:-.02em; font-weight:600; }
+html[data-style="soft"] .set-group,
+html[data-style="soft"] .muscle-group{ border-radius:28px !important; }
+html[data-style="soft"] .set-group{ background: var(--bg) !important; box-shadow: var(--raise); border-color:transparent !important; }
+html[data-style="soft"] .set-group > * + *::before{ left:18px; right:18px; }
+
+/* Zurück-Pfeil als runder Knopf */
+html[data-style="soft"] .back-btn-icon{
+  width:42px; height:42px; margin:0; border-radius:50%;
+  background: var(--bg); box-shadow: var(--raise-sm);
+  transition: box-shadow .2s var(--soft-ease), transform .2s var(--soft-ease);
+}
+html[data-style="soft"] .back-btn-icon:active{ box-shadow: var(--press) !important; transform: scale(.95); }
+html[data-style="soft"] .back-btn-icon img{ width:18px; height:18px; }
+html[data-style="soft"][data-theme="light"] .back-btn-icon img{ filter: invert(1) brightness(.25); }
+
+/* ---------- Schalter: Mulde, Knopf gleitet, Füllung orange ---------- */
+html[data-style="soft"] .toggle-switch{
+  width:50px; height:28px; border:none !important; background: var(--well) !important;
+  box-shadow: var(--press-sm); overflow:hidden;
+  transition: background .25s ease, box-shadow .25s ease;
+}
+html[data-style="soft"] .toggle-switch.on{
+  background: var(--orange) !important;
+  box-shadow: inset 2px 2px 5px rgba(110,35,0,.45), inset -1px -1px 3px rgba(255,190,150,.3);
+}
+html[data-style="soft"] .toggle-knob{
+  top:3px; left:3px; width:22px; height:22px; background: var(--bg) !important;
+  box-shadow: 2px 2px 5px var(--sd), -1px -1px 3px var(--sl);
+  transition: transform .32s cubic-bezier(.34,1.45,.5,1);
+}
+html[data-style="soft"] .toggle-switch.on .toggle-knob{ transform: translateX(22px); background:#fff !important; }
+html[data-style="soft"][data-theme="dark"] .toggle-switch.on .toggle-knob{ background:#F4F4F5 !important; }
+
+/* ---------- Auswahlknöpfe (Segmente) ---------- */
+html[data-style="soft"] .wizard-choice{ border-radius:14px; }
+html[data-style="soft"] .wizard-choice.selected{
+  background: var(--well) !important; box-shadow: var(--press) !important; color: var(--accent) !important;
+  border-color: transparent !important; font-weight:700;
+}
+
+/* ---------- Wochenleiste: trainiert = eingeprägt mit Punkt, heute = Ring ---------- */
+html[data-style="soft"] .week-strip-label{ font-size:10px; letter-spacing:.12em; font-weight:700; }
+html[data-style="soft"] .week-strip-day-today .week-strip-label{ color: var(--accent); }
+html[data-style="soft"] .week-strip-num{
+  width:40px; height:40px; border-radius:50%; font-size:14px; font-weight:500;
+  background:none !important; color: var(--muted) !important; box-shadow:none !important; position:relative;
+}
+html[data-style="soft"] .week-strip-num-filled{
+  background: var(--well) !important; color: var(--text) !important; font-weight:600;
+  box-shadow: var(--press-sm) !important;
+}
+html[data-style="soft"] .week-strip-num-filled::after{
+  content:''; position:absolute; bottom:6px; left:50%; width:4px; height:4px; margin-left:-2px;
+  border-radius:50%; background: var(--accent);
+}
+html[data-style="soft"] .week-strip-day-today .week-strip-num{
+  color: var(--accent) !important; font-weight:700;
+  box-shadow: inset 0 0 0 1.5px var(--accent) !important;
+}
+html[data-style="soft"] .week-strip-day-today .week-strip-num-filled{
+  box-shadow: inset 0 0 0 1.5px var(--accent), var(--press-sm) !important;
+}
+html[data-style="soft"] .week-strip{ background:none !important; box-shadow:none !important; border:none !important; padding:4px 2px 6px; }
+
+/* ---------- Startseite ---------- */
+html[data-style="soft"] .soft-ic{ fill:none; stroke: currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; display:block; }
+.soft-home{ display:flex; flex-direction:column; }
+.soft-home-head{ display:flex; justify-content:space-between; align-items:flex-start; padding:4px 2px 22px; }
+.soft-home-date{ font-size:13px; color: var(--muted); }
+.soft-home-title{ font-size:30px; font-weight:600; letter-spacing:-.025em; line-height:1.1; margin:6px 0 0; }
+.soft-round-btn{
+  width:44px; height:44px; border-radius:50%; border:none; display:flex; align-items:center; justify-content:center;
+  background: var(--bg); color: var(--text); box-shadow: var(--raise-sm); flex:none; padding:0;
+}
+.soft-cta{
+  display:flex; gap:12px; align-items:center; padding:11px; border-radius:999px; margin:6px 0 22px;
+  background: var(--bg); box-shadow: var(--raise);
+}
+.soft-cta-main{
+  flex:1; height:58px; border:none; border-radius:999px; display:flex; align-items:center; justify-content:center; gap:10px;
+  background: var(--orange); color:#fff; font-size:15.5px; font-weight:600;
+  box-shadow: 4px 4px 10px var(--sd), -4px -4px 10px var(--sl), inset 0 1px 1px rgba(255,255,255,.4);
+}
+.soft-cta-main:active{
+  box-shadow: inset 3px 4px 8px rgba(110,35,0,.5), inset -2px -2px 5px rgba(255,190,150,.35) !important;
+  transform: scale(.985);
+}
+.soft-cta-side{ width:58px; height:58px; }
+.soft-tiles{ display:flex; gap:16px; }
+.soft-tile{
+  flex:1; border:none; border-radius:26px; padding:18px 0 15px; display:flex; flex-direction:column; align-items:center; gap:10px;
+  background: var(--bg); color: var(--text); box-shadow: var(--raise); font-size:12.5px; font-weight:600;
+}
+.soft-label{ font-size:10.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color: var(--muted); margin:28px 6px 12px; }
+.soft-card{ background: var(--bg); box-shadow: var(--raise); border-radius:28px; }
+.soft-list{ padding:4px 18px 6px; }
+html[data-style="soft"] .history-row.soft-row{
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  background:none !important; box-shadow:none !important; border:none !important; border-radius:0;
+  padding:14px 0; margin:0; color: var(--text);
+}
+html[data-style="soft"] .history-row.soft-row + .history-row.soft-row{ border-top:1px solid var(--border) !important; }
+html[data-style="soft"] .history-row.soft-row:active{ transform:none; opacity:.6; box-shadow:none !important; }
+html[data-style="soft"] .history-row.soft-row .soft-ic{ color: var(--muted); }
+.soft-row-title{ font-size:14px; font-weight:600; }
+.soft-row-sub{ font-size:11.5px; color: var(--muted); margin-top:3px; }
+.soft-list-more{
+  display:block; width:100%; border:none; border-top:1px solid var(--border); background:none; padding:14px 0 10px;
+  color: var(--muted); font-size:12.5px; font-weight:600;
+}
+html[data-style="soft"] .backup-reminder{ border-radius:22px !important; margin-bottom:18px; border-left:none !important; }
+html[data-style="soft"] .backup-reminder-btn{ background: var(--bg) !important; box-shadow: var(--raise-sm); border:none !important; border-radius:999px; color: var(--accent); font-weight:600; }
+
+/* ---------- Korrektur der Höhenregel ----------
+   Manche Klassen nutzen im klassischen Design --surface-2 (→ vertieft), sind aber Knöpfe;
+   andere nutzen --surface (→ erhaben), sind aber Eingabefelder. Hier richtiggestellt. */
+html[data-style="soft"] :is(.split-cell-btn, .start-edit-btn, .move-btn, .plan-row-edit-btn, .plan-row-delete-btn,
+  .sheet-close, .icon-btn, .qty-btn, .portion-pill, .keypad-key, .keypad-confirm, .accent-custom-btn,
+  .month-overview-report-btn, .training-widget-history-btn, .progress-stat-editbtn, .sd-icon-btn,
+  .food-row-del, .pe-img-x, .detail-table-add-btn, .entry-menu-item, .accent-picker-fav-btn, .seconds-timer-btn,
+  .ft-mic-nav-btn, .ft-se-pk-chips button, .history-context-icon-btn, .wk-chip, .sdx-chip, .compare-mode-pill,
+  .centered-overlay .new-exercise-modal-body .btn-ghost, .centered-overlay .add-exercise-modal-body .btn-ghost,
+  .meal-split-btn, .ax-close, .ax-action, .centered-overlay .add-exercise-modal-close, .bodyweight-prompt-close,
+  .muscle-balance-breakdown-close, .note-btn, .rp-step, .pl-more, .font-picker-item){
+  background: var(--bg) !important; box-shadow: var(--raise-sm) !important; border-color: transparent !important;
+}
+html[data-style="soft"] :is(.split-cell-btn, .start-edit-btn, .move-btn, .plan-row-edit-btn, .plan-row-delete-btn,
+  .sheet-close, .icon-btn, .qty-btn, .portion-pill, .keypad-key, .keypad-confirm, .accent-custom-btn,
+  .month-overview-report-btn, .training-widget-history-btn, .progress-stat-editbtn, .sd-icon-btn,
+  .food-row-del, .detail-table-add-btn, .entry-menu-item, .seconds-timer-btn, .ft-mic-nav-btn,
+  .ft-se-pk-chips button, .history-context-icon-btn, .wk-chip, .sdx-chip, .compare-mode-pill, .meal-split-btn,
+  .ax-close, .ax-action, .note-btn, .rp-step, .pl-more, .font-picker-item):active{
+  box-shadow: var(--press) !important; transform: scale(.96);
+}
+html[data-style="soft"] :is(.plan-search, .ex-search, .ax-search, .pl-search, .search-input, .text-input,
+  .qty-input, .font-picker-search, .wk-dd select, .bodyweight-prompt-input, .settings-row-input,
+  .accent-picker-hex-input, .pop-num, .pe-num, .rp-date){
+  background: var(--well) !important; box-shadow: var(--press) !important; border-color: transparent !important;
+}
+html[data-style="soft"] :is(.plan-search, .ex-search, .ax-search, .pl-search, .search-input){ border-radius:999px !important; }
+html[data-style="soft"] :is(input, select, textarea):focus{ outline:none !important; box-shadow: var(--press), inset 0 0 0 1.5px var(--accent) !important; }
+
+/* ---------- Übungsbilder: freigestellte Figur liegt in einer Mulde ---------- */
+html[data-style="soft"] img[src*="assets/exercises/"]{ background: var(--img-well); }
+html[data-style="soft"] :is(.thumb-media, .plan-row-thumb, .free-row-thumb, .add-exercise-thumb, .pe-img, .metric-card-thumb, .summary-thumb, .sdx-thumb){
+  box-shadow: var(--press-sm); background: var(--img-well);
+}
+html[data-style="soft"] .thumb{
+  width:58px; height:58px; border:none !important; border-radius:18px; background: var(--img-well) !important;
+  box-shadow: var(--raise-sm) !important; overflow:visible;
+}
+html[data-style="soft"] .thumb-media{ border-radius:18px; }
+html[data-style="soft"] .thumb.active{ outline:2.5px solid var(--accent); outline-offset:3px; }
+html[data-style="soft"] .thumb.done{ opacity:1; }
+html[data-style="soft"] .thumb.done .thumb-media{ opacity:.5; }
+html[data-style="soft"] .thumb-check{
+  background: var(--orange); color:#fff; border:none; top:-5px; right:-5px;
+  box-shadow: 1px 2px 4px var(--sd);
+}
+html[data-style="soft"] .thumb-add{ background: var(--well) !important; box-shadow: var(--press-sm) !important; }
+
+/* ---------- Startauswahl: A/B sind Knöpfe (erhaben), nächstes Training orange ---------- */
+html[data-style="soft"] .start-cell-split{ border-radius:30px !important; border:none !important; }
+html[data-style="soft"] .split-cell-btn{
+  border-radius:50% !important; width:50px; height:50px; font-weight:600; font-size:17px;
+}
+html[data-style="soft"] .split-cell-btn.split-next{ color: var(--accent) !important; }
+
+/* ---------- Training ---------- */
+/* Timer ist eine Anzeige → vertieft; Ziffern groß und ruhig */
+html[data-style="soft"] .time-box{
+  background: var(--well) !important; box-shadow: var(--press) !important; border-color: transparent !important;
+  border-radius:26px; max-width:230px;
+}
+html[data-style="soft"] .time-box-time{ font-size:36px; font-weight:600; letter-spacing:.01em; color: var(--text); }
+html[data-style="soft"] .time-box-rest-time{ color: var(--accent); font-weight:600; }
+html[data-style="soft"] .time-box-ring rect{ stroke: var(--accent); }
+/* Pausen-Voreinstellung: Mulde, gewählte Zeit erhaben in Orange */
+html[data-style="soft"] .rest-row{
+  background: var(--well) !important; box-shadow: var(--press-sm) !important; border:none !important;
+  border-radius:999px; padding:4px; gap:2px; max-width:220px; overflow:visible;
+}
+html[data-style="soft"] .rest-btn{
+  border:none !important; border-radius:999px; height:36px; font-size:12.5px; font-weight:600;
+  color: var(--muted); background:none !important; box-shadow:none !important;
+}
+html[data-style="soft"] .rest-btn.is-active{ background: var(--bg) !important; box-shadow: var(--raise-sm) !important; color: var(--accent); }
+html[data-style="soft"] .rest-btn:active{ background: var(--bg) !important; box-shadow: var(--press-sm) !important; }
+html[data-style="soft"] .active-back-btn{
+  width:40px; height:40px; background: var(--bg); box-shadow: var(--raise-sm);
+}
+html[data-style="soft"] .active-back-btn img{ width:15px; height:15px; opacity:.85; }
+html[data-style="soft"] .active-back-btn:active{ box-shadow: var(--press-sm); }
+
+html[data-style="soft"] .exercise-card{ border-radius:28px !important; padding:18px 16px 16px; }
+html[data-style="soft"] .exercise-title{ font-size:16px; font-weight:600; }
+html[data-style="soft"] .sets-header-cell{ font-size:9.5px; font-weight:700; letter-spacing:.12em; }
+html[data-style="soft"] .set-row{ margin-bottom:10px; }
+html[data-style="soft"] .set-row input{
+  background: var(--well) !important; box-shadow: var(--press-sm); border:none !important;
+  border-radius:14px; padding:11px 4px; font-size:15px; font-weight:600;
+}
+html[data-style="soft"] .set-row input::placeholder{ color: var(--muted); opacity:.55; font-weight:500; }
+html[data-style="soft"] .set-row input:disabled{ opacity:1; background: var(--well) !important; box-shadow: var(--press-sm); }
+html[data-style="soft"] .set-row.set-done{ opacity:1; }
+html[data-style="soft"] .set-row.set-done input{ color: var(--muted); }
+html[data-style="soft"] .set-vol{ font-size:12px; }
+
+/* Satz abhaken: erhabener runder Knopf → beim Abhaken sinkt er ein und leuchtet orange */
+html[data-style="soft"] :is(.set-check, .check-all-btn, .perf-suggest-row-confirm){
+  width:32px; height:32px; border-radius:50% !important; border:none !important;
+  background: var(--bg) !important; color: var(--muted) !important; font-size:13px;
+  box-shadow: var(--raise-sm) !important;
+  transition: box-shadow .28s var(--soft-ease), background .28s ease, color .2s ease, transform .2s var(--soft-ease);
+}
+html[data-style="soft"] .set-check:not(.checked){ color: transparent !important; }
+html[data-style="soft"] .set-check:not(.checked)::before{
+  content:''; width:12px; height:7px; border-left:2px solid var(--muted); border-bottom:2px solid var(--muted);
+  transform: translateY(-2px) rotate(-45deg); opacity:.35; display:block; margin:auto;
+}
+html[data-style="soft"] .set-check{ display:flex; align-items:center; justify-content:center; }
+html[data-style="soft"] :is(.set-check.checked, .check-all-btn, .perf-suggest-row-confirm){
+  background: linear-gradient(135deg,#F9763A,#E4500F) !important; color:#fff !important;
+  box-shadow: inset 2px 3px 6px rgba(110,35,0,.55), inset -2px -2px 4px rgba(255,190,150,.35) !important;
+}
+html[data-style="soft"] .set-check.checked{ animation: soft-press-in .38s var(--soft-ease); }
+html[data-style="soft"] .check-all-btn, html[data-style="soft"] .perf-suggest-row-confirm{
+  box-shadow: 3px 3px 7px var(--sd), -3px -3px 7px var(--sl), inset 0 1px 1px rgba(255,255,255,.35) !important;
+}
+@keyframes soft-press-in{
+  0%{ transform: scale(1); }
+  35%{ transform: scale(.86); }
+  100%{ transform: scale(1); }
+}
+html[data-style="soft"] .add-set{ color: var(--accent); font-weight:600; }
+html[data-style="soft"] .icon-x{ color: var(--muted); }
+html[data-style="soft"] .mini-player{
+  background: var(--bg) !important; border-top:none !important;
+  box-shadow: 0 -6px 16px var(--sd), 0 -1px 0 var(--sl);
+}

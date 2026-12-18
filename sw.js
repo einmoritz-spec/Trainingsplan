@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v172: Neuer Stil „Weich" (css/soft.css), wählbar unter Einstellungen → Darstellung → Stil.
  * v169: Kardio-Dauer überall als Std : Min : Sek (Training, Nachbearbeiten inkl. Gerätefeldern, Nachtragen).
  * v168: Kardio: Schätzung von Strecke, Schritte, Höhenmeter und kcal je Gerät (js/04b-cardio.js),
  *       Kardio-Stoppuhr mit Pause/Fertig (übersteht Neuladen), eigene Kardio-Statistik (js/08g-stats-cardio.js).
@@ -309,7 +310,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v171';
+const CACHE_NAME = 'trainingsplan-cache-v172';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -317,6 +318,7 @@ const APP_SHELL = [
   './index.html',
   './manifest.json',
   './css/styles.css',
+  './css/soft.css',
   './js/data/app-data.js',
   './js/01-storage.js',
   './js/02-state-theme.js',
@@ -356,6 +358,7 @@ const APP_SHELL = [
   './js/18-stats-report-pdf.js',
   './js/19-pdf-documents.js',
   './js/20-installhinweis.js',
+  './js/21-soft-ui.js',
   './js/vendor/jspdf.umd.min.js',
   './assets/icons/favicon.png',
   './assets/icons/apple-touch-icon.png',
