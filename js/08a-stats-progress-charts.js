@@ -285,7 +285,7 @@ function renderBodyWeightChart(){
   // Kennzahl-Karte: aktueller Wert, Veränderung über den gewählten Zeitraum, Tief/Hoch darin.
   const pv = points.map(p => p.value);
   const bwDelta = points.length > 1 ? Math.round((points[points.length - 1].value - points[0].value) * 10) / 10 : null;
-  const bwColor = muscleGroupColor('Schultern');
+  const bwColor = (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--accent') : muscleGroupColor('Schultern');
   const heroHTML = sdHeroHTML({
     label: bodyWeightChartPeriod === 'total' ? 'Aktuell' : `Aktuell · Veränderung im ${PERIOD_LABELS[bodyWeightChartPeriod]}`,
     value: current != null ? dashFmt(current, 1) : '–', unit: 'kg',
@@ -916,9 +916,19 @@ const MUSCLE_GROUP_COLORS = {
 // Individuell gewählte Muskelgruppen-Farbe (siehe openMuscleGroupColorPicker()) hat Vorrang
 // vor der festen Standardpalette — genau wie currentAccentColor()/currentTileColor() für den
 // globalen Akzent bzw. die Kachel-Rahmenfarbe.
+// Im Stil „Weich" eine ruhige Farbfamilie (drei Orangetöne + drei Grautöne, siehe --mg-* in
+// css/soft.css) statt sechs bunter Farben; eigene Farben haben weiterhin Vorrang.
+const SOFT_MUSCLE_GROUP_VARS = {
+  Beine: '--mg-1', Rücken: '--mg-2', Arme: '--mg-3', Brust: '--mg-4', Bauch: '--mg-5', Schultern: '--mg-6', Sonstige: '--mg-5', Kardio: '--mg-3'
+};
 function muscleGroupColor(group){
   const custom = plan.muscleGroupColors && plan.muscleGroupColors[group];
-  return custom || MUSCLE_GROUP_COLORS[group] || '#8a8e95';
+  if (custom) return custom;
+  if (typeof isSoftStyle === 'function' && isSoftStyle() && SOFT_MUSCLE_GROUP_VARS[group]){
+    const v = cssVar(SOFT_MUSCLE_GROUP_VARS[group]);
+    if (v) return v;
+  }
+  return MUSCLE_GROUP_COLORS[group] || '#8a8e95';
 }
 function buildPieChart(segments, displaySize, centerValue, centerLabel){
   const total = segments.reduce((a,s) => a + s.value, 0);

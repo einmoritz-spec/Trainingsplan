@@ -183,7 +183,8 @@ function monthGridHTML(year, month, markerFn, dayAttrFn, allDaysClickable){
     // ausschließlich Trainingstage. Das Flag bleibt erhalten, damit reine Ernährungstage
     // weiterhin ANTIPPBAR sind und ihr Tages-Popup öffnen (siehe unten).
     const cls = 'month-overview-day-num'
-      + (marker.color ? ' month-overview-day-num-filled' : '');
+      + (marker.color ? ' month-overview-day-num-filled' : '')
+      + (marker.isToday ? ' month-overview-day-num-today' : '');
     if (marker.color || marker.hasFood || allDaysClickable){
       return `
         <div class="month-overview-day">
@@ -369,8 +370,8 @@ function openDayTrainingPopup(year, month, day, skipPush){
     const stats = [
       { value: exercises, label: 'Übungen', color: null },
       { value: sets, label: 'Sätze', color: null },
-      { value: starCount, label: 'Rekorde', color: '#d9c74a' },
-      { value: improvedCount, label: 'Verbessert', color: '#7cc576' },
+      { value: starCount, label: 'Rekorde', color: (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--accent') : '#d9c74a' },
+      { value: improvedCount, label: 'Verbessert', color: (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--improve') : '#7cc576' },
     ].filter(s => s.value > 0);
     // RPE separat angehängt statt mit ins obige Array + filter() — deren Filter prüft "> 0",
     // was für einen (immer positiven) RPE-Wert zwar unschädlich wäre, aber inhaltlich nicht

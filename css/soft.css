@@ -25,6 +25,8 @@ html[data-style="soft"]{
   --orange: linear-gradient(135deg,#FF8E52,#EC561B);
   --soft-ease: cubic-bezier(.3,.7,.2,1);
   --radius: 18px;
+  --accent-3:#EE5A1F; --accent-2:#C0392B;
+  --mg-1:#EC561B; --mg-2:#FF8E52; --mg-3:#FFBC9A; --mg-4:#5F6763; --mg-5:#939B97; --mg-6:#B9BFBB;
 }
 html[data-style="soft"][data-theme="dark"]{
   --bg:#26282C; --surface:#26282C; --surface-2:#212327; --well:#212327;
@@ -32,6 +34,7 @@ html[data-style="soft"][data-theme="dark"]{
   --sd:rgba(8,9,11,.80); --sl:rgba(62,65,71,.50);
   --improve:#5FBF8A; --fat:#9DA2A9;
   --img-well:#1C1D21;
+  --mg-4:#C3C7CD; --mg-5:#7E838B; --mg-6:#4E5259;
 }
 html[data-style="soft"] body{ font-feature-settings:"ss01","cv11"; }
 
@@ -593,3 +596,58 @@ html[data-style="soft"] .mini-player{
   background: var(--bg) !important; border-top:none !important;
   box-shadow: 0 -6px 16px var(--sd), 0 -1px 0 var(--sl);
 }
+
+/* ---------- Kalender (Monatsübersicht): jeder Monat eine Karte ---------- */
+html[data-style="soft"] .month-overview-block{
+  background: var(--bg); box-shadow: var(--raise); border-radius:30px; margin:0 0 22px; padding:22px 16px 18px;
+}
+html[data-style="soft"] .month-overview-title{ font-size:22px; font-weight:600; letter-spacing:-.02em; }
+html[data-style="soft"] .month-overview-subtitle{ font-size:12.5px; }
+html[data-style="soft"] .month-overview-grid{ row-gap:10px; }
+html[data-style="soft"] .month-overview-daylabel{ font-size:9.5px; letter-spacing:.12em; font-weight:700; }
+html[data-style="soft"] .month-overview-day-num{
+  width:38px; height:38px; border-radius:50%; font-size:13.5px; font-weight:500;
+  background:none !important; color: var(--muted) !important; box-shadow:none !important;
+}
+html[data-style="soft"] .month-overview-day-num-filled{
+  background: var(--well) !important; color: var(--text) !important; font-weight:600;
+  box-shadow: var(--press-sm) !important;
+}
+html[data-style="soft"] .month-overview-day-num-filled::after{
+  content:''; position:absolute; bottom:6px; left:50%; width:4px; height:4px; margin-left:-2px; border-radius:50%; background: var(--accent);
+}
+html[data-style="soft"] .month-overview-day-num-today{ color: var(--accent) !important; font-weight:700; box-shadow: inset 0 0 0 1.5px var(--accent) !important; }
+html[data-style="soft"] .month-overview-day-num-filled.month-overview-day-num-today{ box-shadow: inset 0 0 0 1.5px var(--accent), var(--press-sm) !important; }
+html[data-style="soft"] .month-overview-report-btn{ color: var(--text) !important; font-size:13.5px; font-weight:600; }
+html[data-style="soft"] .month-overview-back-sticky{ background: var(--bg) !important; }
+
+/* ---------- Statistik-Übersicht ---------- */
+html[data-style="soft"] :is(.dash-hero, .dash-tile, .dash-ex-list, .sd-card){ border-radius:28px !important; }
+html[data-style="soft"] .dash-day{ border-radius:4px; background: var(--well) !important; box-shadow: var(--press-sm); }
+html[data-style="soft"] .dash-day.on{ background: linear-gradient(180deg,#FF9A63,#EC561B) !important; box-shadow: 1px 2px 4px var(--sd); }
+html[data-style="soft"] .dash-food-bar{ background: var(--well) !important; box-shadow: var(--press-sm); border-radius:999px; }
+html[data-style="soft"] .dash-food-bar.on{ background: linear-gradient(180deg,#FF9A63,#EC561B) !important; opacity:1; box-shadow: 1px 2px 4px var(--sd); }
+html[data-style="soft"] .dash-food-bar.over{ opacity:.55; }
+html[data-style="soft"] .wk-hero-bars i{ background: linear-gradient(180deg,#FF9A63,#EC561B) !important; border-radius:999px; }
+
+/* ---------- Ernährung: Vitamine/Mineralstoffe als ruhige Liste statt Einzelkacheln ---------- */
+html[data-style="soft"] .ft-mic-tile{ background:none !important; box-shadow:none !important; border:none !important; padding:6px 2px 8px; }
+html[data-style="soft"] .ft-mic-tile:active{ opacity:.6; }
+html[data-style="soft"] .ft-mic-track{ height:8px; border-radius:999px; background: var(--well) !important; box-shadow: var(--press-sm); }
+html[data-style="soft"] .ft-mic-track i{ border-radius:999px; background: linear-gradient(90deg,#FF9A63,#EC561B) !important; }
+html[data-style="soft"] .ft-mic-pct.ft-mic-low, html[data-style="soft"] .ft-mic-pct.ft-mic-high{ color: var(--accent); }
+html[data-style="soft"] .ft-goal-bar{ border-radius:999px; height:8px; box-shadow: var(--press-sm); }
+html[data-style="soft"] .ft-goal-bar-fill{ border-radius:999px; }
+html[data-style="soft"] .meal-section{ border-radius:28px !important; }
+html[data-style="soft"] .meal-add{
+  box-shadow: 3px 3px 7px var(--sd), -3px -3px 7px var(--sl), inset 0 1px 1px rgba(255,255,255,.35);
+}
+
+/* ---------- Alle Einheiten ---------- */
+html[data-style="soft"] .wk-group, html[data-style="soft"] .wk-month{ border-radius:28px !important; }
+html[data-style="soft"] .history-row.wk-row{ background:none !important; box-shadow:none !important; border-radius:0 !important; }
+html[data-style="soft"] .history-row.wk-row:active{ transform:none; opacity:.6; }
+html[data-style="soft"] .wk-tile{ background: var(--well) !important; box-shadow: var(--press-sm); border-radius:14px; width:44px; height:44px; }
+
+/* ---------- Tagesansicht: Diagramm-Flächen vertieft ---------- */
+html[data-style="soft"] .chart-wrap{ background: var(--well) !important; box-shadow: var(--press) !important; border-radius:22px; }
