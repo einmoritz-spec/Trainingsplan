@@ -316,19 +316,22 @@ function renderStartSelect(){
   const cellsHTML = modes.map(mode => {
     const label = modeDisplayLabel(mode);
     const tileColor = currentTileColor(mode);
-    const borderStyle = tileColor ? `border-color:${tileColor.hex};` : '';
+    // Klassisch färbt die Farbe den Rahmen; im Stil „Weich" die ganze Kachel (siehe css/soft.css,
+    // .has-tile-color) — dafür zusätzlich Farbe und passende Schriftfarbe als CSS-Variablen.
+    const borderStyle = tileColor ? `border-color:${tileColor.hex}; --tile:${tileColor.hex}; --tile-fg:${contrastTextColor(tileColor.hex)};` : '';
+    const tileCls = tileColor ? ' has-tile-color' : '';
     if (isSplitTile(mode)){
       if (isSplitCollapsed(mode)){
         return `
           <div class="start-cell" data-editmode="${mode}">
-            <button class="start-option" data-mode="${mode}" data-variant="A" style="${borderStyle}">${label}</button>
+            <button class="start-option${tileCls}" data-mode="${mode}" data-variant="A" style="${borderStyle}">${label}</button>
             <button class="start-edit-btn" data-editmode="${mode}" aria-label="${label}-Übungen bearbeiten">✎</button>
           </div>
         `;
       }
       const isNext = (v) => nextSplitStep && nextSplitStep.mode === mode && nextSplitStep.variant === v;
       return `
-        <div class="start-cell start-cell-split" data-editmode="${mode}" style="${borderStyle}">
+        <div class="start-cell start-cell-split${tileCls}" data-editmode="${mode}" style="${borderStyle}">
           <div class="split-cell-top">
             <span class="split-cell-label">${label}</span>
           </div>
@@ -341,7 +344,7 @@ function renderStartSelect(){
     }
     return `
       <div class="start-cell" data-editmode="${mode}">
-        <button class="start-option" data-mode="${mode}" style="${borderStyle}">${label}</button>
+        <button class="start-option${tileCls}" data-mode="${mode}" style="${borderStyle}">${label}</button>
         <button class="start-edit-btn" data-editmode="${mode}" aria-label="${label}-Übungen bearbeiten">✎</button>
       </div>
     `;

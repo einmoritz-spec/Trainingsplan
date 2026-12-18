@@ -802,3 +802,22 @@ html[data-style="soft"] .app:has(> .soft-home){ padding-bottom:20px; }
 .soft-home{ padding-top:4px; }
 .soft-tile-icon{ flex:0 0 64px; justify-content:center; }
 html[data-style="soft"] .soft-home .week-strip-wrap{ margin-bottom:14px; }
+
+/* ---------- Trainingskacheln mit eigener Farbe: ganze Kachel statt Rahmen ---------- */
+html[data-style="soft"] :is(.start-cell-split, .start-option).has-tile-color{
+  background: linear-gradient(145deg, color-mix(in srgb, var(--tile) 88%, white), var(--tile)) !important;
+  color: var(--tile-fg) !important;
+  box-shadow: var(--raise), inset 0 1px 1px rgba(255,255,255,.3) !important;
+}
+html[data-style="soft"] .start-cell-split.has-tile-color .split-cell-label{ color: var(--tile-fg) !important; }
+/* A/B auf farbiger Kachel: Licht und Schatten aus der Kachelfarbe selbst */
+html[data-style="soft"] .start-cell-split.has-tile-color .split-cell-btn{
+  background: var(--tile) !important; color: var(--tile-fg) !important;
+  box-shadow: 3px 3px 7px color-mix(in srgb, var(--tile) 55%, black), -3px -3px 7px color-mix(in srgb, var(--tile) 65%, white) !important;
+}
+html[data-style="soft"] .start-cell-split.has-tile-color .split-cell-btn:active{
+  box-shadow: inset 3px 3px 7px color-mix(in srgb, var(--tile) 55%, black), inset -3px -3px 7px color-mix(in srgb, var(--tile) 65%, white) !important;
+}
+html[data-style="soft"] .start-cell-split.has-tile-color .split-cell-btn.split-next{
+  font-weight:800; text-decoration: underline; text-underline-offset:4px; text-decoration-thickness:2px;
+}
