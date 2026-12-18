@@ -727,3 +727,72 @@ html[data-style="soft"] .ft-supp{ margin:0 0 22px; padding:0 4px; }
 html[data-style="soft"] .ft-supp-chip{ border:none !important; background: var(--bg) !important; box-shadow: var(--raise-sm); color: var(--muted); padding:6px 12px; }
 html[data-style="soft"] .ft-supp-chip.on{ background: var(--well) !important; box-shadow: var(--press-sm); color: var(--text); }
 html[data-style="soft"] .ft-copy-prev-btn{ border-radius:999px !important; margin-bottom:22px; }
+
+/* =========================================================================
+   Feinschliff Detailseiten
+   ========================================================================= */
+/* Zeitraum-Umschalter: Mulde, gewählter Zeitraum als erhabener Knopf */
+html[data-style="soft"] .sd-seg{
+  background: var(--well) !important; box-shadow: var(--press-sm) !important; border:none !important;
+  border-radius:999px !important; padding:5px; gap:4px;
+}
+html[data-style="soft"] .sd-seg :is(.sd-seg-btn, .period-btn){
+  background:none !important; box-shadow:none !important; border:none !important; border-radius:999px !important;
+  color: var(--muted) !important; font-weight:600; transform:none !important;
+}
+html[data-style="soft"] .sd-seg :is(.sd-seg-btn, .period-btn).active{
+  background: var(--bg) !important; box-shadow: var(--raise-sm) !important; color: var(--accent) !important;
+}
+html[data-style="soft"] .period-row:not(.sd-seg){ background: var(--well); box-shadow: var(--press-sm); border-radius:999px; padding:5px; gap:4px; }
+html[data-style="soft"] .period-row:not(.sd-seg) .period-btn{ background:none !important; box-shadow:none !important; border:none !important; border-radius:999px; color: var(--muted); }
+html[data-style="soft"] .period-row:not(.sd-seg) .period-btn.active{ background: var(--bg) !important; box-shadow: var(--raise-sm) !important; color: var(--accent); }
+
+/* Übungsdetail: Kennzahlen als eine Karte mit Zeilen statt vieler Einzelkacheln */
+html[data-style="soft"] .ex-stats-card{ background: var(--bg) !important; box-shadow: var(--raise) !important; border:none !important; border-radius:28px !important; padding:4px 0; }
+html[data-style="soft"] .ex-stats-card .muscle-group{ background:none !important; box-shadow:none !important; border-top:1px solid var(--border) !important; border-radius:0 !important; margin:0 18px !important; }
+html[data-style="soft"] .ex-stats-card .muscle-group:first-child{ border-top:none !important; }
+html[data-style="soft"] .ex-stats-card .muscle-group-header{ background:none !important; box-shadow:none !important; padding:14px 0; transform:none !important; }
+html[data-style="soft"] .ex-stats-card .muscle-group-header:active{ opacity:.6; }
+html[data-style="soft"] .ex-stats-card .muscle-group-body{ padding:0 0 14px; }
+html[data-style="soft"] .ex-cell{ border-radius:18px !important; }
+html[data-style="soft"] .mg-arrow{ color: var(--muted); }
+
+/* Einheit-Detail: Übungen in einer Karte */
+html[data-style="soft"] div:has(> .sdx-ex){ background: var(--bg); box-shadow: var(--raise); border-radius:28px; padding:2px 16px; }
+html[data-style="soft"] .sdx-ex{ background:none !important; box-shadow:none !important; border:none !important; border-radius:0 !important; margin:0 !important; }
+html[data-style="soft"] .sdx-ex + .sdx-ex{ border-top:1px solid var(--border) !important; }
+html[data-style="soft"] .sdx-ex-h{ padding-left:0 !important; padding-right:0 !important; }
+html[data-style="soft"] .sdx-thumb{ border-radius:14px; overflow:hidden; }
+html[data-style="soft"] .sdx-ico{ border-radius:50% !important; }
+
+/* Großer Hauptknopf (z. B. „Neuen Wert eintragen“, „Nochmal trainieren“) orange */
+html[data-style="soft"] .btn:not(.btn-ghost):not(.btn-danger):not(.settings-reset-btn){
+  background: var(--orange) !important; color:#fff !important; border:none !important;
+  box-shadow: var(--raise), inset 0 1px 1px rgba(255,255,255,.35) !important; font-weight:600;
+}
+html[data-style="soft"] .btn:not(.btn-ghost):not(.btn-danger):not(.settings-reset-btn):active{
+  box-shadow: inset 3px 4px 8px rgba(110,35,0,.5), inset -2px -2px 5px rgba(255,190,150,.35) !important;
+}
+
+/* Lebensmittel hinzufügen */
+html[data-style="soft"] .ft-btn-primary, html[data-style="soft"] .ft-btn-outline, html[data-style="soft"] [class*="custom-food-btn"]{
+  border:none !important; border-radius:999px !important;
+}
+html[data-style="soft"] .icon-btn{ border-radius:50% !important; width:46px; height:46px; }
+
+/* Muskelbalance-Liste: Prozent-Pille in Textfarbe statt blasser Gruppenfarbe */
+html[data-style="soft"] .muscle-balance-swatch, html[data-style="soft"] .muscle-balance-swatch-static{
+  color: var(--text) !important; font-weight:600; border:none !important; border-radius:999px !important;
+}
+
+/* Ernährungs-Balken im Dashboard: oben rund, unten gerade (keine „Pillen-Kleckse“) */
+html[data-style="soft"] .dash-food-bar, html[data-style="soft"] .dash-food-bar.on{ border-radius:8px 8px 4px 4px !important; }
+html[data-style="soft"] #btnLogBodyWeight{
+  background: var(--orange) !important; color:#fff !important; border:none !important; border-radius:999px !important;
+  box-shadow: var(--raise), inset 0 1px 1px rgba(255,255,255,.35) !important; font-weight:600; padding:17px;
+}
+html[data-style="soft"] .ft-btn-ghost{
+  background: var(--bg) !important; box-shadow: var(--raise-sm) !important; border:none !important; border-radius:999px !important;
+  color: var(--accent) !important; font-weight:600;
+}
+html[data-style="soft"] .ft-btn-ghost:active{ box-shadow: var(--press-sm) !important; }

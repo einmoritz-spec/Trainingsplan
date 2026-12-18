@@ -433,7 +433,7 @@ function renderExerciseProgress(name){
   // Hauptbegriff + kleinen Zusatz geteilt ("Maximalgewicht" / "je Einheit"), damit die Zeile
   // nicht zweizeilig umbricht. Diagramme in voller Kartenbreite (opts.fit).
   const exColorGroup = (planExForName && planExForName.muscleGroup) || '';
-  const exLineColor = exColorGroup ? muscleGroupColor(exColorGroup) : cssVar('--accent');
+  const exLineColor = (exColorGroup && !(typeof isSoftStyle === 'function' && isSoftStyle())) ? muscleGroupColor(exColorGroup) : cssVar('--accent');
   const exAcc = (key, title, pts, color, fmt, chart) => {
     const vals = pts.map(p => p.value);
     const m = String(title).match(/^(.*?)\s*(?:\((.*)\)|\b(je .*))$/);
