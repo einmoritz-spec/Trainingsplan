@@ -909,7 +909,7 @@ function ftSyncStatusBarColor(resolvedBgColor){
   // 02-state-theme.js). Der Essenstracker kann ein eigenes Schema haben, deshalb reicht er
   // seinen eigenen Wunsch durch.
   if (typeof syncFullscreenForTheme === 'function'){
-    syncFullscreenForTheme(scheme === 'light' || !!resolvedBgColor);
+    syncFullscreenForTheme();
   }
 }
 // Essenstracker-Pendant zu applyTheme() (02-state-theme.js) — wird von JEDEM Essenstracker-

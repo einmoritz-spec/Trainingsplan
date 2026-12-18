@@ -529,41 +529,58 @@ function applyTheme(){
 //   (siehe installFullscreenGestureFallback()).
 // - Android blendet im Vollbild auch die Navigationsleiste unten aus; beide lassen sich per
 //   Wischen vom Rand kurzzeitig wieder einblenden.
-// plan.fullscreen: true/false = vom Nutzer fest ein-/ausgeschaltet (Einstellungen bzw.
-// Trainingstools), nicht gesetzt = wie bisher automatisch je nach Erscheinungsbild.
+// Vollbild ist NUR noch aktiv, wenn es in den Einstellungen bzw. Trainingstools eingeschaltet
+// ist (plan.fullscreen === true). Früher ging die App bei hellem Design / eigener Farbe / Stil
+// „Weich" automatisch ins Vollbild und holte es nach JEDER Berührung zurück — dadurch kam die
+// Vollbild-Meldung von Chrome ständig, und die Zurück-Geste von Android beendete erst das
+// Vollbild, statt zurückzugehen.
+// Hat Android das Vollbild beendet (Zurück-Geste), respektiert die App das: Sie holt es erst
+// nach dem nächsten Öffnen der App (wieder sichtbar) beim ersten Antippen zurück, nicht bei
+// jeder Berührung.
+let fullscreenDismissed = false;
+let fullscreenExitByApp = false;
 function fullscreenUserChoice(){
   return (plan && typeof plan.fullscreen === 'boolean') ? plan.fullscreen : null;
 }
 function themeWantsFullscreen(){
-  const choice = fullscreenUserChoice();
-  if (choice !== null) return choice;
-  return currentThemeMode() === 'light' || !!currentBgColor() || isSoftStyle();
+  return fullscreenUserChoice() === true;
 }
 async function setFullscreenEnabled(on){
   plan.fullscreen = !!on;
+  fullscreenDismissed = false;
   await saveJSON('plan', plan);
   syncFullscreenForTheme();
 }
 // wantOverride: Der Essenstracker hat ein eigenes Farbschema (ftSyncStatusBarColor(),
 // 15a-food-core.js) und reicht seinen eigenen Wunsch durch, damit dort dieselbe Regel gilt.
-function syncFullscreenForTheme(wantOverride){
+function syncFullscreenForTheme(){
   try{
-    const choice = fullscreenUserChoice();
-    const want = choice !== null ? choice : ((wantOverride === undefined) ? themeWantsFullscreen() : !!wantOverride);
+    const want = themeWantsFullscreen();
     const isFs = !!document.fullscreenElement;
-    // Beenden geht immer, Starten nur mit frischer Nutzeraktion — schlägt es fehl, wird es
-    // still verworfen und beim nächsten Antippen erneut versucht.
-    if (want && !isFs) { const p = document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); }
-    else if (!want && isFs) { const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); }
+    if (want && !isFs && !fullscreenDismissed){
+      const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (p && p.catch) p.catch(() => {});
+    } else if (!want && isFs){
+      fullscreenExitByApp = true;
+      const p = document.exitFullscreen(); if (p && p.catch) p.catch(() => {});
+    }
   }catch(e){ /* Browser ohne Fullscreen-API */ }
 }
-// Holt das Vollbild bei der ersten Berührung nach dem App-Start nach. Bewusst KEIN {once:true}:
-// Schlägt der erste Versuch fehl (z.B. weil die Berührung ein Scrollen war), soll es beim
-// nächsten Antippen wieder versucht werden. Der Aufwand pro Tap ist ein Boolean-Vergleich.
 function installFullscreenGestureFallback(){
+  // Vollbild darf der Browser nur nach einer Berührung starten — daher beim ersten Antippen
+  // nachholen, aber nicht nach einer Zurück-Geste (siehe fullscreenDismissed).
   document.addEventListener('pointerdown', () => {
-    if (themeWantsFullscreen() && !document.fullscreenElement) syncFullscreenForTheme();
+    if (themeWantsFullscreen() && !document.fullscreenElement && !fullscreenDismissed) syncFullscreenForTheme();
   }, { passive: true });
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement){
+      if (!fullscreenExitByApp) fullscreenDismissed = true;
+      fullscreenExitByApp = false;
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') fullscreenDismissed = false;
+  });
 }
 
 function syncStatusBarColor(resolvedBgColor){
