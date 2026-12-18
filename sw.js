@@ -30,6 +30,8 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v173: Stil „Weich" plastischer (weichere Schatten, gewölbte Flächen, Mulden); Vorab-Cache lädt
+ *       Dateien am HTTP-Cache vorbei, damit ersetzte Übungsbilder sicher ankommen.
  * v172: Neuer Stil „Weich" (css/soft.css), wählbar unter Einstellungen → Darstellung → Stil.
  * v169: Kardio-Dauer überall als Std : Min : Sek (Training, Nachbearbeiten inkl. Gerätefeldern, Nachtragen).
  * v168: Kardio: Schätzung von Strecke, Schritte, Höhenmeter und kcal je Gerät (js/04b-cardio.js),
@@ -310,7 +312,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v172';
+const CACHE_NAME = 'trainingsplan-cache-v173';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -470,7 +472,9 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME)
       .then((cache) => Promise.allSettled(
         APP_SHELL.map((url) =>
-          cache.add(url).catch((err) => {
+          // cache:'reload' umgeht den HTTP-Cache des Browsers – sonst kann beim Update eine
+          // alte Fassung einer Datei (z. B. ein ersetztes Übungsbild) im neuen Cache landen.
+          cache.add(new Request(url, { cache: 'reload' })).catch((err) => {
             console.warn('Precache fehlgeschlagen, wird übersprungen:', url, err);
           })
         )
