@@ -651,3 +651,79 @@ html[data-style="soft"] .wk-tile{ background: var(--well) !important; box-shadow
 
 /* ---------- Tagesansicht: Diagramm-Flächen vertieft ---------- */
 html[data-style="soft"] .chart-wrap{ background: var(--well) !important; box-shadow: var(--press) !important; border-radius:22px; }
+
+/* ---------- Essenstracker-Tagesansicht ---------- */
+.soft-food-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:22px; }
+.soft-date-pill{
+  display:flex; align-items:center; gap:6px; padding:5px; border-radius:999px;
+  background: var(--well); box-shadow: var(--press-sm);
+}
+.soft-round-sm{ width:34px; height:34px; }
+.soft-round-sm svg{ width:16px; height:16px; }
+.soft-date-label{ border:none; background:none; color: var(--text); font-size:14px; font-weight:600; min-width:96px; padding:0 4px; }
+.soft-food-summary{
+  display:flex; align-items:center; gap:14px; width:100%; border:none; padding:22px 18px; margin-bottom:22px; color: var(--text);
+}
+.soft-food-summary:active{ box-shadow: var(--press) !important; }
+.soft-dial{ position:relative; flex:none; border-radius:50%; background: var(--well); box-shadow: var(--press); display:flex; align-items:center; justify-content:center; }
+.soft-dial svg{ position:absolute; inset:0; }
+.soft-dial-center{ position:relative; text-align:center; }
+.soft-dial-value{ font-size:28px; font-weight:600; letter-spacing:-.025em; line-height:1; }
+.soft-dial-sub{ font-size:10.5px; color: var(--muted); margin-top:6px; }
+.soft-dial-arc{ stroke-dasharray: var(--len) 999; animation: soft-draw .9s var(--soft-ease) both; }
+@keyframes soft-draw{ from{ stroke-dasharray: 0 999; } }
+.soft-tubes{ flex:1; display:flex; justify-content:space-around; align-items:flex-end; }
+.soft-tube-col{ text-align:center; }
+.soft-tube{ width:24px; height:108px; margin:0 auto; border-radius:999px; position:relative; overflow:hidden; background: var(--well); box-shadow: var(--press-sm); }
+.soft-tube-fill{
+  position:absolute; left:0; right:0; bottom:0; border-radius:999px;
+  background: linear-gradient(180deg,#FF9A63,#EC561B); box-shadow: inset 0 2px 3px rgba(255,255,255,.35);
+  animation: soft-rise .9s var(--soft-ease) both;
+}
+@keyframes soft-rise{ from{ transform: translateY(100%); } }
+.soft-tube-val{ font-size:12px; font-weight:600; margin-top:9px; }
+.soft-tube-lbl{ font-size:9.5px; color: var(--muted); margin-top:2px; }
+
+/* Mahlzeiten in EINER Karte, zugeklappt als Zeilen, aufgeklappt mit vertiefter Liste */
+html[data-style="soft"] .soft-meals{ padding:2px 16px; margin-bottom:22px; }
+html[data-style="soft"] .soft-meals .meal-section{
+  margin:0 !important; background:none !important; box-shadow:none !important; border:none !important; border-radius:0 !important; overflow:visible;
+}
+html[data-style="soft"] .soft-meals .meal-section + .meal-section{ border-top:1px solid var(--border) !important; }
+html[data-style="soft"] .soft-meals .meal-section > .meal-head{ padding:14px 0 4px; border:none !important; }
+html[data-style="soft"] .soft-meals .meal-section:not(.has-body) > .meal-head{ padding-bottom:14px; }
+html[data-style="soft"] .meal-title{ font-size:14px; font-weight:600; }
+html[data-style="soft"] .meal-kcal{ font-size:11.5px; }
+html[data-style="soft"] .meal-section.current .meal-title{ color: var(--accent); }
+html[data-style="soft"] .meal-head .mg-arrow{ color: var(--muted); font-size:11px; }
+html[data-style="soft"] .meal-add{ width:34px; height:34px; background: var(--bg) !important; color: var(--text) !important; box-shadow: var(--raise-sm) !important; }
+html[data-style="soft"] .meal-add:active{ box-shadow: var(--press-sm) !important; }
+html[data-style="soft"] .meal-collapsed-items{ padding:0 0 14px; font-size:11.5px; }
+html[data-style="soft"] .soft-meals .food-list{
+  background: var(--well); box-shadow: var(--press-sm); border-radius:20px; margin:10px 0 6px; padding:2px 14px;
+}
+html[data-style="soft"] .food-row{ padding:12px 0; border-bottom:none; border-top:1px solid var(--border); }
+html[data-style="soft"] .food-list > .food-row:first-child, html[data-style="soft"] .food-list > :first-child{ border-top:none; }
+html[data-style="soft"] .food-row-name{ font-size:13px; }
+html[data-style="soft"] .food-row-sub{ font-size:11px; }
+html[data-style="soft"] .food-row-kcal{ font-size:13px; font-weight:600; }
+html[data-style="soft"] .food-row-del{ background: var(--bg) !important; box-shadow: var(--raise-sm) !important; }
+html[data-style="soft"] .save-meal-btn{ padding:6px 0 14px; font-size:12px; }
+html[data-style="soft"] .empty-meal{ font-size:12px; }
+
+/* Vitamine des Tages */
+.soft-mic-day{ padding:16px 18px 18px; margin-bottom:22px; }
+.soft-mic-head{ display:flex; justify-content:space-between; align-items:center; width:100%; border:none; background:none; padding:0; color: var(--text); text-align:left; }
+.soft-mic-head .soft-ic{ color: var(--muted); }
+.soft-mic-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; margin-top:14px; }
+.soft-mic-item{ border:none; background:none; padding:0; color: var(--text); text-align:left; }
+.soft-mic-top{ display:flex; justify-content:space-between; font-size:12px; }
+.soft-mic-top b{ font-weight:600; }
+.soft-mic-top b.soft-low{ color: var(--accent); }
+.soft-bar{ display:block; height:8px; margin-top:7px; border-radius:999px; background: var(--well); box-shadow: var(--press-sm); overflow:hidden; }
+.soft-bar i{ display:block; height:100%; border-radius:999px; background: linear-gradient(90deg,#FF9A63,#EC561B); }
+.soft-food-cta{ margin-top:6px; }
+html[data-style="soft"] .ft-supp{ margin:0 0 22px; padding:0 4px; }
+html[data-style="soft"] .ft-supp-chip{ border:none !important; background: var(--bg) !important; box-shadow: var(--raise-sm); color: var(--muted); padding:6px 12px; }
+html[data-style="soft"] .ft-supp-chip.on{ background: var(--well) !important; box-shadow: var(--press-sm); color: var(--text); }
+html[data-style="soft"] .ft-copy-prev-btn{ border-radius:999px !important; margin-bottom:22px; }

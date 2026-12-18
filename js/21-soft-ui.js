@@ -104,3 +104,85 @@ function softRecentRowHTML(s){
       ${softIcon('right', 16)}
     </div>`;
 }
+
+/* ---------- Essenstracker (Tagesansicht) im Stil „Weich" ---------- */
+// Zifferblatt wie in den Mockups: vertiefte Scheibe, feiner Ring, orangener Bogen bis zum Ziel.
+function softDialHTML(size, frac, center, sub){
+  const c = size / 2, R = size * 0.36, f = Math.max(0, Math.min(1, frac || 0));
+  const pt = a => [c + R * Math.cos(a * Math.PI / 180), c + R * Math.sin(a * Math.PI / 180)];
+  const [x0, y0] = pt(-90), [x1, y1] = pt(-90 + 359.9 * f);
+  let ticks = '';
+  [0, 90, 180, 270].forEach(a => {
+    const q = r => [c + r * Math.cos(a * Math.PI / 180), c + r * Math.sin(a * Math.PI / 180)];
+    const [ax, ay] = q(R - 8), [bx, by] = q(R + 8);
+    ticks += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--muted)" stroke-width="1.3"/>`;
+  });
+  const arc = f > 0 ? `<path d="M${x0} ${y0} A${R} ${R} 0 ${f > 0.5 ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" class="soft-dial-arc" style="--len:${(2 * Math.PI * R * f).toFixed(1)}"/><circle cx="${x1}" cy="${y1}" r="4.5" fill="var(--accent)"/>` : '';
+  return `<div class="soft-dial" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--border)" stroke-width="1.2"/>${ticks}${arc}</svg>
+    <div class="soft-dial-center"><div class="soft-dial-value">${center}</div><div class="soft-dial-sub">${sub}</div></div>
+  </div>`;
+}
+function softTubeHTML(value, goal, label){
+  const pct = goal ? Math.min(100, value / goal * 100) : (value ? 100 : 0);
+  return `<div class="soft-tube-col">
+    <div class="soft-tube"><div class="soft-tube-fill" style="height:${pct ? Math.max(12, pct) : 0}%"></div></div>
+    <div class="soft-tube-val">${value} g</div><div class="soft-tube-lbl">${label}</div>
+  </div>`;
+}
+function softFoodHeaderHTML(){
+  return `
+    <div class="soft-food-head">
+      <button class="back-btn-icon" id="ftBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+      <div class="soft-date-pill">
+        <button class="soft-round-btn soft-round-sm" id="dArrowBack" aria-label="Vortag">${ftIconChevron('left')}</button>
+        <button class="soft-date-label" id="dLabel">${ftDateLabel(ftCurrentDate)}</button>
+        <button class="soft-round-btn soft-round-sm" id="dArrowFwd" aria-label="Folgetag">${ftIconChevron('right')}</button>
+      </div>
+      <button class="soft-round-btn settings-btn" id="settingsBtn" aria-label="Einstellungen">${softIcon('gear', 18)}</button>
+    </div>`;
+}
+function softFoodSummaryHTML(totals){
+  const goal = ftGoals.kcal;
+  return `
+    <button class="soft-card soft-food-summary" id="ftStatsBtn" type="button" aria-label="Statistiken">
+      ${softDialHTML(164, goal ? totals.kcal / goal : 0, totals.kcal.toLocaleString('de-DE'), goal ? `von ${goal.toLocaleString('de-DE')} kcal` : 'kcal heute')}
+      <div class="soft-tubes">
+        ${softTubeHTML(totals.p, ftGoals.p, 'Eiweiß')}
+        ${softTubeHTML(totals.c, ftGoals.c, 'Kohlenh.')}
+        ${softTubeHTML(totals.f, ftGoals.f, 'Fett')}
+      </div>
+    </button>`;
+}
+// Kleine Vitamin-/Mineralstoff-Karte für den Tag: die vier Nährstoffe mit der größten Lücke.
+function softFoodMicroHTML(){
+  try{
+    if (typeof ftMicroDayTotals !== 'function') return '';
+    const t = ftMicroDayTotals(ftCurrentDate);
+    if (!t || !t.kcal) return '';
+    const vals = typeof ftMicroInclSupp !== 'undefined' && ftMicroInclSupp ? t.vals : t.food;
+    const rows = FT_MICRO_DEFS.filter(d => d.kind !== 'limit')
+      .map(d => ({ d, st: ftMicroStatus(d, vals[FT_MICRO_IDX[d.k]]) }))
+      .sort((a, b) => a.st.pct - b.st.pct).slice(0, 4);
+    return `
+      <div class="soft-card soft-mic-day">
+        <button class="soft-mic-head" type="button" data-soft-micro-all><div><div class="soft-row-title">Vitamine &amp; Mineralstoffe</div><div class="soft-row-sub">heute · größte Lücken</div></div>${softIcon('right', 16)}</button>
+        <div class="soft-mic-grid">
+          ${rows.map(({ d, st }) => `<button class="soft-mic-item" type="button" data-micro="${d.k}">
+            <span class="soft-mic-top"><span>${d.name}</span><b class="${st.pct < 60 ? 'soft-low' : ''}">${Math.round(st.pct)} %</b></span>
+            <span class="soft-bar"><i style="width:${Math.max(3, Math.min(100, st.pct)).toFixed(1)}%"></i></span>
+          </button>`).join('')}
+        </div>
+      </div>`;
+  }catch(e){ return ''; }
+}
+function softFoodCtaHTML(){
+  return `<div class="soft-cta soft-food-cta"><button class="soft-cta-main" id="softAddFood">${softIcon('plus', 16)}<span>Lebensmittel hinzufügen</span></button></div>`;
+}
+function softWireFoodExtras(){
+  const add = document.getElementById('softAddFood');
+  if (add) add.onclick = () => goFtAddFood(ftCurrentMeal(ftCurrentDate) || 'snacks');
+  document.querySelectorAll('.soft-mic-day [data-micro]').forEach(b => { b.onclick = () => goFoodMicro(b.dataset.micro); });
+  const all = document.querySelector('[data-soft-micro-all]');
+  if (all) all.onclick = () => goFoodStats();
+}

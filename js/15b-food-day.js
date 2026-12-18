@@ -46,7 +46,20 @@ function renderFoodTracker(navDirection){
       </div>
     </div>
   ` : '';
-  app.innerHTML = `
+  const soft = typeof isSoftStyle === 'function' && isSoftStyle();
+  if (soft) app.innerHTML = `
+    ${softFoodHeaderHTML()}
+    <div class="ft-day-content${navDirection === 'next' ? ' ft-slide-next' : navDirection === 'prev' ? ' ft-slide-prev' : ''}">
+      ${softFoodSummaryHTML(totals)}
+      ${copyPrevBtnHTML}
+      <div class="soft-card soft-meals">${FT_MEAL_KEYS.map(ftMealHTML).join('')}</div>
+      ${softFoodMicroHTML()}
+      ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
+      ${extraNutrientsHTML}
+      ${softFoodCtaHTML()}
+    </div>
+  `;
+  else app.innerHTML = `
     <div class="back-row" style="margin-top:0;">
       <button class="back-btn-icon" id="ftBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
       <button class="gear settings-btn" id="settingsBtn" aria-label="Einstellungen">⚙</button>
@@ -103,6 +116,7 @@ function renderFoodTracker(navDirection){
   document.querySelectorAll('[data-split-undo]').forEach(btn=>{
     btn.onclick = (ev)=>{ ev.stopPropagation(); ftUndoSplitMeal(btn.dataset.splitUndo); };
   });
+  if (soft) softWireFoodExtras();
   ftWireDateSwipe();
 }
 
