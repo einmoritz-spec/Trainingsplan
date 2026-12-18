@@ -563,11 +563,16 @@ html[data-style="soft"] :is(.set-check, .check-all-btn, .perf-suggest-row-confir
   box-shadow: var(--raise-sm) !important;
   transition: box-shadow .28s var(--soft-ease), background .28s ease, color .2s ease, transform .2s var(--soft-ease);
 }
-html[data-style="soft"] .set-check:not(.checked){ color: transparent !important; }
-html[data-style="soft"] .set-check:not(.checked)::before{
-  content:''; width:12px; height:7px; border-left:2px solid var(--muted); border-bottom:2px solid var(--muted);
-  transform: translateY(-2px) rotate(-45deg); opacity:.35; display:block; margin:auto;
+/* Haken immer als dasselbe SVG-Symbol (offen grau, erledigt weiß) statt Schriftzeichen bzw.
+   CSS-Strichen — sonst sehen offene und erledigte Sätze unterschiedlich aus. */
+html[data-style="soft"] :is(.set-check, .check-all-btn, .perf-suggest-row-confirm){ color: transparent !important; font-size:0 !important; }
+html[data-style="soft"] :is(.set-check, .check-all-btn, .perf-suggest-row-confirm)::before{
+  content:''; width:15px; height:15px; display:block; margin:auto;
+  background: var(--muted); opacity:.45;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
+html[data-style="soft"] :is(.set-check.checked, .check-all-btn, .perf-suggest-row-confirm)::before{ background:#fff; opacity:1; }
 html[data-style="soft"] .set-check{ display:flex; align-items:center; justify-content:center; }
 html[data-style="soft"] :is(.set-check.checked, .check-all-btn, .perf-suggest-row-confirm){
   background: linear-gradient(135deg,#F9763A,#E4500F) !important; color:#fff !important;
