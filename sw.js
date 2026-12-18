@@ -309,7 +309,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v169';
+const CACHE_NAME = 'trainingsplan-cache-v170';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -355,6 +355,7 @@ const APP_SHELL = [
   './js/17-tutorial.js',
   './js/18-stats-report-pdf.js',
   './js/19-pdf-documents.js',
+  './js/20-installhinweis.js',
   './js/vendor/jspdf.umd.min.js',
   './assets/icons/favicon.png',
   './assets/icons/apple-touch-icon.png',
