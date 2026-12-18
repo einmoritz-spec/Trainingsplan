@@ -1,5 +1,7 @@
-// Hinweis „Auf den Startbildschirm legen“ (nur auf Handy und Tablet, nur im Browser,
-// nicht in der installierten App). Einmal weggetippt, kommt er nie wieder.
+// Hinweis „Auf den Startbildschirm legen“ (nur auf Handy und Tablet, nur im Browser).
+// Ist die App schon installiert, erscheint er nicht: Die installierte App setzt beim Start
+// einen Merker (Android teilt den Speicher mit dem Browser), außerdem fragt der Browser,
+// wo er es kann, selbst nach (getInstalledRelatedApps). Einmal weggetippt, kommt er nie wieder.
 // Einstellungen über Attribute am <script>-Tag:
 //   data-schluessel  Name für den Merker (je App eigener)
 //   data-symbol      App-Symbol (Bilddatei)
@@ -16,7 +18,13 @@
   const touch = matchMedia('(pointer: coarse)').matches;
   let gemerkt = false;
   try { gemerkt = localStorage.getItem(KEY) === 'aus'; } catch (e) {}
-  if (gemerkt || standalone() || !touch) return;
+  // in der installierten App: merken, dass sie installiert ist
+  if (standalone()) { merken(); return; }
+  if (gemerkt || !touch) return;
+  let installiert = false;
+  const pruefung = (navigator.getInstalledRelatedApps ? navigator.getInstalledRelatedApps() : Promise.resolve([]))
+    .then((a) => { if (a && a.length) { installiert = true; merken(); } })
+    .catch(() => {});
 
   let angebot = null;
   let el = null;
@@ -43,8 +51,10 @@
   const TEILEN = '<svg viewBox="0 0 24 24"><path d="M12 15V3.5m0 0L7.5 8M12 3.5 16.5 8M7 11H5.5A1.5 1.5 0 0 0 4 12.5v6A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-6a1.5 1.5 0 0 0-1.5-1.5H17"/></svg>';
   const MENUE = '<svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h14"/></svg>';
 
-  function zeigen(art) {
-    if (el || standalone()) return;
+  async function zeigen(art) {
+    await pruefung;
+    if (el || installiert || standalone()) return;
+    try { if (localStorage.getItem(KEY) === 'aus') return; } catch (e) {}
     if (art === 'direkt' && !angebot) return;
     stil();
     el = document.createElement('div');

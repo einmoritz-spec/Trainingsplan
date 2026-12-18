@@ -10,6 +10,7 @@
   "background_color": "#121316",
   "theme_color": "#121316",
   "orientation": "portrait",
+  "related_applications": [{ "platform": "webapp", "url": "https://einmoritz-spec.github.io/Trainingsplan/manifest.json" }],
   "icons": [
     {
       "src": "assets/icons/icon-192.png",
