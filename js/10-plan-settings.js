@@ -797,7 +797,7 @@ function renderSettings(){
   // einschaltet, bekommt zusätzlich RPE-Felder in der aktiven Einheit UND eine RPE-bewusste
   // Performancemodus-Logik (siehe checkPerformanceSuggestion(), 11a-active-session.js).
   const rpeOn = rpeEnabled();
-  const themeLabel = currentThemeMode() === 'light' ? 'Hell' : 'Dunkel';
+  const themeLabel = plan.themeMode === 'auto' ? 'Automatisch' : (currentThemeMode() === 'light' ? 'Hell' : 'Dunkel');
   const darstellungBadge = isSoftStyle() ? `Weich · ${themeLabel}` : `${themeLabel} · ${currentAccentColor().name}`;
   const numberModeLabels = { system: 'Normale Tastatur', wheel: 'Scroll-Rad', keypad: 'Ziffernblock', combo: 'Rad + Block' };
   const zahlBadge = numberModeLabels[numberInputMode()] || '';
@@ -832,17 +832,18 @@ function renderSettings(){
     <div class="set-title">Einstellungen</div>
 
     <div class="section-label" style="margin-top:0;">Design</div>
+    <div class="muscle-group-header settings-static-row settings-mode-row" style="margin-top:0; margin-bottom:10px;">
+      <span class="mg-name">Farbmodus</span>
+      <div class="theme-mode-seg" role="radiogroup" aria-label="Farbmodus">
+        ${[['light', 'Hell'], ['auto', 'Auto'], ['dark', 'Dunkel']].map(([m, l]) => `<button class="theme-mode-btn ${(plan.themeMode === m || (m === 'dark' && !plan.themeMode)) ? 'active' : ''}" data-theme-mode="${m}" type="button" role="radio" aria-checked="${plan.themeMode === m}">${l}</button>`).join('')}
+      </div>
+    </div>
     ${settingsAccordionSection('darstellung', 'Darstellung', `
       <div style="text-align:left; padding:14px 16px;">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Stil</label>
         <div class="wizard-choice-list" style="margin-bottom:18px;">
           <button class="wizard-choice ${!isSoftStyle() ? 'selected' : ''}" data-ui-style="classic">Klassisch</button>
           <button class="wizard-choice ${isSoftStyle() ? 'selected' : ''}" data-ui-style="soft">Weich</button>
-        </div>
-        <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Farbmodus</label>
-        <div class="wizard-choice-list" style="margin-bottom:18px;">
-          <button class="wizard-choice ${currentThemeMode() === 'dark' ? 'selected' : ''}" data-theme-mode="dark">Dunkel</button>
-          <button class="wizard-choice ${currentThemeMode() === 'light' ? 'selected' : ''}" data-theme-mode="light">Hell</button>
         </div>
         <div style="display:${isSoftStyle() ? 'none' : 'block'};">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Akzentfarbe</label>
@@ -927,6 +928,13 @@ function renderSettings(){
     <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
       <span class="mg-name">Training oben anzeigen</span>
       <button class="toggle-switch ${homeOnTop ? 'on' : ''}" id="homeLayoutToggle" type="button" role="switch" aria-checked="${homeOnTop}" aria-label="Training oben anzeigen">
+        <span class="toggle-knob"></span>
+      </button>
+    </div>
+
+    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
+      <span class="mg-name">Vollbild</span>
+      <button class="toggle-switch ${themeWantsFullscreen() ? 'on' : ''}" id="fullscreenToggle" type="button" role="switch" aria-checked="${themeWantsFullscreen()}" aria-label="Vollbild">
         <span class="toggle-knob"></span>
       </button>
     </div>
@@ -1115,6 +1123,13 @@ function renderSettings(){
       renderSettings();
     };
   });
+  const fsToggle = document.getElementById('fullscreenToggle');
+  if (fsToggle) fsToggle.onclick = async () => {
+    const on = !fsToggle.classList.contains('on');
+    fsToggle.classList.toggle('on', on);
+    fsToggle.setAttribute('aria-checked', String(on));
+    await setFullscreenEnabled(on);
+  };
   app.querySelectorAll('[data-ui-style]').forEach(btn => {
     btn.onclick = async () => {
       plan.uiStyle = btn.dataset.uiStyle === 'soft' ? 'soft' : 'classic';
@@ -1133,7 +1148,7 @@ function renderSettings(){
       // aus dem Hellmodus. Der Modus gewinnt also gegen eine unpassende Farbwahl; eine bereits
       // passende eigene Farbe (z.B. Warmweiß beim Wechsel Hell→Hell-Variante) bleibt erhalten.
       const bg = currentBgColor();
-      if (bg && !bgFitsThemeMode(bg.hex, mode)){
+      if (bg && !bgFitsThemeMode(bg.hex, currentThemeMode())){
         plan.bgColorId = 'default';
         delete plan.bgCustomHex;
       }

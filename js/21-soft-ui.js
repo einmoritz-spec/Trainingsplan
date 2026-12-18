@@ -19,34 +19,10 @@ function softIcon(name, size){
   return `<svg class="soft-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" aria-hidden="true">${SOFT_ICON_PATHS[name] || ''}</svg>`;
 }
 
-// Begrüßung nach Tageszeit statt eines Namens (die App kennt keinen Nutzernamen).
-function softGreeting(){
-  const h = new Date().getHours();
-  if (h < 5) return 'Gute Nacht';
-  if (h < 11) return 'Guten Morgen';
-  if (h < 17) return 'Hallo';
-  if (h < 22) return 'Guten Abend';
-  return 'Gute Nacht';
-}
-
-// Beschriftung des Startknopfs: mit aktivem Trainings-Split steht dort direkt das nächste
-// Training (z. B. „Oberkörper A starten"), sonst einfach „Training starten".
-function softStartLabel(){
-  try{
-    const step = typeof computeNextSplitStep === 'function' ? computeNextSplitStep() : null;
-    if (step && step.mode){
-      const name = modeDisplayLabelHTML(step.mode);
-      return `${name}${step.variant ? ' ' + step.variant : ''} starten`;
-    }
-  }catch(e){ /* ohne Split einfach die Standardbeschriftung */ }
-  return 'Training starten';
-}
-
 // Startseite im Stil „Weich": Begrüßung, Wochenleiste, großer Startknopf (+ = freies
 // Training), drei Einstiege und die letzten Einheiten. Verlauf/Mahlzeiten-Akkordeons der
 // klassischen Startseite entfallen hier bewusst (Einstiege stattdessen über die Kacheln).
 function softHomeHTML({ backupReminderHTML, foodOn }){
-  const today = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
   const recent = sessions.slice().reverse().slice(0, 3);
   const tiles = [
     ['btnProgress', 'stats', 'Statistik'],
@@ -55,21 +31,15 @@ function softHomeHTML({ backupReminderHTML, foodOn }){
   ];
   return `
     <div class="soft-home">
-      <div class="soft-home-head">
-        <div>
-          <div class="soft-home-date">${today}</div>
-          <h1 class="soft-home-title">${softGreeting()}</h1>
-        </div>
-        <button class="soft-round-btn" id="btnSettings" aria-label="Einstellungen">${softIcon('gear', 18)}</button>
-      </div>
       ${backupReminderHTML}
       ${isWeekStripEnabled() ? weekStripHTML() : ''}
       <div class="soft-cta">
-        <button class="soft-cta-main" id="btnStart">${softIcon('play', 15)}<span>${softStartLabel()}</span></button>
+        <button class="soft-cta-main" id="btnStart">${softIcon('play', 15)}<span>Training starten</span></button>
         <button class="soft-round-btn soft-cta-side" id="btnSoftFree" aria-label="Freies Training">${softIcon('plus', 20)}</button>
       </div>
       <div class="soft-tiles">
         ${tiles.map(([id, ic, label]) => `<button class="soft-tile" id="${id}">${softIcon(ic, 21)}<span>${label}</span></button>`).join('')}
+        <button class="soft-tile soft-tile-icon" id="btnSettings" aria-label="Einstellungen">${softIcon('gear', 21)}</button>
       </div>
       ${recent.length ? `
         <div class="soft-label">Zuletzt</div>

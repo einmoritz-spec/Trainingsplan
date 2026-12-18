@@ -796,3 +796,9 @@ html[data-style="soft"] .ft-btn-ghost{
   color: var(--accent) !important; font-weight:600;
 }
 html[data-style="soft"] .ft-btn-ghost:active{ box-shadow: var(--press-sm) !important; }
+
+/* ---------- Startseite: kein Kopf, alles nach oben, kein Scrollen ohne Bedarf ---------- */
+html[data-style="soft"] .app:has(> .soft-home){ padding-bottom:20px; }
+.soft-home{ padding-top:4px; }
+.soft-tile-icon{ flex:0 0 64px; justify-content:center; }
+html[data-style="soft"] .soft-home .week-strip-wrap{ margin-bottom:14px; }

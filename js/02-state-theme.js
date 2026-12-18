@@ -181,7 +181,12 @@ function bgFitsThemeMode(hex, mode){
   const { v } = hexToHsv(hex);
   return mode === 'light' ? v >= 70 : v <= 45;
 }
+// plan.themeMode: 'light' | 'dark' | 'auto' ('auto' = wie das Handy, siehe Dreier-Schalter in
+// den Einstellungen). Alle übrigen Stellen bekommen immer den aufgelösten Wert 'light'/'dark'.
 function currentThemeMode(){
+  if (plan && plan.themeMode === 'auto'){
+    try{ return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'; }catch(e){ return 'dark'; }
+  }
   return (plan && plan.themeMode === 'light') ? 'light' : 'dark';
 }
 // Ab welcher Helligkeit (Luminanz 0..1) auf einer Akzentfarbe dunkler statt weißer Text
@@ -434,6 +439,17 @@ function applySoftStyle(mode){
 }
 // Kurzes, leichtes Vibrieren beim Antippen von Knöpfen — nur im Stil „Weich" und nur, wo das
 // Gerät es kann (Android/Chrome). Unterstützt das „Reindrücken"-Gefühl der Knöpfe.
+// Folgt der Farbmodus dem Handy, beim Umschalten des Systems sofort neu anwenden.
+(function installAutoThemeWatcher(){
+  try{
+    window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+      if (plan && plan.themeMode === 'auto'){
+        if (typeof FOOD_TRACKER_VIEWS !== 'undefined' && history.state && FOOD_TRACKER_VIEWS.has(history.state.view) && typeof ftApplyTheme === 'function') ftApplyTheme();
+        else applyTheme();
+      }
+    });
+  }catch(e){}
+})();
 (function installSoftHaptics(){
   const SEL = 'button, .set-check, .toggle-switch, .week-strip-day, .history-row, .start-cell-split, .split-cell-btn, .thumb, .wizard-choice, .meal-add';
   document.addEventListener('pointerdown', e => {
@@ -513,14 +529,27 @@ function applyTheme(){
 //   (siehe installFullscreenGestureFallback()).
 // - Android blendet im Vollbild auch die Navigationsleiste unten aus; beide lassen sich per
 //   Wischen vom Rand kurzzeitig wieder einblenden.
+// plan.fullscreen: true/false = vom Nutzer fest ein-/ausgeschaltet (Einstellungen bzw.
+// Trainingstools), nicht gesetzt = wie bisher automatisch je nach Erscheinungsbild.
+function fullscreenUserChoice(){
+  return (plan && typeof plan.fullscreen === 'boolean') ? plan.fullscreen : null;
+}
 function themeWantsFullscreen(){
+  const choice = fullscreenUserChoice();
+  if (choice !== null) return choice;
   return currentThemeMode() === 'light' || !!currentBgColor() || isSoftStyle();
+}
+async function setFullscreenEnabled(on){
+  plan.fullscreen = !!on;
+  await saveJSON('plan', plan);
+  syncFullscreenForTheme();
 }
 // wantOverride: Der Essenstracker hat ein eigenes Farbschema (ftSyncStatusBarColor(),
 // 15a-food-core.js) und reicht seinen eigenen Wunsch durch, damit dort dieselbe Regel gilt.
 function syncFullscreenForTheme(wantOverride){
   try{
-    const want = (wantOverride === undefined) ? themeWantsFullscreen() : !!wantOverride;
+    const choice = fullscreenUserChoice();
+    const want = choice !== null ? choice : ((wantOverride === undefined) ? themeWantsFullscreen() : !!wantOverride);
     const isFs = !!document.fullscreenElement;
     // Beenden geht immer, Starten nur mit frischer Nutzeraktion — schlägt es fehl, wird es
     // still verworfen und beim nächsten Antippen erneut versucht.
@@ -1424,6 +1453,15 @@ function openTrainingToolsPrompt(entry, planEx){
 
         <div class="tools-section">
           <div class="tools-section-title-row">
+            <div class="tools-section-title" style="margin-bottom:0;">Vollbild</div>
+            <button class="toggle-switch ${themeWantsFullscreen() ? 'on' : ''}" id="toolsFullscreenToggle" type="button" role="switch" aria-checked="${themeWantsFullscreen()}" aria-label="Vollbild">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tools-section">
+          <div class="tools-section-title-row">
             <div class="tools-section-title" style="margin-bottom:0;">Warm-up-Satz</div>
             <button class="toggle-switch ${warmupAlreadyAdded ? 'on' : ''}" id="toolsWarmupToggle" type="button" role="switch" aria-checked="${warmupAlreadyAdded}" aria-label="Warm-up-Satz">
               <span class="toggle-knob"></span>
@@ -1508,6 +1546,13 @@ function openTrainingToolsPrompt(entry, planEx){
   document.getElementById('toolsClose').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
 
+  const fsToggleEl = document.getElementById('toolsFullscreenToggle');
+  if (fsToggleEl) fsToggleEl.onclick = async () => {
+    const on = !fsToggleEl.classList.contains('on');
+    fsToggleEl.classList.toggle('on', on);
+    fsToggleEl.setAttribute('aria-checked', String(on));
+    await setFullscreenEnabled(on);
+  };
   const warmupToggleEl = document.getElementById('toolsWarmupToggle');
   if (warmupToggleEl) warmupToggleEl.onclick = () => {
     // Schalter gilt für die GANZE Trainingseinheit (active.warmupEnabled), nicht mehr nur für

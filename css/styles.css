@@ -3634,3 +3634,12 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
    sie dieselbe helle Fläche wie die bisherigen Bilder mit weißem Hintergrund, damit alles
    einheitlich bleibt. Im Stil „Weich" überschreibt css/soft.css die Fläche passend zum Modus. */
 img[src*="assets/exercises/"]{ background:#EEF0EF; }
+
+/* Dreier-Schalter Farbmodus (Hell / Auto / Dunkel) in den Einstellungen */
+.settings-mode-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.theme-mode-seg{ display:flex; gap:3px; padding:3px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); }
+.theme-mode-btn{ border:none; background:none; color:var(--muted); font:inherit; font-size:12.5px; font-weight:600; padding:7px 13px; border-radius:999px; cursor:pointer; }
+.theme-mode-btn.active{ background:var(--surface); color:var(--accent); }
+html[data-style="soft"] .theme-mode-seg{ background:var(--well) !important; box-shadow:var(--press-sm); border:none; padding:4px; }
+html[data-style="soft"] .theme-mode-btn{ transition: box-shadow .2s var(--soft-ease), color .2s ease; }
+html[data-style="soft"] .theme-mode-btn.active{ background:var(--bg) !important; box-shadow:var(--raise-sm); }
