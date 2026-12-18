@@ -915,3 +915,109 @@ html[data-style="soft"] .mini-player{
   box-shadow: 1px 1px 2px var(--rim-d), 8px 12px 28px var(--sd), -6px -6px 18px var(--sl), inset 1px 1px 0 var(--rim) !important;
   max-width:616px;
 }
+
+
+/* =========================================================================
+   Feinschliff: keine harten Kanten, keine nackten Zeichen, ruhige Listen
+   ========================================================================= */
+html[data-style="soft"]{
+  --rim:rgba(255,255,255,.42); --rim-d:rgba(120,130,124,.07);
+  --raise: 3px 4px 8px rgba(133,143,137,.22), 10px 13px 28px var(--sd), -9px -9px 24px var(--sl), inset 1px 1px 0 var(--rim), inset -1px -1px 0 var(--rim-d);
+  --raise-sm: 2px 2px 4px rgba(133,143,137,.22), 4px 6px 12px var(--sd), -4px -4px 10px var(--sl), inset 1px 1px 0 var(--rim), inset -1px -1px 0 var(--rim-d);
+}
+html[data-style="soft"][data-theme="dark"]{
+  --rim:rgba(255,255,255,.05); --rim-d:rgba(0,0,0,.12);
+  --raise: 3px 4px 8px rgba(0,0,0,.28), 10px 13px 28px var(--sd), -8px -8px 22px var(--sl), inset 1px 1px 0 var(--rim), inset -1px -1px 0 var(--rim-d);
+  --raise-sm: 2px 2px 4px rgba(0,0,0,.3), 4px 6px 12px var(--sd), -4px -4px 10px var(--sl), inset 1px 1px 0 var(--rim), inset -1px -1px 0 var(--rim-d);
+}
+
+/* Abschnittstitel ruhig statt Versalien */
+html[data-style="soft"] .section-label{
+  text-transform:none !important; letter-spacing:0 !important; font-size:13px !important; font-weight:600 !important;
+  color: var(--muted) !important; margin-left:8px; margin-bottom:12px;
+}
+html[data-style="soft"] .sets-header-cell{ letter-spacing:.06em; font-weight:600; opacity:.8; }
+
+/* Einstellungen: eine Karte je Gruppe, Zeilen flach mit Rille dazwischen */
+html[data-style="soft"] .set-group{ border-radius:30px !important; padding:4px 0 !important; }
+html[data-style="soft"] .set-group > *,
+html[data-style="soft"] .set-group .muscle-group,
+html[data-style="soft"] .set-group .muscle-group-header{
+  background:none !important; box-shadow:none !important; border:none !important; border-radius:0 !important;
+  margin:0 !important;
+}
+html[data-style="soft"] .set-group .muscle-group-header{ padding-left:20px; padding-right:20px; min-height:58px; }
+html[data-style="soft"][data-style] .set-group > * + *{
+  border-top:1px solid var(--groove-d) !important; box-shadow: inset 0 1px 0 var(--groove-l) !important;
+}
+html[data-style="soft"] .set-group .muscle-group-body{ padding:4px 20px 16px; }
+
+/* Übungsleiste im Training: Schatten nicht abschneiden, aktive Übung sinkt ein */
+html[data-style="soft"] .thumb-strip{ padding:18px 14px 22px; margin:0 -14px 2px; gap:14px; scrollbar-width:none; }
+html[data-style="soft"] .thumb-strip::-webkit-scrollbar{ display:none; }
+html[data-style="soft"] .thumb{ background: var(--face) !important; box-shadow: var(--raise-sm) !important; border-radius:22px !important; outline:none !important; }
+html[data-style="soft"] .thumb-media{ border-radius:22px; background:none !important; }
+html[data-style="soft"] .thumb.active{ background: var(--dip) !important; box-shadow: var(--press) !important; outline:none !important; }
+html[data-style="soft"] .thumb.active::after{
+  content:""; position:absolute; left:50%; bottom:-11px; width:6px; height:6px; margin-left:-3px; border-radius:50%;
+  background: var(--accent); box-shadow: 0 0 8px rgba(238,90,31,.7);
+}
+/* Bilder verschmelzen im hellen Modus mit der Fläche (auch solche mit weißem Grund) */
+html[data-style="soft"][data-theme="light"] img[src*="assets/exercises/"]{ background:transparent !important; mix-blend-mode:multiply; }
+html[data-style="soft"][data-theme="light"] :is(.sdx-thumb, .sdx-ico, .ex-cell){ background: var(--dip) !important; box-shadow: var(--press-sm) !important; }
+
+/* Kleine Bedienelemente: runde Knöpfe statt nackter Zeichen */
+html[data-style="soft"] .add-set{
+  width:36px; height:36px; border-radius:50%; background: var(--face) !important; box-shadow: var(--raise-sm);
+  color: var(--accent); font-size:20px; font-weight:400; line-height:1; display:flex; align-items:center; justify-content:center; padding:0 0 2px;
+}
+html[data-style="soft"] .add-set:active{ box-shadow: var(--press-sm); }
+html[data-style="soft"] .note-btn{ width:36px; height:36px; border-radius:50% !important; display:flex; align-items:center; justify-content:center; padding:0; }
+html[data-style="soft"] .icon-x{ font-size:11px; color: var(--muted); opacity:.65; }
+html[data-style="soft"] .mini-player-cancel{
+  width:38px; height:38px; border:none !important; background: var(--face) !important; box-shadow: var(--raise-sm);
+  color: var(--muted) !important; font-size:12px;
+}
+html[data-style="soft"] .mini-player-cancel:active{ box-shadow: var(--press-sm); }
+html[data-style="soft"] .mini-player-time{ font-weight:600; }
+
+/* Mahlzeiten: gezeichneter Winkel statt Dreieck-Zeichen */
+html[data-style="soft"] .mg-arrow-chev{
+  font-size:0 !important; width:8px; height:8px; flex:none; margin:0 4px 0 12px;
+  border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .25s var(--soft-ease);
+}
+html[data-style="soft"] .mg-arrow-chev.open{ transform: rotate(45deg) translate(-2px,-2px); }
+
+/* Textlinks als leise Knöpfe */
+html[data-style="soft"] :is(.plan-add-link, .save-meal-btn){
+  display:block; width:max-content; margin:18px auto 6px; padding:11px 22px !important; border:none !important; border-radius:999px;
+  background: var(--face) !important; box-shadow: var(--raise-sm); color: var(--accent) !important; font-size:13px; font-weight:600;
+}
+html[data-style="soft"] :is(.plan-add-link, .save-meal-btn):active{ box-shadow: var(--press-sm); }
+
+/* Übungsliste: weiche Karte, Rillen statt Linien */
+html[data-style="soft"] .pl-groups{ border-radius:30px !important; border:none !important; overflow:hidden; }
+html[data-style="soft"] .pl-group{ border:none !important; background:none !important; }
+html[data-style="soft"] .pl-group + .pl-group{ border-top:1px solid var(--groove-d) !important; box-shadow: inset 0 1px 0 var(--groove-l); }
+html[data-style="soft"] .pl-group-h{ border:none !important; background:none !important; padding-left:22px; padding-right:20px; }
+
+/* Hauptknöpfe überall wie der Start-Knopf */
+html[data-style="soft"][data-style] :is(.btn.btn-primary, .ft-btn-primary, .bodyweight-prompt-save, .btn.btn-repeat){
+  background: linear-gradient(180deg,#FF8E52 0%,#F0601F 60%,#E6531A 100%) !important; border-radius:999px !important;
+  box-shadow: var(--glow), 0 3px 6px rgba(120,40,0,.35), inset 0 1.5px 1px rgba(255,255,255,.5), inset 0 -4px 8px rgba(150,45,0,.35) !important;
+}
+html[data-style="soft"][data-style] :is(.btn.btn-primary, .ft-btn-primary, .bodyweight-prompt-save, .btn.btn-repeat):active{
+  box-shadow: inset 3px 4px 8px rgba(110,35,0,.5), inset -2px -2px 5px rgba(255,190,150,.35) !important; transform: scale(.985);
+}
+
+html[data-style="soft"] :is(.dash-label, .ex-all-label){
+  text-transform:none !important; letter-spacing:0 !important; font-size:13px !important; font-weight:600 !important; color: var(--muted) !important; margin-left:8px;
+}
+html[data-style="soft"] .sdx-thumb{ width:52px; height:52px; border-radius:16px !important; background: var(--dip) !important; box-shadow: var(--press-sm) !important; padding:3px; }
+html[data-style="soft"] .sdx-add-plain{
+  display:block; width:max-content; margin:18px auto 6px; padding:11px 22px; border:none; border-radius:999px;
+  background: var(--face); box-shadow: var(--raise-sm); color: var(--accent); font-size:13px; font-weight:600;
+}
+html[data-style="soft"] .sdx-add-plain:active{ box-shadow: var(--press-sm); }
+html[data-style="soft"] .mg-arrow:not(.mg-arrow-chev){ font-size:9px; opacity:.55; }
