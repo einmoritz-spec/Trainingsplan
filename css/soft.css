@@ -670,7 +670,9 @@ html[data-style="soft"] .chart-wrap{ background: var(--dip) !important; box-shad
 .soft-dial-center{ position:relative; text-align:center; }
 .soft-dial-value{ font-size:28px; font-weight:600; letter-spacing:-.025em; line-height:1; }
 .soft-dial-sub{ font-size:10.5px; color: var(--muted); margin-top:6px; }
-.soft-dial-arc{ stroke-dasharray: var(--len) 999; animation: soft-draw .9s var(--soft-ease) both; }
+.soft-dial-arc{ stroke-dasharray: var(--len) 999; }
+/* Nur beim Öffnen bzw. Tageswechsel animieren, nicht bei jedem Neuaufbau (z. B. Mahlzeit aufklappen) */
+.soft-anim .soft-dial-arc{ animation: soft-draw .9s var(--soft-ease) both; }
 @keyframes soft-draw{ from{ stroke-dasharray: 0 999; } }
 .soft-tubes{ flex:1; display:flex; justify-content:space-around; align-items:flex-end; }
 .soft-tube-col{ text-align:center; }
@@ -678,8 +680,8 @@ html[data-style="soft"] .chart-wrap{ background: var(--dip) !important; box-shad
 .soft-tube-fill{
   position:absolute; left:0; right:0; bottom:0; border-radius:999px;
   background: linear-gradient(180deg,#FF9A63,#EC561B); box-shadow: inset 0 2px 3px rgba(255,255,255,.35);
-  animation: soft-rise .9s var(--soft-ease) both;
 }
+.soft-anim .soft-tube-fill{ animation: soft-rise .9s var(--soft-ease) both; }
 @keyframes soft-rise{ from{ transform: translateY(100%); } }
 .soft-tube-val{ font-size:12px; font-weight:600; margin-top:9px; }
 .soft-tube-lbl{ font-size:9.5px; color: var(--muted); margin-top:2px; }
@@ -1028,3 +1030,5 @@ html[data-style="soft"] .sdx-add-plain{
 html[data-style="soft"] .sdx-add-plain:active{ box-shadow: var(--press-sm); }
 html[data-style="soft"] .mg-arrow:not(.mg-arrow-chev){ font-size:9px; opacity:.55; }
 html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
+/* Aktive Kachel: Bild nicht einfärben, das Orange liegt nur dahinter */
+html[data-style="soft"] .thumb.active .thumb-img{ mix-blend-mode: normal !important; }

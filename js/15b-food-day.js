@@ -15,6 +15,7 @@
 --------------------------------------------------- */
 
 /* ============ Rendering: Hauptseite ============ */
+let ftSoftShownDate = null;
 function renderFoodTracker(navDirection){
   ftApplyTheme();
   if (!ftCurrentDate) ftCurrentDate = ftTodayISO();
@@ -47,9 +48,13 @@ function renderFoodTracker(navDirection){
     </div>
   ` : '';
   const soft = typeof isSoftStyle === 'function' && isSoftStyle();
+  // Säulen/Kreis nur animieren, wenn der Tag neu auf dem Schirm erscheint (Öffnen, Tageswechsel),
+  // nicht bei jedem Neuaufbau desselben Tags (Mahlzeit auf-/zuklappen, Eintrag ändern …)
+  const softAnim = !(app.querySelector('.soft-food-head') && ftSoftShownDate === ftCurrentDate);
+  ftSoftShownDate = ftCurrentDate;
   if (soft) app.innerHTML = `
     ${softFoodHeaderHTML()}
-    <div class="ft-day-content${navDirection === 'next' ? ' ft-slide-next' : navDirection === 'prev' ? ' ft-slide-prev' : ''}">
+    <div class="ft-day-content${softAnim ? ' soft-anim' : ''}${navDirection === 'next' ? ' ft-slide-next' : navDirection === 'prev' ? ' ft-slide-prev' : ''}">
       ${softFoodSummaryHTML(totals)}
       ${copyPrevBtnHTML}
       <div class="soft-card soft-meals">${FT_MEAL_KEYS.map(ftMealHTML).join('')}</div>
