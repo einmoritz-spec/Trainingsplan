@@ -135,7 +135,12 @@ function monthOverviewDayMarker(year, month, day){
   if (sessionsOnDay.length){
     const last = sessionsOnDay[sessionsOnDay.length - 1];
     const tileColor = currentTileColor(last.mode);
-    color = tileColor ? tileColor.hex : cssVar('--accent');
+    // Stil „Weich“: ohne eigene Kachelfarbe trotzdem nach Trainingsart unterscheiden
+    // (Oberkörper Orange, Unterkörper Graphit/Hellgrau, alles andere neutral)
+    const softFallback = (typeof isSoftStyle === 'function' && isSoftStyle())
+      ? cssVar(last.mode === 'oberkoerper' ? '--mg-1' : last.mode === 'unterkoerper' ? '--mg-4' : '--mg-5')
+      : null;
+    color = tileColor ? tileColor.hex : (softFallback || cssVar('--accent'));
   }
   const today = new Date();
   today.setHours(0,0,0,0);
@@ -173,7 +178,7 @@ function monthGridHTML(year, month, markerFn, dayAttrFn, allDaysClickable){
     const marker = markerFn(year, month, day);
     const textColor = marker.color ? contrastTextColor(marker.color) : 'var(--text)';
     const badgeStyle = marker.color
-      ? `background:${marker.color}; color:${textColor};`
+      ? `background:${marker.color}; color:${textColor}; --day:${marker.color}; --day-fg:${textColor};`
       : `background:none; color:var(--text);`;
     const ringStyle = marker.selected
       ? `box-shadow:0 0 0 2px var(--accent);`
