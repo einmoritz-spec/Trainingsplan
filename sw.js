@@ -302,6 +302,8 @@
  * offline verfügbar sind (zusätzlich ohnehin cache-first dank .webp in
  * CACHE_FIRST_EXTENSIONS).
  * v8: Versionsbump (Wochen-Bucket-Fix Monatsbericht/-übersicht: 05-calendar.js).
+ * v188: Performancemodus: in der ersten Einheit nach ≥ 14 Tagen Trainingspause keine
+ *       Steigerungs-Vorschläge.
  * v7: Versionsbump (Zurück-Stack-Fix beim Farbwähler: 09a/09b/10).
  * v6: Versionsbump für das "Aktualisieren"-Banner (index.html, 04-utils.js). Dieser
  * Wert MUSS bei jedem Deploy hochgezählt werden — der Browser erkennt einen neuen
@@ -313,7 +315,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v187';
+const CACHE_NAME = 'trainingsplan-cache-v188';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

@@ -606,9 +606,29 @@ function markPerfSuggestionShown(exerciseId){
 // checkPerformanceSuggestion(). Wird pro Trainingseinheit nur einmal pro Übung angeboten:
 // nach Ablehnen (rotes X / Klick daneben) merkt sich der Eintrag "_perfSuggestionDismissed",
 // damit der Vorschlag nicht bei jedem Rerender erneut aufploppt.
+// Trainingspause: Lag das letzte Training vor dieser Einheit PERF_BREAK_DAYS Tage oder länger
+// zurück (z. B. Urlaub, krank), gibt es in der ersten Einheit danach KEINE Steigerungs-
+// Vorschläge — erst wieder reinkommen. Ab der nächsten Einheit läuft alles normal weiter.
+// Maßgeblich ist das letzte Training überhaupt (egal welche Übungen, auch "Anderes Gym").
+const PERF_BREAK_DAYS = 14;
+function daysSinceLastTraining(list, startedAt){
+  const ref = startedAt ? new Date(startedAt).getTime() : Date.now();
+  let last = null;
+  (list || []).forEach(s => {
+    const d = s && Date.parse(s.date);
+    if (Number.isFinite(d) && d < ref && (last === null || d > last)) last = d;
+  });
+  return last === null ? null : (ref - last) / 86400000;
+}
+function perfPausedAfterBreak(){
+  const days = daysSinceLastTraining(sessions, active && active.startedAt);
+  return days !== null && days >= PERF_BREAK_DAYS;
+}
+
 function maybeShowPerfSuggestion(entry, ei, currentPlanEx){
   if (!plan.performanceMode || !entry) return;
   if (perfSuggestion) return; // es ist schon ein Vorschlag offen
+  if (perfPausedAfterBreak()) return; // erste Einheit nach ≥ 2 Wochen Pause: nicht steigern
   if (entry._perfSuggestionDismissed) return;
   if (!computePerfSuggestionQuota().has(entry.exerciseId)) return; // außerhalb des einstellbaren Prozent-Kontingents dieser Einheit
   const si = 0;
