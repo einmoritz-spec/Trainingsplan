@@ -958,10 +958,15 @@ html[data-style="soft"] .thumb-strip::-webkit-scrollbar{ display:none; }
 html[data-style="soft"] .thumb{ background: var(--face) !important; box-shadow: var(--raise-sm) !important; border-radius:22px !important; outline:none !important; }
 html[data-style="soft"] .thumb-media{ border-radius:22px; background:none !important; }
 html[data-style="soft"] .thumb.active{ background: var(--dip) !important; box-shadow: var(--press) !important; outline:none !important; }
+/* Aktive Übung: Kachel ist eingedrückt, ein feiner oranger Ring liegt innen in der Mulde,
+   das Bild sitzt etwas tiefer — kein Punkt mehr darunter */
+html[data-style="soft"] .thumb{ position:relative; }
 html[data-style="soft"] .thumb.active::after{
-  content:""; position:absolute; left:50%; bottom:-11px; width:6px; height:6px; margin-left:-3px; border-radius:50%;
-  background: var(--accent); box-shadow: 0 0 8px rgba(238,90,31,.7);
+  content:""; position:absolute; inset:5px; border-radius:17px; pointer-events:none;
+  border:2px solid var(--accent); box-shadow: 0 0 10px rgba(238,90,31,.35);
 }
+html[data-style="soft"] .thumb .thumb-img{ transition: transform .25s var(--soft-ease); }
+html[data-style="soft"] .thumb.active .thumb-img{ transform: scale(.9); }
 /* Bilder verschmelzen im hellen Modus mit der Fläche (auch solche mit weißem Grund) */
 html[data-style="soft"][data-theme="light"] img[src*="assets/exercises/"]{ background:transparent !important; mix-blend-mode:multiply; }
 html[data-style="soft"][data-theme="light"] :is(.sdx-thumb, .sdx-ico, .ex-cell){ background: var(--dip) !important; box-shadow: var(--press-sm) !important; }

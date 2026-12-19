@@ -625,6 +625,14 @@ function installStatusBarColorWatchers(){
   window.addEventListener('focus', resync);
 }
 
+// Länge + FNV-1a-Prüfsumme der Base64-Standardbilder früherer Versionen (siehe Migration unten)
+const OLD_DEFAULT_IMAGE_KEYS = new Set(['11935:dc6f6f48', '12119:04b07952', '12627:4a21ebf5', '12819:da2e32c2', '13247:44b5fdd0', '13719:11c7de3b', '15295:8e075153', '17083:1deb90c5', '17851:bd0a4607', '18467:bb17073e', '19391:69680952', '19531:2d9d80a6', '19687:8b5d18e5', '23559:033b6bd4', '23719:4543e57a', '24047:209f0469', '24131:6b1d7986', '24295:3d9304df', '24467:5379289e', '25123:e2c2f0f6', '25551:b703a7b9', '26235:ca78bdf9', '4407:c0d0dadf', '4583:69f63a13', '4859:b5b8c4d9', '5615:11560eae', '5655:ab0ee9aa', '5863:802d1ea5', '6019:a38078ef', '6111:66affb21', '6231:da7d5a7c', '6387:f056b76e', '6759:3168a2f4', '6963:14adde78', '7515:8e7824b8', '7871:b15a913f', '7875:8d72752e', '8095:51d6c653', '8647:5a3f3a52', '8679:ceb91894', '8775:e3b9f475', '9211:12e5ceb7']);
+function imageKey(str){
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return str.length + ':' + h.toString(16).padStart(8, '0');
+}
+
 async function init(){
 
   // Die fünf unabhängigen Lade-Aufrufe liefen vorher sequenziell (jeder einzelne await blockiert
@@ -715,6 +723,21 @@ async function init(){
       const def = DEFAULT_PLAN.exercises.find(d => d.id === ex.id)
         || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null);
       if (def && def.imageData){
+        ex.imageData = def.imageData;
+        planChanged = true;
+      }
+    }
+    // Alte Standardbilder ersetzen: Installationen aus der Zeit vor den WebP-Dateien haben die
+    // damaligen Standardbilder als Base64 in der eigenen Kopie gespeichert — neue Bilddateien
+    // kamen dort nie an. Erkannt wird ein altes Standardbild an Länge + Prüfsumme (Liste aller
+    // Base64-Standardbilder aus der Versionsgeschichte); ein selbst hochgeladenes Foto passt nie
+    // dazu und bleibt deshalb unangetastet.
+    if (typeof ex.imageData === 'string' && ex.imageData.startsWith('data:image') && OLD_DEFAULT_IMAGE_KEYS.has(imageKey(ex.imageData))){
+      const def = DEFAULT_PLAN.exercises.find(d => d.id === ex.id)
+        || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null)
+        || DEFAULT_PLAN.exercises.find(d => normName(d.name) === normName(ex.name))
+        || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => normName(d.name) === normName(ex.name)) : null);
+      if (def && typeof def.imageData === 'string' && def.imageData.startsWith('assets/')){
         ex.imageData = def.imageData;
         planChanged = true;
       }
