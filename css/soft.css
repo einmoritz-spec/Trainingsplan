@@ -957,16 +957,17 @@ html[data-style="soft"] .thumb-strip{ padding:18px 14px 22px; margin:0 -14px 2px
 html[data-style="soft"] .thumb-strip::-webkit-scrollbar{ display:none; }
 html[data-style="soft"] .thumb{ background: var(--face) !important; box-shadow: var(--raise-sm) !important; border-radius:22px !important; outline:none !important; }
 html[data-style="soft"] .thumb-media{ border-radius:22px; background:none !important; }
-html[data-style="soft"] .thumb.active{ background: var(--dip) !important; box-shadow: var(--press) !important; outline:none !important; }
-/* Aktive Übung: Kachel ist eingedrückt, ein feiner oranger Ring liegt innen in der Mulde,
-   das Bild sitzt etwas tiefer — kein Punkt mehr darunter */
-html[data-style="soft"] .thumb{ position:relative; }
-html[data-style="soft"] .thumb.active::after{
-  content:""; position:absolute; inset:5px; border-radius:17px; pointer-events:none;
-  border:2px solid var(--accent); box-shadow: 0 0 10px rgba(238,90,31,.35);
+html[data-style="soft"] .thumb.active{ outline:none !important; }
+/* Aktive Übung: gleiche Höhe wie die anderen, aber Fläche in einem hellen bzw. tiefen Orangeton */
+html[data-style="soft"]{ --thumb-on: linear-gradient(145deg,#FBE3D6 0%,#F5D2BF 55%,#EEC3AC 100%); --thumb-on-sd: rgba(196,120,84,.45); }
+html[data-style="soft"][data-theme="dark"]{ --thumb-on: linear-gradient(145deg,#4A2E22 0%,#3B251C 55%,#2F1E17 100%); --thumb-on-sd: rgba(0,0,0,.6); }
+html[data-style="soft"] .thumb.active{
+  background: var(--thumb-on) !important;
+  box-shadow: 2px 2px 4px var(--thumb-on-sd), 4px 6px 12px var(--sd), -4px -4px 10px var(--sl), inset 1px 1px 0 rgba(255,255,255,.35) !important;
 }
-html[data-style="soft"] .thumb .thumb-img{ transition: transform .25s var(--soft-ease); }
-html[data-style="soft"] .thumb.active .thumb-img{ transform: scale(.9); }
+html[data-style="soft"][data-theme="dark"] .thumb.active{
+  box-shadow: 2px 2px 4px var(--thumb-on-sd), 4px 6px 12px var(--sd), -4px -4px 10px var(--sl), inset 1px 1px 0 rgba(255,170,130,.12) !important;
+}
 /* Bilder verschmelzen im hellen Modus mit der Fläche (auch solche mit weißem Grund) */
 html[data-style="soft"][data-theme="light"] img[src*="assets/exercises/"]{ background:transparent !important; mix-blend-mode:multiply; }
 html[data-style="soft"][data-theme="light"] :is(.sdx-thumb, .sdx-ico, .ex-cell){ background: var(--dip) !important; box-shadow: var(--press-sm) !important; }
@@ -1026,3 +1027,4 @@ html[data-style="soft"] .sdx-add-plain{
 }
 html[data-style="soft"] .sdx-add-plain:active{ box-shadow: var(--press-sm); }
 html[data-style="soft"] .mg-arrow:not(.mg-arrow-chev){ font-size:9px; opacity:.55; }
+html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
