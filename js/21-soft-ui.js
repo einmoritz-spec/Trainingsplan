@@ -156,3 +156,29 @@ function softWireFoodExtras(){
   const all = document.querySelector('[data-soft-micro-all]');
   if (all) all.onclick = () => goFoodStats();
 }
+
+
+/* ---------------------------------------------------
+   Pfeile vereinheitlichen: Überall, wo die App ein ▸/▾-Zeichen als Auf-/Zuklapp-Pfeil setzt,
+   bekommt das Element im Stil „Weich“ die Klasse .soft-chev und data-chev (open/closed).
+   Das Zeichen selbst bleibt im DOM (klassisches Design unverändert), CSS zeichnet den Winkel.
+--------------------------------------------------- */
+const SOFT_CHEV_SEL = '.mg-arrow:not(.mg-arrow-chev), .sdx-chev, .ex-acc-arrow, .ft-acc-chev, .mg-meta';
+function softChevrons(root){
+  if (!document.documentElement.dataset || document.documentElement.dataset.style !== 'soft') return;
+  (root || document).querySelectorAll(SOFT_CHEV_SEL).forEach(el => {
+    if (el.childElementCount) return;
+    const t = el.textContent.trim();
+    if (t !== '▸' && t !== '▾') return;
+    el.classList.add('soft-chev');
+    el.dataset.chev = t === '▾' ? 'open' : 'closed';
+  });
+}
+(function installSoftChevronObserver(){
+  if (typeof MutationObserver === 'undefined') return;
+  let queued = false;
+  const run = () => { queued = false; softChevrons(document); };
+  const obs = new MutationObserver(() => { if (!queued){ queued = true; requestAnimationFrame(run); } });
+  const start = () => obs.observe(document.body, { childList:true, subtree:true, characterData:true });
+  if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
+})();

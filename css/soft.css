@@ -1072,3 +1072,35 @@ html[data-style="soft"] .pl-groups{ background:none !important; box-shadow:none 
 html[data-style="soft"] .pl-group{ background: var(--face) !important; box-shadow: var(--raise-sm) !important; border-radius:24px !important; border:none !important; }
 html[data-style="soft"] .pl-group + .pl-group{ border-top:none !important; box-shadow: var(--raise-sm) !important; }
 html[data-style="soft"] .pl-group-h{ min-height:62px; }
+
+/* =========================================================================
+   Stimmigkeit: Pfeile, Kennzahlen, kleine Knöpfe
+   ========================================================================= */
+/* Alle Auf-/Zuklapp-Pfeile als gezeichneter Winkel statt Dreieck-Zeichen (siehe softChevrons in 21-soft-ui.js) */
+html[data-style="soft"] .soft-chev{
+  font-size:0 !important; color:transparent !important; display:inline-block; flex:none;
+  width:8px; height:8px; margin:0 4px 0 10px; vertical-align:middle; opacity:1 !important;
+  border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .25s var(--soft-ease);
+}
+html[data-style="soft"] .soft-chev[data-chev="open"]{ transform: rotate(45deg) translate(-2px,-2px); }
+html[data-style="soft"] .wk-dd span{
+  font-size:0 !important; width:7px; height:7px; right:15px; top:50%; margin-top:-5px;
+  border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted); transform: rotate(45deg);
+}
+
+/* Kennzahlen-Kacheln (Übungsdetail): ruhige Beschriftung, Werte nie abgeschnitten */
+html[data-style="soft"] .ex-cell small{ text-transform:none !important; letter-spacing:0 !important; font-size:11.5px !important; font-weight:600; }
+html[data-style="soft"] .ex-cell b{ white-space:normal !important; overflow:visible !important; text-overflow:clip !important; line-height:1.1; }
+
+/* Monatsbalken (Alle Einheiten): schlanke Säulen statt Kleckse */
+html[data-style="soft"] .wk-hero-bars div{ align-items:center; }
+html[data-style="soft"] .wk-hero-bars i{ width:9px !important; flex:none; min-height:4px; }
+
+/* „+“ unter den Trainingskacheln: runder erhabener Knopf */
+html[data-style="soft"] .add-category-btn-small{
+  width:48px; height:48px; border-radius:50%; border:none; padding:0 0 2px; font-size:22px; line-height:1;
+  display:inline-flex; align-items:center; justify-content:center;
+  background: var(--face) !important; color: var(--accent) !important; box-shadow: var(--raise-sm) !important; opacity:1 !important;
+}
+html[data-style="soft"] .add-category-btn-small:active{ box-shadow: var(--press-sm) !important; }
