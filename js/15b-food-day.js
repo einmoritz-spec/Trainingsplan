@@ -117,6 +117,10 @@ function renderFoodTracker(navDirection){
     btn.onclick = (ev)=>{ ev.stopPropagation(); ftUndoSplitMeal(btn.dataset.splitUndo); };
   });
   if (soft) softWireFoodExtras();
+  if (navDirection){
+    const lbl = document.getElementById('dLabel');
+    if (lbl) lbl.classList.add(navDirection === 'next' ? 'ft-lbl-next' : 'ft-lbl-prev');
+  }
   ftWireDateSwipe();
 }
 
@@ -130,29 +134,66 @@ function renderFoodTracker(navDirection){
 // horizontaler Wisch löst zusätzlich den Tageswechsel aus. Der history.state-Check verhindert,
 // dass ein Wisch auf einer GANZ ANDEREN Seite (z. B. Startseite) versehentlich den
 // Essenstracker-Tag im Hintergrund verändert, obwohl der Listener global an .app hängt.
-let ftSwipeStartX = null, ftSwipeStartY = null;
-let ftSwipeTouchStartHandler = null, ftSwipeTouchEndHandler = null;
+// Der Inhalt folgt beim Wischen dem Finger (nur waagerecht, senkrechtes Scrollen bleibt frei),
+// beim Loslassen entscheidet Weg ODER Tempo: weit genug bzw. schnell genug → Tag gleitet raus,
+// der neue Tag gleitet von der Gegenseite rein; sonst federt der Inhalt zurück.
+let ftSwipe = null;
+let ftSwipeHandlers = null;
+function ftSwipeReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 function ftWireDateSwipe(){
-  if (ftSwipeTouchStartHandler) app.removeEventListener('touchstart', ftSwipeTouchStartHandler);
-  if (ftSwipeTouchEndHandler) app.removeEventListener('touchend', ftSwipeTouchEndHandler);
-  ftSwipeTouchStartHandler = (ev) => {
+  if (ftSwipeHandlers) for (const [ev, fn] of ftSwipeHandlers) app.removeEventListener(ev, fn);
+  const onStart = (ev) => {
+    ftSwipe = null;
     if (ev.touches.length !== 1) return;
-    ftSwipeStartX = ev.touches[0].clientX;
-    ftSwipeStartY = ev.touches[0].clientY;
-  };
-  ftSwipeTouchEndHandler = (ev) => {
-    if (ftSwipeStartX === null) return;
-    const startX = ftSwipeStartX, startY = ftSwipeStartY;
-    ftSwipeStartX = null; ftSwipeStartY = null;
     if (!history.state || history.state.view !== 'foodTracker') return;
-    const t = ev.changedTouches[0];
-    const dx = t.clientX - startX, dy = t.clientY - startY;
-    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-    ftCurrentDate = ftAddDays(ftCurrentDate, dx < 0 ? 1 : -1);
-    renderFoodTracker(dx < 0 ? 'next' : 'prev');
+    if (ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const el = app.querySelector('.ft-day-content');
+    if (!el || el.dataset.leaving) return;
+    const t = ev.touches[0];
+    ftSwipe = { el, x0: t.clientX, y0: t.clientY, dx: 0, lock: null, lastX: t.clientX, lastT: performance.now(), v: 0 };
   };
-  app.addEventListener('touchstart', ftSwipeTouchStartHandler, { passive: true });
-  app.addEventListener('touchend', ftSwipeTouchEndHandler, { passive: true });
+  const onMove = (ev) => {
+    const s = ftSwipe; if (!s) return;
+    const t = ev.touches[0];
+    const dx = t.clientX - s.x0, dy = t.clientY - s.y0;
+    if (s.lock === null){
+      if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
+      s.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
+      if (s.lock === 'h'){ s.el.style.transition = 'none'; s.el.style.willChange = 'transform, opacity'; }
+    }
+    if (s.lock !== 'h') return;
+    const now = performance.now(), dt = Math.max(1, now - s.lastT);
+    s.v = s.v * 0.6 + ((t.clientX - s.lastX) / dt) * 0.4;
+    s.lastX = t.clientX; s.lastT = now; s.dx = dx;
+    const w = s.el.offsetWidth || 360;
+    s.el.style.transform = `translate3d(${dx}px,0,0)`;
+    s.el.style.opacity = String(1 - Math.min(Math.abs(dx) / w, 1) * 0.55);
+  };
+  const onEnd = () => {
+    const s = ftSwipe; ftSwipe = null;
+    if (!s || s.lock !== 'h') return;
+    const el = s.el, dx = s.dx, w = el.offsetWidth || 360;
+    const fast = Math.abs(s.v) > 0.35 && Math.abs(dx) > 28 && Math.sign(s.v) === Math.sign(dx);
+    if (Math.abs(dx) > w * 0.22 || fast){
+      const dir = dx < 0 ? 'next' : 'prev';
+      el.dataset.leaving = '1';
+      el.style.transition = 'transform .17s cubic-bezier(.4,0,1,1), opacity .17s linear';
+      el.style.transform = `translate3d(${dx < 0 ? -w * 0.45 : w * 0.45}px,0,0)`;
+      el.style.opacity = '0';
+      if (navigator.vibrate && typeof isSoftStyle === 'function' && isSoftStyle()) navigator.vibrate(6);
+      setTimeout(() => {
+        ftCurrentDate = ftAddDays(ftCurrentDate, dir === 'next' ? 1 : -1);
+        renderFoodTracker(dir);
+      }, ftSwipeReduced() ? 0 : 160);
+    } else {
+      el.style.transition = 'transform .38s cubic-bezier(.22,1,.36,1), opacity .25s ease';
+      el.style.transform = '';
+      el.style.opacity = '';
+      setTimeout(() => { el.style.willChange = ''; el.style.transition = ''; }, 400);
+    }
+  };
+  ftSwipeHandlers = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd], ['touchcancel', onEnd]];
+  for (const [ev, fn] of ftSwipeHandlers) app.addEventListener(ev, fn, { passive: true });
 }
 
 /* ============ Vergangene Mahlzeiten automatisch einklappen + aktuelle hervorheben ============

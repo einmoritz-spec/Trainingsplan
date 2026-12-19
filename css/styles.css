@@ -2305,10 +2305,19 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
    bestehende Undo-Toast (siehe undoToastIn), nur horizontal statt vertikal, damit sich das
    Tempo konsistent zum Rest der App anfühlt. Bei jedem anderen Rendern OHNE navDirection (z. B.
    nach dem Hinzufügen eines Lebensmittels) bleibt es bewusst animationslos wie bisher.*/
-@keyframes ftDaySlideNext{ from{ opacity:0; transform:translateX(18px); } to{ opacity:1; transform:translateX(0); } }
-@keyframes ftDaySlidePrev{ from{ opacity:0; transform:translateX(-18px); } to{ opacity:1; transform:translateX(0); } }
-.ft-day-content.ft-slide-next{ animation: ftDaySlideNext .2s ease; }
-.ft-day-content.ft-slide-prev{ animation: ftDaySlidePrev .2s ease; }
+@keyframes ftDaySlideNext{ from{ opacity:0; transform:translate3d(44px,0,0); } to{ opacity:1; transform:none; } }
+@keyframes ftDaySlidePrev{ from{ opacity:0; transform:translate3d(-44px,0,0); } to{ opacity:1; transform:none; } }
+@keyframes ftLblNext{ from{ opacity:0; transform:translate3d(14px,0,0); } to{ opacity:1; transform:none; } }
+@keyframes ftLblPrev{ from{ opacity:0; transform:translate3d(-14px,0,0); } to{ opacity:1; transform:none; } }
+/* Waagerecht wertet das Wischen JS aus (Inhalt folgt dem Finger), senkrecht scrollt der Browser */
+.ft-day-content{ touch-action: pan-y; }
+.ft-day-content.ft-slide-next{ animation: ftDaySlideNext .34s cubic-bezier(.22,1,.36,1) both; }
+.ft-day-content.ft-slide-prev{ animation: ftDaySlidePrev .34s cubic-bezier(.22,1,.36,1) both; }
+#dLabel.ft-lbl-next{ animation: ftLblNext .3s cubic-bezier(.22,1,.36,1) both; }
+#dLabel.ft-lbl-prev{ animation: ftLblPrev .3s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce){
+  .ft-day-content.ft-slide-next, .ft-day-content.ft-slide-prev, #dLabel.ft-lbl-next, #dLabel.ft-lbl-prev{ animation:none; }
+}
 
 /* ---- Kopf: kcal + Makros ---- */
 .summary-card{

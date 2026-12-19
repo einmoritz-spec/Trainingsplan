@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v175: Essenstracker-Tageswechsel folgt beim Wischen dem Finger; 15 neue Übungsbilder.
  * v173: Stil „Weich" plastischer (weichere Schatten, gewölbte Flächen, Mulden); Vorab-Cache lädt
  *       Dateien am HTTP-Cache vorbei, damit ersetzte Übungsbilder sicher ankommen.
  * v172: Neuer Stil „Weich" (css/soft.css), wählbar unter Einstellungen → Darstellung → Stil.
@@ -312,7 +313,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v174';
+const CACHE_NAME = 'trainingsplan-cache-v175';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
