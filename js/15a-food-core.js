@@ -105,7 +105,33 @@ async function ftSave(key, val){ await saveJSON('food:' + key, val); }
 // nach Monaten gebündelt: ein einzelner geloggter Bissen serialisiert nicht mehr die komplette
 // Ernährungshistorie neu, sondern nur noch den betroffenen Monat (typisch <100 Tage). Exakt
 // dasselbe Chunk-Prinzip wie bei saveSessionAt() (01-storage.js) für den Trainingsverlauf.
-async function ftSaveDays(iso){ await saveFoodDayChunk(iso, ftDays); }
+async function ftSaveDays(iso){ await saveFoodDayChunk(iso, ftDays); ftWidgetSync(); }
+
+// Widget-Brücke: schickt die Tagessummen von HEUTE (kcal, Protein, Kohlenhydrate, Fett und das
+// kcal-Ziel, falls gesetzt) an den kleinen Cloudflare-Worker, den das Android-Widget abfragt
+// (Code: widget-bridge/worker.js). Bewusst die ROHE Summe ohne die 1000-kcal-Regel von
+// ftDayTotalsForISO() — das Widget soll schon nach dem Frühstück zeigen, was gegessen wurde.
+// Gesendet werden nur diese Zahlen, keine einzelnen Lebensmittel. Zusammengefasst (1,5 s) und
+// still: Offline oder bei Fehlern passiert nichts, der nächste Eintrag sendet erneut.
+const FT_WIDGET_URL = 'https://trainingsplan-widget.einmoritz.workers.dev/sync';
+let ftWidgetTimer = null;
+function ftWidgetSync(){
+  clearTimeout(ftWidgetTimer);
+  ftWidgetTimer = setTimeout(() => {
+    try {
+      const iso = ftTodayISO(), day = ftDays[iso];
+      let kcal = 0, p = 0, c = 0, f = 0;
+      FT_MEAL_KEYS.forEach(k => ((day && day[k]) || []).forEach(e => {
+        kcal += e.kcal || 0; p += e.p || 0; c += e.c || 0; f += e.f || 0;
+      }));
+      const goal = ftGoals && ftGoals.kcal ? ftGoals.kcal : null;
+      fetch(FT_WIDGET_URL, {
+        method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+        body: JSON.stringify({ date: iso, kcal, p, c, f, goal }),
+      }).catch(() => {});
+    } catch (e){ /* Widget ist reiner Komfort — darf nie etwas blockieren */ }
+  }, 1500);
+}
 
 async function initFoodTracker(){
   if (foodTrackerLoaded) return;
@@ -139,6 +165,7 @@ async function initFoodTracker(){
   // Vorausblättern in der Tagesansicht schon sieht, was ansteht, statt dass es sich erst beim
   // tatsächlichen Erreichen des jeweiligen Tages einträgt.
   ftApplyAutoMealsUpcoming();
+  ftWidgetSync();
 }
 
 // Zählt einen Treffer für die Such-Reihenfolge (ftRankFoods()) hoch — aufgerufen, sobald ein

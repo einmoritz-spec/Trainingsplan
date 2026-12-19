@@ -135,7 +135,8 @@ async function handleShortcutParam(){
       return;
     }
 
-    const MEAL_SHORTCUTS = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner' };
+    // snacks: nur für das Android-Widget (Knopf je nach Tageszeit), kein App-Icon-Shortcut
+    const MEAL_SHORTCUTS = { breakfast: 'breakfast', lunch: 'lunch', dinner: 'dinner', snacks: 'snacks' };
     const meal = MEAL_SHORTCUTS[shortcut];
     if (meal){
       if (!isFoodTrackerEnabled()) return; // Feature aus — dann bleibt die Startseite stehen
