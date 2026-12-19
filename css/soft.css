@@ -960,75 +960,11 @@ html[data-style="soft"] .thumb-strip::-webkit-scrollbar{ display:none; }
 html[data-style="soft"] .thumb{ background: var(--face) !important; box-shadow: var(--raise-sm) !important; border-radius:22px !important; outline:none !important; }
 html[data-style="soft"] .thumb-media{ border-radius:22px; background:none !important; }
 html[data-style="soft"] .thumb.active{ outline:none !important; }
-/* Aktive Übung: gleiche Höhe wie die anderen, aber Fläche in einem hellen bzw. tiefen Orangeton */
-html[data-style="soft"]{ --thumb-on: linear-gradient(145deg,#FBE3D6 0%,#F5D2BF 55%,#EEC3AC 100%); --thumb-on-sd: rgba(196,120,84,.45); }
-html[data-style="soft"][data-theme="dark"]{ --thumb-on: linear-gradient(145deg,#4A2E22 0%,#3B251C 55%,#2F1E17 100%); --thumb-on-sd: rgba(0,0,0,.6); }
-html[data-style="soft"] .thumb.active{
-  background: var(--thumb-on) !important;
-  box-shadow: 2px 2px 4px var(--thumb-on-sd), 4px 6px 12px var(--sd), -4px -4px 10px var(--sl), inset 1px 1px 0 rgba(255,255,255,.35) !important;
-}
-html[data-style="soft"][data-theme="dark"] .thumb.active{
-  box-shadow: 2px 2px 4px var(--thumb-on-sd), 4px 6px 12px var(--sd), -4px -4px 10px var(--sl), inset 1px 1px 0 rgba(255,170,130,.12) !important;
-}
-/* Bilder verschmelzen im hellen Modus mit der Fläche (auch solche mit weißem Grund) */
-html[data-style="soft"][data-theme="light"] img[src*="assets/exercises/"]{ background:transparent !important; mix-blend-mode:multiply; }
-html[data-style="soft"][data-theme="light"] :is(.sdx-thumb, .sdx-ico, .ex-cell){ background: var(--dip) !important; box-shadow: var(--press-sm) !important; }
-
-/* Kleine Bedienelemente: runde Knöpfe statt nackter Zeichen */
-html[data-style="soft"] .add-set{
-  width:36px; height:36px; border-radius:50%; background: var(--face) !important; box-shadow: var(--raise-sm);
-  color: var(--accent); font-size:20px; font-weight:400; line-height:1; display:flex; align-items:center; justify-content:center; padding:0 0 2px;
-}
-html[data-style="soft"] .add-set:active{ box-shadow: var(--press-sm); }
-html[data-style="soft"] .note-btn{ width:36px; height:36px; border-radius:50% !important; display:flex; align-items:center; justify-content:center; padding:0; }
-html[data-style="soft"] .icon-x{ font-size:11px; color: var(--muted); opacity:.65; }
-html[data-style="soft"] .mini-player-cancel{
-  width:38px; height:38px; border:none !important; background: var(--face) !important; box-shadow: var(--raise-sm);
-  color: var(--muted) !important; font-size:12px;
-}
-html[data-style="soft"] .mini-player-cancel:active{ box-shadow: var(--press-sm); }
-html[data-style="soft"] .mini-player-time{ font-weight:600; }
-
-/* Mahlzeiten: gezeichneter Winkel statt Dreieck-Zeichen */
-html[data-style="soft"] .mg-arrow-chev{
-  font-size:0 !important; width:8px; height:8px; flex:none; margin:0 4px 0 12px;
-  border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted);
-  transform: rotate(-45deg); transition: transform .25s var(--soft-ease);
-}
-html[data-style="soft"] .mg-arrow-chev.open{ transform: rotate(45deg) translate(-2px,-2px); }
-
-/* Textlinks als leise Knöpfe */
-html[data-style="soft"] :is(.plan-add-link, .save-meal-btn){
-  display:block; width:max-content; margin:18px auto 6px; padding:11px 22px !important; border:none !important; border-radius:999px;
-  background: var(--face) !important; box-shadow: var(--raise-sm); color: var(--accent) !important; font-size:13px; font-weight:600;
-}
-html[data-style="soft"] :is(.plan-add-link, .save-meal-btn):active{ box-shadow: var(--press-sm); }
-
-/* Übungsliste: weiche Karte, Rillen statt Linien */
-html[data-style="soft"] .pl-groups{ border-radius:30px !important; border:none !important; overflow:hidden; }
-html[data-style="soft"] .pl-group{ border:none !important; background:none !important; }
-html[data-style="soft"] .pl-group + .pl-group{ border-top:1px solid var(--groove-d) !important; box-shadow: inset 0 1px 0 var(--groove-l); }
-html[data-style="soft"] .pl-group-h{ border:none !important; background:none !important; padding-left:22px; padding-right:20px; }
-
-/* Hauptknöpfe überall wie der Start-Knopf */
-html[data-style="soft"][data-style] :is(.btn.btn-primary, .ft-btn-primary, .bodyweight-prompt-save, .btn.btn-repeat){
-  background: linear-gradient(180deg,#FF8E52 0%,#F0601F 60%,#E6531A 100%) !important; border-radius:999px !important;
-  box-shadow: var(--glow), 0 3px 6px rgba(120,40,0,.35), inset 0 1.5px 1px rgba(255,255,255,.5), inset 0 -4px 8px rgba(150,45,0,.35) !important;
-}
-html[data-style="soft"][data-style] :is(.btn.btn-primary, .ft-btn-primary, .bodyweight-prompt-save, .btn.btn-repeat):active{
-  box-shadow: inset 3px 4px 8px rgba(110,35,0,.5), inset -2px -2px 5px rgba(255,190,150,.35) !important; transform: scale(.985);
-}
-
-html[data-style="soft"] :is(.dash-label, .ex-all-label){
-  text-transform:none !important; letter-spacing:0 !important; font-size:13px !important; font-weight:600 !important; color: var(--muted) !important; margin-left:8px;
-}
-html[data-style="soft"] .sdx-thumb{ width:52px; height:52px; border-radius:16px !important; background: var(--dip) !important; box-shadow: var(--press-sm) !important; padding:3px; }
-html[data-style="soft"] .sdx-add-plain{
-  display:block; width:max-content; margin:18px auto 6px; padding:11px 22px; border:none; border-radius:999px;
-  background: var(--face); box-shadow: var(--raise-sm); color: var(--accent); font-size:13px; font-weight:600;
-}
-html[data-style="soft"] .sdx-add-plain:active{ box-shadow: var(--press-sm); }
-html[data-style="soft"] .mg-arrow:not(.mg-arrow-chev){ font-size:9px; opacity:.55; }
-html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
+/* Aktive Übung: gleiche Höhe und dieselben neutralen Schatten wie die anderen Kacheln,
+   nur die Fläche ist leicht orange getönt (kein Schein, keine farbigen Schatten) */
+html[data-style="soft"]{ --thumb-on: linear-gradient(145deg,#F1DDD1 0%,#EAD2C4 100%); }
+html[data-style="soft"][data-theme="dark"]{ --thumb-on: linear-gradient(145deg,#45291E 0%,#38221A 100%); }
+html[data-style="soft"] .thumb.active{ background: var(--thumb-on) !important; box-shadow: var(--raise-sm) !important; }
 /* Aktive Kachel: Bild nicht einfärben, das Orange liegt nur dahinter */
 html[data-style="soft"] .thumb.active .thumb-img{ mix-blend-mode: normal !important; }
+html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
