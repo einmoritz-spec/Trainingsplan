@@ -864,19 +864,18 @@ html[data-style="soft"][data-theme="dark"]{
 html[data-style="soft"] .exercise-card{ border-radius:34px !important; }
 html[data-style="soft"] .backup-reminder{ border-radius:28px !important; }
 
-/* Start-Riegel: erhabene Schale → Mulde → leuchtender Knopf; „+“ sitzt in eigener Mulde */
-.soft-cta{ padding:17px; gap:24px; isolation:isolate; margin:8px 0 24px; }
-.soft-cta-main, .soft-cta-side{ position:relative; }
-.soft-cta-main::before, .soft-cta-side::before{
-  content:""; position:absolute; inset:-7px; border-radius:999px; z-index:-1;
-  background: var(--dip); box-shadow: var(--press);
-}
+/* Start-Zeile: nur zwei Schaltflächen direkt auf dem Grund – ein oranger Hauptknopf und ein runder „+“,
+   gleiche Höhe, neutrale weiche Schatten, kein zusätzlicher Rahmen oder Ring */
+.soft-cta{ background:none; box-shadow:none; padding:0; gap:16px; margin:10px 0 26px; }
 .soft-cta-main{
-  height:54px;
-  background: linear-gradient(180deg,#FF8E52 0%,#F0601F 60%,#E6531A 100%);
-  box-shadow: var(--glow), 0 3px 6px rgba(120,40,0,.35), inset 0 1.5px 1px rgba(255,255,255,.5), inset 0 -4px 8px rgba(150,45,0,.35);
+  height:60px; font-size:16px; letter-spacing:-.005em;
+  background: linear-gradient(180deg,#F57A3D 0%,#EB5B1E 100%);
+  box-shadow: 3px 4px 8px rgba(133,143,137,.35), 8px 12px 24px var(--sd), -8px -8px 20px var(--sl), inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 4px rgba(150,45,0,.18);
 }
-.soft-cta-side{ width:54px; height:54px; }
+html[data-style="soft"][data-theme="dark"] .soft-cta-main{
+  box-shadow: 3px 4px 8px rgba(0,0,0,.35), 8px 12px 24px var(--sd), -6px -6px 18px var(--sl), inset 0 1px 0 rgba(255,255,255,.22), inset 0 -2px 4px rgba(120,35,0,.25);
+}
+.soft-cta-side{ width:60px; height:60px; background: var(--face); box-shadow: var(--raise); }
 
 /* Gefräste Rillen statt Linien */
 html[data-style="soft"] .history-row.soft-row + .history-row.soft-row,
@@ -886,22 +885,16 @@ html[data-style="soft"] .sdx-ex + .sdx-ex,
   border-top:1px solid var(--groove-d) !important; box-shadow: inset 0 1px 0 var(--groove-l) !important;
 }
 
-/* Kalorien-Scheibe: erhabene Scheibe mit eingelassener Schale */
-.soft-dial{ background: var(--face); box-shadow: var(--raise); }
-.soft-dial::before{
-  content:""; position:absolute; inset:calc(14% - 9px); border-radius:50%;
-  background: var(--dip); box-shadow: var(--press-sm);
-}
-.soft-dial svg > circle{ stroke: transparent; }
-.soft-dial-arc{ filter: drop-shadow(0 0 4px rgba(238,90,31,.55)); }
+/* Kalorien-Scheibe: eine einzige eingelassene Mulde, Bogen ohne Schein */
+.soft-dial{ background: var(--dip); box-shadow: var(--press); }
 
 /* Füllstände: Flüssigkeit mit Glanzkante und Schein */
 .soft-tube{ width:26px; box-shadow: var(--press); }
 .soft-tube-fill{
   background: linear-gradient(90deg,#FFA574 0%,#F26A2B 45%,#E2501A 100%);
-  box-shadow: inset 0 3px 4px rgba(255,255,255,.4), 0 0 10px rgba(238,90,31,.45);
+  box-shadow: inset 0 3px 4px rgba(255,255,255,.35);
 }
-.soft-bar i, html[data-style="soft"] .ft-mic-track i, html[data-style="soft"] .ft-goal-bar-fill{ box-shadow: 0 0 8px rgba(238,90,31,.4), inset 0 1px 1px rgba(255,255,255,.35); }
+.soft-bar i, html[data-style="soft"] .ft-mic-track i, html[data-style="soft"] .ft-goal-bar-fill{ box-shadow: inset 0 1px 1px rgba(255,255,255,.3); }
 
 /* Abgehakter Satz und Schalter: leuchtendes Orange in der Mulde */
 html[data-style="soft"] .set-check.checked,
@@ -965,6 +958,66 @@ html[data-style="soft"] .thumb.active{ outline:none !important; }
 html[data-style="soft"]{ --thumb-on: linear-gradient(145deg,#F1DDD1 0%,#EAD2C4 100%); }
 html[data-style="soft"][data-theme="dark"]{ --thumb-on: linear-gradient(145deg,#45291E 0%,#38221A 100%); }
 html[data-style="soft"] .thumb.active{ background: var(--thumb-on) !important; box-shadow: var(--raise-sm) !important; }
+/* Bilder verschmelzen im hellen Modus mit der Fläche (auch solche mit weißem Grund) */
+html[data-style="soft"][data-theme="light"] img[src*="assets/exercises/"]{ background:transparent !important; mix-blend-mode:multiply; }
+html[data-style="soft"][data-theme="light"] :is(.sdx-thumb, .sdx-ico, .ex-cell){ background: var(--dip) !important; box-shadow: var(--press-sm) !important; }
+
+/* Kleine Bedienelemente: runde Knöpfe statt nackter Zeichen */
+html[data-style="soft"] .add-set{
+  width:36px; height:36px; border-radius:50%; background: var(--face) !important; box-shadow: var(--raise-sm);
+  color: var(--accent); font-size:20px; font-weight:400; line-height:1; display:flex; align-items:center; justify-content:center; padding:0 0 2px;
+}
+html[data-style="soft"] .add-set:active{ box-shadow: var(--press-sm); }
+html[data-style="soft"] .note-btn{ width:36px; height:36px; border-radius:50% !important; display:flex; align-items:center; justify-content:center; padding:0; }
+html[data-style="soft"] .icon-x{ font-size:11px; color: var(--muted); opacity:.65; }
+html[data-style="soft"] .mini-player-cancel{
+  width:38px; height:38px; border:none !important; background: var(--face) !important; box-shadow: var(--raise-sm);
+  color: var(--muted) !important; font-size:12px;
+}
+html[data-style="soft"] .mini-player-cancel:active{ box-shadow: var(--press-sm); }
+html[data-style="soft"] .mini-player-time{ font-weight:600; }
+
+/* Mahlzeiten: gezeichneter Winkel statt Dreieck-Zeichen */
+html[data-style="soft"] .mg-arrow-chev{
+  font-size:0 !important; width:8px; height:8px; flex:none; margin:0 4px 0 12px;
+  border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .25s var(--soft-ease);
+}
+html[data-style="soft"] .mg-arrow-chev.open{ transform: rotate(45deg) translate(-2px,-2px); }
+
+/* Textlinks als leise Knöpfe */
+html[data-style="soft"] :is(.plan-add-link, .save-meal-btn){
+  display:block; width:max-content; margin:18px auto 6px; padding:11px 22px !important; border:none !important; border-radius:999px;
+  background: var(--face) !important; box-shadow: var(--raise-sm); color: var(--accent) !important; font-size:13px; font-weight:600;
+}
+html[data-style="soft"] :is(.plan-add-link, .save-meal-btn):active{ box-shadow: var(--press-sm); }
+
+/* Übungsliste: weiche Karte, Rillen statt Linien */
+html[data-style="soft"] .pl-groups{ border-radius:30px !important; border:none !important; overflow:hidden; }
+html[data-style="soft"] .pl-group{ border:none !important; background:none !important; }
+html[data-style="soft"] .pl-group + .pl-group{ border-top:1px solid var(--groove-d) !important; box-shadow: inset 0 1px 0 var(--groove-l); }
+html[data-style="soft"] .pl-group-h{ border:none !important; background:none !important; padding-left:22px; padding-right:20px; }
+
+/* Hauptknöpfe überall wie der Start-Knopf */
+html[data-style="soft"][data-style] :is(.btn.btn-primary, .ft-btn-primary, .bodyweight-prompt-save, .btn.btn-repeat){
+  background: linear-gradient(180deg,#FF8E52 0%,#F0601F 60%,#E6531A 100%) !important; border-radius:999px !important;
+  box-shadow: var(--glow), 0 3px 6px rgba(120,40,0,.35), inset 0 1.5px 1px rgba(255,255,255,.5), inset 0 -4px 8px rgba(150,45,0,.35) !important;
+}
+html[data-style="soft"][data-style] :is(.btn.btn-primary, .ft-btn-primary, .bodyweight-prompt-save, .btn.btn-repeat):active{
+  box-shadow: inset 3px 4px 8px rgba(110,35,0,.5), inset -2px -2px 5px rgba(255,190,150,.35) !important; transform: scale(.985);
+}
+
+html[data-style="soft"] :is(.dash-label, .ex-all-label){
+  text-transform:none !important; letter-spacing:0 !important; font-size:13px !important; font-weight:600 !important; color: var(--muted) !important; margin-left:8px;
+}
+html[data-style="soft"] .sdx-thumb{ width:52px; height:52px; border-radius:16px !important; background: var(--dip) !important; box-shadow: var(--press-sm) !important; padding:3px; }
+html[data-style="soft"] .sdx-add-plain{
+  display:block; width:max-content; margin:18px auto 6px; padding:11px 22px; border:none; border-radius:999px;
+  background: var(--face); box-shadow: var(--raise-sm); color: var(--accent); font-size:13px; font-weight:600;
+}
+html[data-style="soft"] .sdx-add-plain:active{ box-shadow: var(--press-sm); }
+html[data-style="soft"] .mg-arrow:not(.mg-arrow-chev){ font-size:9px; opacity:.55; }
+html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
 /* Aktive Kachel: Bild nicht einfärben, das Orange liegt nur dahinter */
 html[data-style="soft"] .thumb.active .thumb-img{ mix-blend-mode: normal !important; }
 html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
