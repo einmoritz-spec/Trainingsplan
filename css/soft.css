@@ -1021,3 +1021,36 @@ html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
 /* Aktive Kachel: Bild nicht einfärben, das Orange liegt nur dahinter */
 html[data-style="soft"] .thumb.active .thumb-img{ mix-blend-mode: normal !important; }
 html[data-style="soft"] .thumb .thumb-img{ background: transparent !important; }
+
+/* =========================================================================
+   Übungsliste: Höhenlogik konsequent
+   Übungen liegen direkt auf der Gruppenkarte; jede Übung = erhabener Knopf;
+   Bild = Anzeige → eingelassen; „⋯“ = eigener Knopf, noch eine Stufe höher
+   ========================================================================= */
+html[data-style="soft"] .pl-group.open .pl-group-inner{
+  padding:6px 16px 20px !important; display:flex; flex-direction:column; gap:14px;
+}
+html[data-style="soft"] .plan-all .pl-group .plan-row.plan-card{
+  background: var(--face) !important; box-shadow: var(--raise-sm) !important; border:none !important;
+  border-radius:22px !important; padding:10px 10px 10px 10px !important; margin:0 !important; gap:14px;
+  transition: box-shadow .18s var(--soft-ease), transform .18s var(--soft-ease);
+}
+html[data-style="soft"] .plan-all .pl-group .plan-row.plan-card:active{ box-shadow: var(--press-sm) !important; transform: scale(.99); }
+html[data-style="soft"] .plan-all .pl-group .plan-row-media{
+  width:64px; height:64px; flex:none; border-radius:16px; overflow:hidden;
+  background: var(--dip) !important; box-shadow: var(--press-sm) !important;
+  display:flex; align-items:center; justify-content:center;
+}
+html[data-style="soft"] .plan-all .pl-group .plan-row-thumb{ width:100%; height:100%; object-fit:contain; background:transparent !important; box-shadow:none !important; border-radius:0 !important; }
+html[data-style="soft"] .plan-all .pl-group .pl-fav{ background:none !important; box-shadow:none !important; }
+html[data-style="soft"] .plan-all .pl-group .pl-more{
+  width:40px; height:40px; border-radius:50% !important; color: var(--text); opacity:.8; font-size:16px; letter-spacing:1px;
+  background: var(--face) !important;
+  box-shadow: 2px 3px 5px var(--sd), 6px 8px 16px var(--sd), -5px -5px 12px var(--sl), inset 1px 1px 0 var(--rim) !important;
+}
+html[data-style="soft"] .plan-all .pl-group .pl-more:active{ box-shadow: var(--press-sm) !important; }
+/* Übungsliste: jede Muskelgruppe ist ein eigener erhabener Knopf, aufgeklappt die Karte mit den Übungsknöpfen */
+html[data-style="soft"] .pl-groups{ background:none !important; box-shadow:none !important; overflow:visible !important; display:flex; flex-direction:column; gap:14px; }
+html[data-style="soft"] .pl-group{ background: var(--face) !important; box-shadow: var(--raise-sm) !important; border-radius:24px !important; border:none !important; }
+html[data-style="soft"] .pl-group + .pl-group{ border-top:none !important; box-shadow: var(--raise-sm) !important; }
+html[data-style="soft"] .pl-group-h{ min-height:62px; }
