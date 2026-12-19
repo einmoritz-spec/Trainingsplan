@@ -118,14 +118,16 @@ function ftRenderDefaultResults(){
   const favFoods = ftFavorites.map(ftGetFoodById).filter(Boolean);
   const recentIds = ftRecent[meal] || [];
   const recentFoods = recentIds.map(ftGetFoodById).filter(Boolean);
-  const customList = ftCustomFoods;
+  const customList = ftCustomFoods.filter(f => !f.recipe);
+  const recipeList = ftCustomFoods.filter(f => f.recipe);
   let html = '';
   if(favFoods.length) html += ftSection('Favoriten', favFoods);
   if(recentFoods.length) html += ftSection('Zuletzt in ' + FT_MEAL_LABELS[meal].toLowerCase(), recentFoods);
+  if(recipeList.length) html += ftAccordionSection('recipes', 'Eigene Gerichte', recipeList.map(ftResultRowHTML).join(''), recipeList.length);
   if(customList.length) html += ftAccordionSection('custom', 'Eigene Lebensmittel', customList.map(ftResultRowHTML).join(''), customList.length);
-  html += ftAccordionSection('saved', 'Gespeicherte Mahlzeiten', ftSavedMealsListHTML(), ftSavedMeals.length);
-  html += `<button class="ft-btn-ghost" id="ftNewCustomFoodBtn">+ Eigenes Lebensmittel anlegen</button>`;
-  box.innerHTML = html || `<div class="no-results">Noch keine Favoriten oder zuletzt genutzten Lebensmittel.</div>` + `<button class="ft-btn-ghost" id="ftNewCustomFoodBtn">+ Eigenes Lebensmittel anlegen</button>`;
+  if(!ftAutoMealBuilder) html += ftAccordionSection('saved', 'Gespeicherte Mahlzeiten', ftSavedMealsListHTML(), ftSavedMeals.length);
+  html += `<div class="ft-new-row"><button class="ft-btn-ghost" id="ftNewCustomFoodBtn">+ Lebensmittel</button><button class="ft-btn-ghost" id="ftNewRecipeBtn">+ Gericht</button></div>`;
+  box.innerHTML = html;
   ftWireResultRows(box);
   ftWireAccordionToggles(box);
   const newBtn = document.getElementById('ftNewCustomFoodBtn');
@@ -135,6 +137,8 @@ function ftRenderDefaultResults(){
   // Titel fälschlich "Produkt nicht gefunden" gezeigt und ein kaputter Barcode-Wert am neuen
   // Lebensmittel hinterlegt worden wäre. Wrapper-Funktion ruft stattdessen ohne Argument auf.
   if(newBtn) newBtn.onclick = () => ftOpenCustomFoodForm();
+  const recipeBtn = document.getElementById('ftNewRecipeBtn');
+  if(recipeBtn) recipeBtn.onclick = () => ftOpenNewRecipe();
 }
 // Eingeklapptes Akkordeon für Listen, die nicht ständig offen herumstehen müssen (siehe
 // ftAddSheetOpenSections oben) — bewusst dasselbe .muscle-group-Muster wie auf der Startseite
@@ -179,11 +183,14 @@ function ftResultRowHTML(food){
   let context = '';
   if(food.brand) context = food.brand;
   else if(food.cat && FOOD_CATEGORIES[food.cat]) context = FOOD_CATEGORIES[food.cat];
+  if(food.recipe) context = 'Gericht';
   const sub = context ? `${context} · ${food.kcal} kcal/100g` : `${food.kcal} kcal/100g`;
   return `
     <div class="result-row" data-food-id="${food.id}">
       <div class="result-main"><div class="result-name">${ftEscapeHTML(food.name)}</div><div class="result-sub">${sub}</div></div>
-      ${isCustom
+      ${food.recipe
+        ? `<button class="result-star" data-edit-recipe="${food.id}" title="Gericht bearbeiten">${ftIconPencil()}</button>`
+        : isCustom
         ? `<button class="result-star" data-del-food="${food.id}" title="Löschen">${ftIconTrash()}</button>`
         // Reserviert exakt denselben Platz wie der Löschen-Button oben, nur unsichtbar
         // (visibility statt display:none, damit das Layout identisch bleibt) — sonst rutscht
@@ -199,7 +206,7 @@ function ftResultRowHTML(food){
 function ftWireResultRows(box){
   box.querySelectorAll('.result-row[data-food-id]').forEach(row=>{
     row.addEventListener('click', (ev)=>{
-      if(ev.target.closest('[data-fav-id], [data-del-food]')) return;
+      if(ev.target.closest('[data-fav-id], [data-del-food], [data-edit-recipe]')) return;
       const food = ftGetFoodById(row.dataset.foodId);
       if(ftAutoMealBuilder){
         // Sammel-Modus (siehe goFtAutoMealBuilder()/ftAutoMealBuilder oben): die Menge wird
@@ -226,6 +233,12 @@ function ftWireResultRows(box){
     btn.onclick = (ev)=>{
       ev.stopPropagation();
       ftDeleteCustomFood(btn.dataset.delFood);
+    };
+  });
+  box.querySelectorAll('[data-edit-recipe]').forEach(btn=>{
+    btn.onclick = (ev)=>{
+      ev.stopPropagation();
+      ftOpenRecipeSheet(btn.dataset.editRecipe);
     };
   });
   box.querySelectorAll('[data-del-meal]').forEach(btn=>{
@@ -794,6 +807,306 @@ function ftOpenCustomFoodForm(prefillBarcode, failReason){
     ftSave('customFoods', ftCustomFoods);
     ftOpenQuantityModal(food);
   };
+}
+
+/* ============ Eigene Gerichte (selbst gekocht/gebacken) ============
+   Ein Gericht ist technisch ein ganz normales eigenes Lebensmittel (ftCustomFoods, ID "c_…")
+   mit zusätzlichem Feld `recipe` = { items:[{sourceFoodId, amountG, unitMode, pieceCount}],
+   cookedG }. Die Nährwerte pro 100 g werden bei jeder Änderung aus den Zutaten neu berechnet
+   (ftRecomputeRecipe()) — dadurch funktionieren Suche, Favoriten, Zuletzt, Export/Import,
+   Tagessummen und Mikronährstoffe ohne jede Sonderbehandlung. Man wiegt sein Stück einfach
+   ab und trägt die Gramm ein; alternativ über "Ganzes" einen Bruchteil (z. B. 0,5).
+   Bezugsgewicht: das Gewicht des fertigen Gerichts, falls eingetragen (beim Backen/Kochen
+   verdunstet Wasser, das Gericht wird leichter), sonst die Summe der Zutaten. */
+const FT_NA_TO_SALT = 2.542 / 1000; // mg Natrium → g Salz
+
+function ftRecipeRawG(recipe){
+  return (recipe.items || []).reduce((s, i) => s + (parseFloat(i.amountG) || 0), 0);
+}
+function ftRecipeTotalG(recipe){
+  const cooked = parseFloat(recipe.cookedG);
+  return cooked > 0 ? cooked : ftRecipeRawG(recipe);
+}
+// Rechnet die Nährwerte pro 100 g des Gerichts aus seinen Zutaten neu (mutiert `food`).
+// Ballaststoffe/Zucker nur, wenn ALLE Zutaten einen Wert haben (sonst wäre die Summe zu
+// niedrig und täuschte Genauigkeit vor). Salz: Produktangabe der Zutat, sonst über das
+// Natrium der Nährstoffdatenbank (Speisesalz selbst steht dort mit seinem Natrium drin).
+function ftRecomputeRecipe(food){
+  const r = food.recipe;
+  const totalG = ftRecipeTotalG(r);
+  const sums = { kcal:0, p:0, c:0, f:0, fiber:0, sugar:0, salt:0 };
+  let fiberOk = true, sugarOk = true, saltKnown = false;
+  const micro = typeof FT_MICRO_N !== 'undefined' ? new Array(FT_MICRO_N).fill(0) : null;
+  let microAny = false;
+  r.items.forEach(it => {
+    const src = ftGetFoodById(it.sourceFoodId);
+    if (!src) return;
+    const fac = (parseFloat(it.amountG) || 0) / 100;
+    sums.kcal += src.kcal * fac; sums.p += src.p * fac; sums.c += src.c * fac; sums.f += src.f * fac;
+    if (src.fiber !== undefined) sums.fiber += src.fiber * fac; else fiberOk = false;
+    if (src.sugar !== undefined) sums.sugar += src.sugar * fac; else sugarOk = false;
+    const prof = (micro && typeof ftMicroProfile === 'function') ? ftMicroProfile(src.id, src.name) : null;
+    if (src.salt !== undefined){ sums.salt += src.salt * fac; saltKnown = true; }
+    else if (prof){ sums.salt += prof.arr[FT_MICRO_IDX.na] * FT_NA_TO_SALT * fac; saltKnown = true; }
+    if (prof){ microAny = true; for (let n = 0; n < FT_MICRO_N; n++) micro[n] += prof.arr[n] * fac; }
+  });
+  const per = totalG > 0 ? 100 / totalG : 0;
+  const r1 = v => Math.round(v * per * 10) / 10;
+  food.kcal = Math.round(sums.kcal * per);
+  food.p = r1(sums.p); food.c = r1(sums.c); food.f = r1(sums.f);
+  if (fiberOk && r.items.length) food.fiber = r1(sums.fiber); else delete food.fiber;
+  if (sugarOk && r.items.length) food.sugar = r1(sums.sugar); else delete food.sugar;
+  if (saltKnown) food.salt = Math.round(sums.salt * per * 100) / 100; else delete food.salt;
+  if (micro && microAny){
+    food.micro = {};
+    FT_MICRO_KEYS.forEach((k, n) => { food.micro[k] = Math.round(micro[n] * per * 1000) / 1000; });
+  } else delete food.micro;
+  food.piece = totalG > 0 ? { label: '1 Ganzes', g: Math.round(totalG) } : null;
+  if (typeof ftMicroCacheClear === 'function') ftMicroCacheClear();
+  return food;
+}
+
+// Entwurf eines neuen Gerichts (landet erst mit "Fertig" in ftCustomFoods)
+let ftRecipeDraft = null;
+function ftRecipeById(id){
+  if (ftRecipeDraft && ftRecipeDraft.id === id) return ftRecipeDraft;
+  return ftCustomFoods.find(f => f.id === id && f.recipe) || null;
+}
+function ftSaveRecipe(food){
+  ftRecomputeRecipe(food);
+  if (ftRecipeDraft && ftRecipeDraft.id === food.id) return; // Entwurf: erst bei "Fertig"
+  ftSave('customFoods', ftCustomFoods);
+}
+function ftOpenNewRecipe(){
+  ftRecipeDraft = {
+    id: 'c_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    name: '', kcal: 0, p: 0, c: 0, f: 0, piece: null, barcode: null,
+    recipe: { items: [], cookedG: null },
+  };
+  ftOpenRecipeSheet(ftRecipeDraft.id);
+}
+
+function ftRecipeSummaryHTML(food){
+  const r = food.recipe;
+  const rawG = Math.round(ftRecipeRawG(r));
+  const totalG = Math.round(ftRecipeTotalG(r));
+  if (!r.items.length) return '';
+  const wholeKcal = Math.round(food.kcal * totalG / 100);
+  return `
+    <div class="ft-recipe-sum">
+      <div class="ft-recipe-sum-main"><b>${food.kcal}</b> kcal / 100 g</div>
+      <div class="ft-recipe-sum-sub">P ${ftFormatNum1(food.p)} · K ${ftFormatNum1(food.c)} · F ${ftFormatNum1(food.f)} g / 100 g</div>
+      <div class="ft-recipe-sum-sub">Ganzes: ${totalG} g · ${wholeKcal} kcal${r.cookedG ? ` · Zutaten ${rawG} g` : ''}</div>
+    </div>`;
+}
+function ftFormatNum1(n){ return (Math.round(n * 10) / 10).toString().replace('.', ','); }
+
+function ftOpenRecipeSheet(id){
+  const food = ftRecipeById(id);
+  if (!food) return;
+  const r = food.recipe;
+  const rawG = Math.round(ftRecipeRawG(r));
+  const isNew = ftRecipeDraft && ftRecipeDraft.id === id;
+  const rows = r.items.map((item, idx) => {
+    const src = ftGetFoodById(item.sourceFoodId);
+    const name = src ? (src.brand ? `${src.name} (${src.brand})` : src.name) : 'Lebensmittel nicht mehr verfügbar';
+    const qty = !src ? '—' : item.unitMode === 'piece' ? ftEsmItemQtyText(item, src) : `${ftFormatNum1(item.amountG)} g`;
+    const kcal = src ? Math.round(src.kcal * item.amountG / 100) : 0;
+    return `
+      <div class="food-row" data-rcp-idx="${idx}">
+        <div class="food-row-main">
+          <div class="food-row-name">${ftEscapeHTML(name)}</div>
+          <div class="food-row-sub">${qty}</div>
+        </div>
+        <div class="food-row-right">
+          <span class="food-row-kcal">${kcal}</span>
+          <button class="food-row-del" data-rcp-del="${idx}">${ftIconX()}</button>
+        </div>
+      </div>`;
+  }).join('');
+  ftOpenOverlay(`
+    <div class="modal" id="ftRecipeModal">
+      <div class="modal-head"><div class="modal-title">${isNew ? 'Neues Gericht' : 'Gericht bearbeiten'}</div><button class="sheet-close" id="ftRcpClose">${ftIconX()}</button></div>
+      <div class="modal-body">
+        <div class="field-label" style="margin-top:0;">Name</div>
+        <input class="text-input" id="ftRcpName" value="${ftEscapeHTML(food.name)}" placeholder="z. B. Flammkuchen">
+        <div class="field-label">Zutaten · ganzes Gericht</div>
+        ${r.items.length ? `<div class="food-list">${rows}</div>` : `<div class="no-results" style="padding:10px 4px;">Noch keine Zutaten.</div>`}
+        <button class="ft-btn-ghost" id="ftRcpAddBtn" style="margin-top:10px;">+ Zutat hinzufügen</button>
+        <div class="field-label">Gewicht fertig (optional, g)</div>
+        <input class="text-input" id="ftRcpCooked" type="number" inputmode="decimal" placeholder="${rawG ? `Zutaten: ${rawG} g` : 'nach dem Backen/Kochen'}" value="${r.cookedG || ''}">
+        ${ftRecipeSummaryHTML(food)}
+        <button class="ft-btn-primary" id="ftRcpDone" style="margin-top:16px;" ${r.items.length ? '' : 'disabled'}>Fertig</button>
+        ${!isNew ? `<button class="ft-btn-ghost" id="ftRcpDelete" style="color:var(--danger); border-color:var(--danger)">Gericht löschen</button>` : ''}
+      </div>
+    </div>
+  `, {type:'modal'});
+  const close = () => {
+    if (isNew){
+      if (r.items.length && !confirm('Gericht verwerfen?')) return;
+      ftRecipeDraft = null;
+    }
+    ftCloseOverlay();
+    if (document.getElementById('ftSearchResults')) ftRenderCurrentResults();
+  };
+  document.getElementById('ftRcpClose').onclick = close;
+  const nameInput = document.getElementById('ftRcpName');
+  const applyName = () => {
+    const name = nameInput.value.trim();
+    if (name || isNew){ food.name = name; ftSaveRecipe(food); }
+  };
+  nameInput.addEventListener('change', applyName);
+  const cookedInput = document.getElementById('ftRcpCooked');
+  cookedInput.addEventListener('change', () => {
+    const v = parseFloat(cookedInput.value);
+    r.cookedG = v > 0 ? Math.round(v) : null;
+    ftSaveRecipe(food);
+    ftOpenRecipeSheet(id);
+  });
+  // Nach einem Unter-Dialog (Mengen-Modal, Zutaten-Suche) wieder diesen Dialog öffnen —
+  // ftOpenOverlay() ist einlagig, siehe ftRenderEsmItemsList() (15b-food-day.js).
+  const reopenAfter = (modalId) => {
+    const check = setInterval(() => {
+      if (!document.getElementById(modalId)){ clearInterval(check); if (ftRecipeById(id)) ftOpenRecipeSheet(id); }
+    }, 150);
+  };
+  document.querySelectorAll('[data-rcp-del]').forEach(btn => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation(); applyName();
+      r.items.splice(parseInt(btn.dataset.rcpDel, 10), 1);
+      ftSaveRecipe(food);
+      ftOpenRecipeSheet(id);
+    };
+  });
+  document.querySelectorAll('[data-rcp-idx]').forEach(row => {
+    row.onclick = (ev) => {
+      if (ev.target.closest('[data-rcp-del]')) return;
+      applyName();
+      const idx = parseInt(row.dataset.rcpIdx, 10);
+      const item = r.items[idx];
+      const src = ftGetFoodById(item.sourceFoodId);
+      if (!src){ ftToast('Lebensmittel nicht mehr verfügbar — nur Entfernen möglich'); return; }
+      ftOpenQuantityModal(src, { amountG: item.amountG, unitMode: item.unitMode, pieceCount: item.pieceCount }, {
+        onSave: (amountG, mode, pieceCount) => {
+          item.amountG = Math.round(amountG * 10) / 10; item.unitMode = mode; item.pieceCount = pieceCount;
+          ftSaveRecipe(food);
+        },
+        onDelete: () => { r.items.splice(idx, 1); ftSaveRecipe(food); },
+      });
+      reopenAfter('ftQtyModal');
+    };
+  });
+  document.getElementById('ftRcpAddBtn').onclick = () => { applyName(); ftOpenRecipeIngredientPicker(id); };
+  document.getElementById('ftRcpDone').onclick = () => {
+    applyName();
+    if (!nameInput.value.trim()){ ftToast('Bitte einen Namen eingeben'); nameInput.focus(); return; }
+    if (isNew){ ftCustomFoods.push(food); ftRecipeDraft = null; ftAddSheetOpenSections.recipes = true; }
+    ftSaveRecipe(food);
+    ftCloseOverlay();
+    if (document.getElementById('ftSearchResults')) ftRenderCurrentResults();
+    ftToast('Gericht gespeichert');
+  };
+  const delBtn = document.getElementById('ftRcpDelete');
+  if (delBtn) delBtn.onclick = () => {
+    if (!confirm(`„${food.name}" wirklich löschen?`)) return;
+    ftCustomFoods = ftCustomFoods.filter(f => f.id !== id);
+    ftSave('customFoods', ftCustomFoods);
+    ftFavorites = ftFavorites.filter(f => f !== id);
+    ftSave('favorites', ftFavorites);
+    ftCloseOverlay();
+    if (document.getElementById('ftSearchResults')) ftRenderCurrentResults();
+    ftToast('Gelöscht');
+  };
+}
+
+// Zutaten-Suche: gleiche Suche wie beim Bearbeiten gespeicherter Mahlzeiten (lokal sofort,
+// online nach kurzer Pause). Das Gericht selbst taucht nicht als eigene Zutat auf.
+function ftOpenRecipeIngredientPicker(id){
+  ftOpenOverlay(`
+    <div class="modal" id="ftRcpPickerModal">
+      <div class="modal-head"><div class="modal-title">Zutat hinzufügen</div><button class="sheet-close" id="ftRcpPickerClose">${ftIconX()}</button></div>
+      <div class="modal-body">
+        <div class="search-wrap">
+          <input class="search-input" id="ftRcpPickerInput" placeholder="Lebensmittel suchen …" autocomplete="off" enterkeyhint="search">
+        </div>
+        <div id="ftRcpPickerResults"></div>
+      </div>
+    </div>
+  `, {type:'modal'});
+  document.getElementById('ftRcpPickerClose').onclick = () => ftOpenRecipeSheet(id);
+  const input = document.getElementById('ftRcpPickerInput');
+  const box = document.getElementById('ftRcpPickerResults');
+  const notSelf = f => f.id !== id;
+  function wire(){
+    box.querySelectorAll('[data-esm-pick-id]').forEach(row => {
+      row.onclick = () => {
+        const src = ftGetFoodById(row.dataset.esmPickId);
+        const food = ftRecipeById(id);
+        if (!src || !food) return;
+        ftOpenQuantityModal(src, null, {
+          onSave: (amountG, mode, pieceCount) => {
+            ftPersistOffFoodIfNeeded(src);
+            food.recipe.items.push({ sourceFoodId: src.id, amountG: Math.round(amountG * 10) / 10, unitMode: mode, pieceCount });
+            ftSaveRecipe(food);
+          },
+        });
+        const check = setInterval(() => {
+          if (!document.getElementById('ftQtyModal')){ clearInterval(check); if (ftRecipeById(id)) ftOpenRecipeSheet(id); }
+        }, 150);
+      };
+    });
+  }
+  let timer = null;
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    const q = input.value;
+    if (!q.trim()){ box.innerHTML = ''; return; }
+    const { recent, custom, saved, base } = ftSearchLocal(q);
+    const sec = (label, list) => { list = list.filter(notSelf); return list.length ? `<div class="ft-section-label">${label}</div>` + list.map(ftEsmPickerRowHTML).join('') : ''; };
+    box.innerHTML = sec('Zuletzt gegessen', recent) + sec('Eigene Lebensmittel', custom) + sec('Bereits genutzt (offline)', saved) + sec('Basisliste', base)
+      + `<div class="ft-section-label">Online-Datenbank</div><div class="loading-row">Tippe weiter oder warte kurz …</div>`;
+    wire();
+    timer = setTimeout(async () => {
+      const { results, reason } = await ftOffSearch(q);
+      if (input.value !== q) return;
+      const loadingRow = box.querySelector('.loading-row');
+      if (!loadingRow) return;
+      if (results.length) loadingRow.outerHTML = results.map(ftEsmPickerRowHTML).join('');
+      else loadingRow.outerHTML = `<div class="no-results">${
+        reason === 'offline' ? 'Offline — nur lokale Treffer verfügbar.'
+        : reason === 'ratelimited' ? 'Zu viele Suchanfragen — kurz warten.'
+        : reason === 'unreachable' ? 'Online-Datenbank gerade nicht erreichbar.'
+        : 'Keine Online-Treffer.'}</div>`;
+      wire();
+    }, 600);
+  });
+}
+
+// Einmalig angelegtes Gericht: Flammkuchen (Dez. 2026). Fertiger Teig (Werte wie Tante Fanny
+// Frischer Flammkuchenteig, 260 g), 1 Becher Schmand 150 g, 1 rote Zwiebel, 1 kleiner
+// Hokkaido (≈ 600 g ohne Kerne), etwas Salz und Pfeffer. Lässt sich danach ganz normal
+// bearbeiten oder löschen und wird nie ein zweites Mal angelegt.
+async function ftSeedRecipesOnce(){
+  if (await loadJSON('food:seedFlammkuchen', false)) return;
+  if (!ftCustomFoods.some(f => f.recipe && f.name === 'Flammkuchen')){
+    const items = [
+      ['b_flammkuchenteig_fertig_roh', 260, 'piece', 1],
+      ['b_schmand_24', 150, 'g', null],
+      ['b_rote_zwiebel', 100, 'piece', 1],
+      ['b_kuerbis_hokkaido', 600, 'g', null],
+      ['b_salz', 1, 'g', null],
+      ['b_pfeffer_schwarz_gemahlen', 0.5, 'g', null],
+    ].filter(([id]) => ftGetFoodById(id))
+     .map(([sourceFoodId, amountG, unitMode, pieceCount]) => ({ sourceFoodId, amountG, unitMode, pieceCount }));
+    const food = {
+      id: 'c_rcp_flammkuchen', name: 'Flammkuchen', kcal: 0, p: 0, c: 0, f: 0, piece: null, barcode: null,
+      recipe: { items, cookedG: null },
+    };
+    ftRecomputeRecipe(food);
+    ftCustomFoods.push(food);
+    await ftSave('customFoods', ftCustomFoods);
+  }
+  await ftSave('seedFlammkuchen', true);
 }
 
 /* ============ Mahlzeit speichern & anwenden ============ */

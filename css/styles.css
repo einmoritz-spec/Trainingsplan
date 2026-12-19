@@ -2585,6 +2585,15 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   width:100%; background:none; color:var(--accent); border:1.5px solid var(--accent); border-radius:12px;
   padding:12px; font-weight:600; font-size:0.92rem; cursor:pointer; font-family:inherit; margin-top:8px;
 }
+/* Eigenes Lebensmittel / eigenes Gericht nebeneinander (Lebensmittel-hinzufügen-Seite) */
+.ft-new-row{ display:flex; gap:8px; margin-top:16px; }
+.ft-new-row .ft-btn-ghost{ flex:1; margin-top:0; }
+/* Gericht-Dialog: Zusammenfassung pro 100 g und fürs ganze Gericht */
+.ft-recipe-sum{ margin-top:14px; padding:12px 14px; background:var(--surface-2); border-radius:12px; text-align:center; }
+.ft-recipe-sum-main{ font-size:1.05rem; }
+.ft-recipe-sum-main b{ font-size:1.35rem; color:var(--accent); }
+.ft-recipe-sum-sub{ font-size:0.78rem; color:var(--muted); margin-top:3px; }
+.ft-btn-primary:disabled{ opacity:0.45; }
 .field-label{font-size:0.78rem; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; letter-spacing:0.04em;}
 .field-label:first-child{margin-top:0;}
 .text-input{

@@ -30,6 +30,7 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v189: Essenstracker: eigene Gerichte (Zutaten → Nährwerte pro 100 g, Stück abwiegen), Flammkuchen vorab angelegt.
  * v175: Essenstracker-Tageswechsel folgt beim Wischen dem Finger; 15 neue Übungsbilder.
  * v173: Stil „Weich" plastischer (weichere Schatten, gewölbte Flächen, Mulden); Vorab-Cache lädt
  *       Dateien am HTTP-Cache vorbei, damit ersetzte Übungsbilder sicher ankommen.
@@ -315,7 +316,7 @@
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v188';
+const CACHE_NAME = 'trainingsplan-cache-v189';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

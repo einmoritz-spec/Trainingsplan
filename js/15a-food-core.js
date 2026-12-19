@@ -132,6 +132,7 @@ async function initFoodTracker(){
   if (typeof ftMicroLoadSettings === 'function') await ftMicroLoadSettings();
   if (typeof ftSuppLoad === 'function') await ftSuppLoad();
   foodTrackerLoaded = true;
+  if (typeof ftSeedRecipesOnce === 'function') await ftSeedRecipesOnce().catch(() => {});
   // Erst NACHDEM alles geladen ist (braucht ftSavedMeals, um eine Auto-Mahlzeits-ID aufzulösen)
   // den Rest des aktuellen Monats mit den konfigurierten Auto-Mahlzeiten vorausfüllen (siehe
   // ftApplyAutoMealsUpcoming(), 15c-food-add.js) — nicht nur "heute", damit man auch beim

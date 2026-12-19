@@ -819,6 +819,7 @@ const FOOD_ROWS = [
 ['Mürbeteig (roh)',450,6,55,23,'getreide',null,null],
 ['Hefeteig (roh)',280,8,54,3,'getreide',null,null],
 ['Pizzateig (fertig, roh)',260,9,50,3,'getreide',null,null],
+['Flammkuchenteig (fertig, roh)',264,7.8,47,3.7,'getreide','Packung',260,['Flammkuchenboden']],
 
 /* ---------- WEITERES BROT & GEBÄCK ---------- */
 ['Sonnenblumenkernbrot',235,9,35,7,'brot','Scheibe',45],
