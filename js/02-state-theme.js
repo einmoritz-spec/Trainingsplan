@@ -39,7 +39,8 @@ function rebuildLastPerformance(){
   // dadurch wieder auf "noch nie durchgeführt" zurück.
   // Deload-Einheiten (sessionsForRecords) dienen ebenfalls nicht als Referenz — das nächste
   // normale Training startet wieder mit den echten Arbeitsgewichten.
-  const eligible = sessionsForRecords();
+  // Einheiten in einem anderen Studio (session.gymId) haben eine eigene Historie (22-gyms.js).
+  const eligible = sessionsForRecords().filter(s => !s.gymId);
   for (let i = eligible.length - 1; i >= 0; i--){
     const session = eligible[i];
     if (!session || !session.entries) continue;

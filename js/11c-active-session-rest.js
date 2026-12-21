@@ -401,9 +401,9 @@ async function endSession(){
     // brauchen dagegen KEIN eigenes Session-Feld: das set.warmup=true-Flag bleibt beim
     // Filtern unten ohnehin an den Sätzen erhalten und lässt sich später direkt daraus zählen.
     deloadUsed: !!active.deloadActive,
-    // Training in einem anderen Studio (Trainingstools → Studio, siehe 22-gyms.js): eigene
-    // Gewichts-Historie je Studio und wie "Anderes Gym" aus den Statistiken ausgeschlossen.
-    ...(active.gymId ? { gymId: active.gymId, excludeFromStats: true, exclusionReason: 'gym' } : {}),
+    // Training in einem anderen Studio (Trainingstools → Studio, siehe 22-gyms.js): zählt ganz
+    // normal in die Statistik, hat aber eine eigene Gewichts-Historie je Studio.
+    ...(active.gymId ? { gymId: active.gymId } : {}),
     entries: active.entries
       .map(e => ({
         exerciseId: e.exerciseId,
