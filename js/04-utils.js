@@ -589,6 +589,12 @@ function sessionsForRecords(list){
   return sessionsForStats(list).filter(s => !s.deloadUsed);
 }
 const SESSION_EXCLUSION_LABELS = { gym: 'Anderes Gym', injured: 'Verletzt' };
+// Anzeigename der Markierung — bei "Anderes Gym" mit Namen der Name des Studios (22-gyms.js).
+function sessionExclusionLabel(s){
+  if (!s) return '';
+  if (s.exclusionReason === 'gym' && s.gymId && typeof gymName === 'function' && gymName(s.gymId)) return gymName(s.gymId);
+  return SESSION_EXCLUSION_LABELS[s.exclusionReason] || 'Ausgeschlossen';
+}
 
 function rpeEnabled(){
   return !!(plan && plan.rpeEnabled === true);

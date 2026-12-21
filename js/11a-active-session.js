@@ -33,7 +33,8 @@ function buildEntry(ex, importedSets){
       sets: (isCardio ? importedSets.slice(0, 1) : importedSets).map(s => ({ ...s, done: false }))
     };
   }
-  const storedHistory = lastPerformance[ex.id];
+  // perfHistoryRaw(): im Training eines anderen Studios dessen eigene Historie (22-gyms.js).
+  const storedHistory = perfHistoryRaw(ex.id);
   // Neue Struktur: Array der letzten bis zu 3 Sessions (jeweils ein Array von Sätzen — siehe
   // endSession()). Alte Struktur (nur die letzte Session als flaches Array von Sätzen) wird
   // mitunterstützt.
@@ -527,7 +528,7 @@ let perfSuggestionQuota = null;
 // null, wenn keiner eingetragen wurde (z. B. RPE-Erfassung war zu dem Zeitpunkt noch aus,
 // oder das Feld wurde übersprungen). Nutzt dieselbe Historie wie checkPerformanceSuggestion().
 function lastLoggedRpeFor(exerciseId, si){
-  const history = lastPerformance[exerciseId];
+  const history = perfHistoryRaw(exerciseId);
   const lastSet = Array.isArray(history) && Array.isArray(history[0]) ? history[0][si] : null;
   return (lastSet && typeof lastSet.rpe === 'number') ? lastSet.rpe : null;
 }
@@ -792,7 +793,7 @@ function checkPerformanceSuggestion(exerciseId, si, weight, reps, planEx){
   const w = noWeight ? null : (weight == null ? 0 : weight);
   const assisted = !!(planEx && planEx.assisted);
   const { min: repsMin, max: repsMax } = perfRepsRange();
-  const history = lastPerformance[exerciseId];
+  const history = perfHistoryRaw(exerciseId);
   if (!Array.isArray(history) || !Array.isArray(history[0]) || !history[0].length) return null;
 
   let needed = perfRepeatCount();
@@ -825,7 +826,7 @@ function checkPerformanceSuggestion(exerciseId, si, weight, reps, planEx){
 function checkCardioPerfSuggestion(exerciseId, si, seconds){
   if (seconds == null) return null;
   const requiredMatches = requiredMatchesFor(false);
-  const history = lastPerformance[exerciseId];
+  const history = perfHistoryRaw(exerciseId);
   if (!Array.isArray(history) || history.length < requiredMatches) return null;
   for (let i = 0; i < requiredMatches; i++){
     const s = Array.isArray(history[i]) ? history[i][si] : null;

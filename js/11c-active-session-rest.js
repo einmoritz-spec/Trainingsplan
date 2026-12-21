@@ -401,6 +401,9 @@ async function endSession(){
     // brauchen dagegen KEIN eigenes Session-Feld: das set.warmup=true-Flag bleibt beim
     // Filtern unten ohnehin an den Sätzen erhalten und lässt sich später direkt daraus zählen.
     deloadUsed: !!active.deloadActive,
+    // Training in einem anderen Studio (Trainingstools → Studio, siehe 22-gyms.js): eigene
+    // Gewichts-Historie je Studio und wie "Anderes Gym" aus den Statistiken ausgeschlossen.
+    ...(active.gymId ? { gymId: active.gymId, excludeFromStats: true, exclusionReason: 'gym' } : {}),
     entries: active.entries
       .map(e => ({
         exerciseId: e.exerciseId,
@@ -445,7 +448,8 @@ async function endSession(){
   sessions.push(session);
   session.entries.forEach(e => {
     // Deload-Einheiten fließen nicht in "letztes Mal"/Vorschläge ein (siehe sessionsForRecords()).
-    if (e.exerciseId && e.sets.length && !session.deloadUsed){
+    // Andere Studios haben ihre eigene Historie (gymPerformanceFor()) und bleiben hier außen vor.
+    if (e.exerciseId && e.sets.length && !session.deloadUsed && !session.gymId){
       const history = Array.isArray(lastPerformance[e.exerciseId]) && Array.isArray(lastPerformance[e.exerciseId][0])
         ? lastPerformance[e.exerciseId]
         : (lastPerformance[e.exerciseId] ? [lastPerformance[e.exerciseId]] : []); // alte Struktur (nur 1 Session) migrieren
@@ -457,6 +461,7 @@ async function endSession(){
       lastPerformance[e.exerciseId] = [e.sets.map(s => ({ ...s })), ...history].slice(0, PERF_HISTORY_DEPTH);
     }
   });
+  invalidateGymPerformance();
   await saveSession(session);
   await saveJSON('lastPerformance', lastPerformance);
   active = null;

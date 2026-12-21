@@ -307,7 +307,7 @@ function rpSessionBlock(ctx, s){
   stat(s.durationSec ? fmtDuration(s.durationSec) : '–', 'Dauer');
   if (s.deloadUsed) rpBadge(doc, 'Deload', x - 14, y + 8, 'grey');
   else if (s.excludeFromStats){
-    const reason = (typeof SESSION_EXCLUSION_LABELS !== 'undefined' && SESSION_EXCLUSION_LABELS[s.exclusionReason]) || 'Ohne Statistik';
+    const reason = (typeof sessionExclusionLabel === 'function' && sessionExclusionLabel(s)) || 'Ohne Statistik';
     rpText(doc, reason, x, y + 8, { size: 7, color: RP_SUB, align: 'right' });
   }
   ctx.y += 17 + 1.5;

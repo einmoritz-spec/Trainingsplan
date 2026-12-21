@@ -395,7 +395,7 @@ function openDayTrainingPopup(year, month, day, skipPush){
     // unten) — macht sichtbar, dass diese Einheit zwar als Trainingstag zählt, aber aus
     // Rekorden/"letztes Mal"/Gewichts-, Zeit- und RPE-Statistiken herausgehalten wird.
     const exclusionBadgeHTML = session.excludeFromStats
-      ? `<span class="day-popup-exclusion-badge">${SESSION_EXCLUSION_LABELS[session.exclusionReason] || 'Ausgeschlossen'}</span>`
+      ? `<span class="day-popup-exclusion-badge">${esc(sessionExclusionLabel(session))}</span>`
       : '';
     // Deload: zählt voll für bewegtes Gewicht/Zeit usw., aber nicht als Rekord-/Vergleichsbasis.
     const deloadBadgeHTML = session.deloadUsed ? '<span class="day-popup-exclusion-badge">Deload</span>' : '';
@@ -532,7 +532,7 @@ function openSessionExclusionPrompt(session, onDone){
           Zählt weiterhin als Trainingstag, beeinflusst aber keine Rekorde, "letztes Mal",
           Gewichts-/Zeit-/RPE-Statistiken mehr.
         </label>
-        ${reasons.map(r => `<button class="btn ${session.exclusionReason === r ? 'btn-primary' : 'btn-ghost'}" data-exclusion-reason="${r}" style="width:100%; margin-bottom:8px;">${SESSION_EXCLUSION_LABELS[r]}</button>`).join('')}
+        ${reasons.map(r => `<button class="btn ${session.exclusionReason === r ? 'btn-primary' : 'btn-ghost'}" data-exclusion-reason="${r}" style="width:100%; margin-bottom:8px;">${SESSION_EXCLUSION_LABELS[r]}</button>${r === 'gym' ? `<div id="sessionExclusionGymRow" class="session-exclusion-gym-row" style="display:${session.exclusionReason === 'gym' ? 'block' : 'none'};">${gymChoiceRowHTML(session.gymId || '__none__', false)}</div>` : ''}`).join('')}
         ${session.excludeFromStats ? `<button class="btn btn-ghost" id="sessionExclusionClear" style="width:100%; margin-top:4px;">Wieder normal werten</button>` : ''}
       </div>
     </div>
@@ -559,9 +559,11 @@ function openSessionExclusionPrompt(session, onDone){
   if (overlayCloseStack.length) overlayCloseStack[overlayCloseStack.length - 1] = close;
   else overlayCloseStack.push(close);
 
-  async function apply(reason){
+  async function apply(reason, gymId){
     session.excludeFromStats = !!reason;
     session.exclusionReason = reason || null;
+    // Studio-Name nur bei "Anderes Gym" — eigene Gewichts-Historie je Studio (22-gyms.js).
+    if (reason === 'gym' && gymId) session.gymId = gymId; else delete session.gymId;
     await saveSessionAt(session);
     rebuildLastPerformance();
     await saveJSON('lastPerformance', lastPerformance);
@@ -572,8 +574,24 @@ function openSessionExclusionPrompt(session, onDone){
 
   document.getElementById('sessionExclusionClose').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+  // "Anderes Gym" klappt die Studio-Auswahl auf; erst die Wahl eines Studios (oder "+" mit
+  // neuem Namen) markiert die Einheit.
+  const gymRowEl = document.getElementById('sessionExclusionGymRow');
+  function wireGymRow(){
+    gymRowEl.querySelectorAll('[data-gym-choice]').forEach(b => { b.onclick = () => apply('gym', b.dataset.gymChoice); });
+    const addBtn = gymRowEl.querySelector('[data-gym-add]');
+    if (addBtn) addBtn.onclick = () => openNewGymPrompt(gym => apply('gym', gym.id));
+  }
+  wireGymRow();
   overlay.querySelectorAll('[data-exclusion-reason]').forEach(btn => {
-    btn.onclick = () => apply(btn.dataset.exclusionReason);
+    btn.onclick = () => {
+      if (btn.dataset.exclusionReason === 'gym'){
+        const open = gymRowEl.style.display !== 'none';
+        gymRowEl.style.display = open ? 'none' : 'block';
+        return;
+      }
+      apply(btn.dataset.exclusionReason);
+    };
   });
   const clearBtn = document.getElementById('sessionExclusionClear');
   if (clearBtn) clearBtn.onclick = () => apply(null);

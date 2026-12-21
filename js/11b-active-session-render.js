@@ -528,6 +528,7 @@ function renderActive(){
       <button class="active-back-btn" id="btnActiveBack" type="button" aria-label="Zur Startseite (Training läuft weiter)">
         <img src="${ICON_CHEVRON_RIGHT}" alt="">
       </button>
+      ${active.gymId ? `<span class="active-gym-chip">${esc(gymName(active.gymId) || 'Anderes Studio')}</span>` : ''}
       ${plan.trainingToolsEnabled === true ? `
       <button class="active-tools-btn" id="btnActiveTools" type="button" aria-label="Trainingstools">⚙</button>
       ` : `<span></span>`}

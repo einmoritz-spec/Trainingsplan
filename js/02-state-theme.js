@@ -50,6 +50,7 @@ function rebuildLastPerformance(){
     });
   }
   lastPerformance = rebuilt;
+  if (typeof invalidateGymPerformance === 'function') invalidateGymPerformance();
 }
 let active = null;      // { startedAt, entries: [{exerciseId, name, target, sets:[{reps,weight}]}] }
 // Steuert, was in der letzten Spalte pro Satz während des aktiven Trainings angezeigt wird —
@@ -1492,6 +1493,11 @@ function openTrainingToolsPrompt(entry, planEx){
       <div class="new-exercise-modal-body" style="padding:0;">
 
         <div class="tools-section">
+          <div class="tools-section-title">Studio</div>
+          <div id="toolsGymRow">${gymChoiceRowHTML(active.gymId || null, true)}</div>
+        </div>
+
+        <div class="tools-section">
           <div class="tools-section-title-row">
             <div class="tools-section-title" style="margin-bottom:0;">Vollbild</div>
             <button class="toggle-switch ${themeWantsFullscreen() ? 'on' : ''}" id="toolsFullscreenToggle" type="button" role="switch" aria-checked="${themeWantsFullscreen()}" aria-label="Vollbild">
@@ -1585,6 +1591,23 @@ function openTrainingToolsPrompt(entry, planEx){
 
   document.getElementById('toolsClose').onclick = close;
   overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+
+  // Studio dieser Einheit (22-gyms.js): Auswahl wirkt sofort auf die Vorbelegung aller noch
+  // nicht begonnenen Übungen; "+" legt ein neues Studio an und wählt es direkt aus.
+  function wireGymRow(){
+    const row = document.getElementById('toolsGymRow');
+    if (!row) return;
+    const pick = (id) => {
+      setActiveGym(id);
+      row.innerHTML = gymChoiceRowHTML(active.gymId || null, true);
+      wireGymRow();
+      renderActive();
+    };
+    row.querySelectorAll('[data-gym-choice]').forEach(b => { b.onclick = () => pick(b.dataset.gymChoice || null); });
+    const addBtn = row.querySelector('[data-gym-add]');
+    if (addBtn) addBtn.onclick = () => openNewGymPrompt(gym => pick(gym.id));
+  }
+  wireGymRow();
 
   const fsToggleEl = document.getElementById('toolsFullscreenToggle');
   if (fsToggleEl) fsToggleEl.onclick = async () => {

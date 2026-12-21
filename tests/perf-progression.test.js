@@ -18,6 +18,8 @@ function load(planOverrides = {}, history = {}, rpe = false){
     extractFunctionSource(src11, 'perfRepsRange'),
     extractFunctionSource(src11, 'perfRepeatCount'),
     extractFunctionSource(src11, 'checkPerformanceSuggestion'),
+    // Standard-Studio: perfHistoryRaw() (22-gyms.js) liefert schlicht lastPerformance.
+    'function perfHistoryRaw(id){ return lastPerformance[id]; }',
     'return checkPerformanceSuggestion;'
   ].join('\n\n');
   // eslint-disable-next-line no-new-func

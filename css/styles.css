@@ -2209,6 +2209,32 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
    zeigt der Button stattdessen die Sekundenzahl (normaler Text, keine Sonderbehandlung nötig). */
 .tools-rest-btn-plus{ color: var(--muted); font-size:18px; font-weight:400; line-height:1; }
 
+/* Studio-Auswahl (22-gyms.js): einzelne Felder im Stil der Pausetimer-Reihe, die bei vielen
+   oder langen Studionamen in die nächste Zeile umbrechen — so bleibt jeder Name und das "+"
+   immer vollständig sichtbar. */
+.tools-gym-row{
+  flex-wrap:wrap; gap:6px; justify-content:flex-start;
+  background:none; border:none; border-radius:0; overflow:visible;
+}
+.tools-gym-btn{
+  flex:1 1 auto; height:40px; padding:0 14px; border-radius:10px;
+  border:1px solid var(--border) !important; background:var(--surface-2);
+  font-family:inherit; font-size:13px; font-weight:600;
+  white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+}
+.tools-gym-add{ flex:0 0 44px; padding:0; }
+.session-exclusion-gym-row{ margin:-2px 0 10px; }
+.gym-name-input{
+  width:100%; padding:12px; border-radius:8px; border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text); font-size:18px; text-align:center;
+}
+/* Name des anderen Studios im laufenden Training — mittig zwischen Zurück und Zahnrad. */
+.active-gym-chip{
+  font-size:11.5px; font-weight:600; color:var(--accent);
+  border:1px solid var(--border); border-radius:20px; padding:3px 10px;
+  max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+
 /* ---------- Print (PDF export) ---------- */
 @media print{
   @page{ margin: 10mm; }
