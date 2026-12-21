@@ -263,7 +263,8 @@ function ftMicroPeriod(periodDays, offsetDays){
   const today = ftTodayISO();
   const to = ftAddDays(today, -(offsetDays || 0));
   const from = ftAddDays(to, -(periodDays - 1));
-  const days = ftAllDayTotals().filter(d => d.date >= from && d.date <= to);
+  // "Tag" (ohne Versatz) zeigt heute auch unter 1000 kcal, siehe ftDayTotalsInPeriod()
+  const days = periodDays === 1 && !offsetDays ? ftDayTotalsInPeriod(1) : ftAllDayTotals().filter(d => d.date >= from && d.date <= to);
   const sum = new Array(FT_MICRO_N).fill(0), suppSum = new Array(FT_MICRO_N).fill(0);
   let kcal = 0, kcalCovered = 0;
   const perDay = [];
@@ -308,7 +309,7 @@ function ftMicroSources(key, periodDays){
   const from = ftAddDays(today, -(periodDays - 1));
   const map = {};
   let n = 0;
-  ftAllDayTotals().forEach(d => {
+  (periodDays === 1 ? ftDayTotalsInPeriod(1) : ftAllDayTotals()).forEach(d => {
     if (d.date < from || d.date > today) return;
     n++;
     ftMicroForEachItem(ftDays[d.date], (i, g, por) => {

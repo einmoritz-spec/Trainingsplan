@@ -78,6 +78,12 @@ function ftDayTotalsInPeriod(periodDays){
   // in renderFoodStats()) unbemerkt, weil ftDayTotalsInPeriod(1)[0] (sortiert aufsteigend)
   // weiterhin korrekt den heutigen Tag als ERSTEN Treffer liefert — der Durchschnitt über ALLE
   // Treffer aber zusätzliche, gar nicht zum Zeitraum gehörende Tage mit einrechnet.
+  // "Tag" = heute, so wie es gerade eingetragen ist (auch unter 1000 kcal). Alle längeren
+  // Zeiträume, Serien und Durchschnitte lassen Tage unter 1000 kcal weiterhin aus.
+  if (periodDays === 1){
+    const totals = ftDayTotalsForISO(todayIso, true);
+    return totals ? [{ date: todayIso, ...totals }] : [];
+  }
   return ftAllDayTotals().filter(d => d.date >= cutoffIso && d.date <= todayIso);
 }
 
@@ -86,7 +92,9 @@ function ftDayTotalsInPeriod(periodDays){
 // eine Einheit protokolliert" aus dem globalen sessions-Array, unabhängig vom geschätzten
 // Trainings-Verbrauch selbst. Zeigt, ob an Trainingstagen tatsächlich mehr gegessen wird.
 function computeTrainingVsRestDayIntake(periodDays){
-  const days = ftDayTotalsInPeriod(periodDays);
+  // Durchschnittsvergleich: auch bei einem Tag gilt die 1000-kcal-Regel
+  const from = ftAddDays(ftTodayISO(), -(periodDays - 1));
+  const days = ftDayTotalsInPeriod(periodDays).filter(d => d.date >= from && ftIsDayTracked(d.date));
   if (!days.length) return null;
   const trainingDates = new Set(sessions.map(s => (s.date || '').slice(0, 10)));
   const trainingDays = days.filter(d => trainingDates.has(d.date));
@@ -317,7 +325,7 @@ function ftFoodMacroBreakdown(macroKey, periodDays){
     // Zeitraum mit, auch bei "Tag", und tauchen dann fälschlich in der Lebensmittel-
     // Aufschlüsselung eines Makros auf, obwohl sie gar nicht zum gewählten Zeitraum gehören.
     if (iso < cutoffIso || iso > todayIso) return;
-    if (!ftIsDayTracked(iso)) return; // < 1000 kcal = nicht eingetragen
+    if (periodDays > 1 && !ftIsDayTracked(iso)) return; // < 1000 kcal = nicht eingetragen (außer "Tag")
     FT_MEAL_KEYS.forEach(k => (ftDays[iso][k]||[]).forEach(e => {
       if(e.kind === 'mealGroup'){
         (e.items||[]).forEach(i => add(i.name, (i[macroKey] || 0) * (e.portion ?? 1)));

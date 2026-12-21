@@ -1199,7 +1199,9 @@ if (window.visualViewport){
 // und sind im Tagesbildschirm weiterhin sichtbar/bearbeitbar.
 const FT_MIN_TRACKED_KCAL = 1000;
 function ftIsDayTracked(iso){ return !!ftDayTotalsForISO(iso); }
-function ftDayTotalsForISO(iso){
+// includeSmall: die 1000-kcal-Regel überspringen — nur für die Ansicht "Tag", die den laufenden
+// Tag zeigt (nach dem Frühstück sind es meist noch keine 1000 kcal). Ohne Einträge weiterhin null.
+function ftDayTotalsForISO(iso, includeSmall){
   const day = ftDays[iso];
   if (!day) return null;
   let kcal=0,p=0,c=0,f=0,fiber=0,sugar=0,salt=0;
@@ -1207,7 +1209,8 @@ function ftDayTotalsForISO(iso){
     kcal+=e.kcal; p+=e.p; c+=e.c; f+=e.f;
     fiber+=e.fiber||0; sugar+=e.sugar||0; salt+=e.salt||0;
   }));
-  if (kcal < FT_MIN_TRACKED_KCAL) return null;
+  const hasEntries = FT_MEAL_KEYS.some(k => (day[k]||[]).length);
+  if (includeSmall ? !hasEntries : kcal < FT_MIN_TRACKED_KCAL) return null;
   return {
     kcal: Math.round(kcal), p: Math.round(p), c: Math.round(c), f: Math.round(f),
     fiber: Math.round(fiber*10)/10, sugar: Math.round(sugar*10)/10, salt: Math.round(salt*100)/100,
