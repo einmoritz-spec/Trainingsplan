@@ -79,12 +79,14 @@ function ftDayTotalsInPeriod(periodDays){
   // weiterhin korrekt den heutigen Tag als ERSTEN Treffer liefert — der Durchschnitt über ALLE
   // Treffer aber zusätzliche, gar nicht zum Zeitraum gehörende Tage mit einrechnet.
   // "Tag" = heute, so wie es gerade eingetragen ist (auch unter 1000 kcal). Alle längeren
-  // Zeiträume, Serien und Durchschnitte lassen Tage unter 1000 kcal weiterhin aus.
+  // Zeiträume, Serien und Durchschnitte lassen Tage unter 1000 kcal weiterhin aus. Längere
+  // Zeiträume liefern außerdem nur abgeschlossene Tage (siehe ftDaysForAverage()), da alle
+  // Aufrufer daraus Durchschnitte bilden.
   if (periodDays === 1){
     const totals = ftDayTotalsForISO(todayIso, true);
     return totals ? [{ date: todayIso, ...totals }] : [];
   }
-  return ftAllDayTotals().filter(d => d.date >= cutoffIso && d.date <= todayIso);
+  return ftDaysForAverage(ftAllDayTotals().filter(d => d.date >= cutoffIso && d.date <= todayIso));
 }
 
 // Ø kcal-Zufuhr an Trainingstagen vs. Ruhetagen im Zeitraum (siehe "Kalorienverbrauch"-Statistik-
@@ -315,17 +317,11 @@ function ftGroupLabel(memberNames, tokensByName, fallbackKey){
 }
 
 function ftFoodMacroBreakdown(macroKey, periodDays){
-  const todayIso = ftTodayISO();
-  const cutoffIso = ftAddDays(todayIso, -(periodDays - 1));
   const map = {};
   const add = (name, val) => { if(val) map[name] = (map[name] || 0) + val; };
-  Object.keys(ftDays).forEach(iso => {
-    // Dieselbe obere Grenze wie in ftDayTotalsInPeriod() (15d-food-stats.js) — ohne sie zählen
-    // künftig datierte Tage (z. B. vorausgeplante/verschobene Kalendereinträge) bei JEDEM
-    // Zeitraum mit, auch bei "Tag", und tauchen dann fälschlich in der Lebensmittel-
-    // Aufschlüsselung eines Makros auf, obwohl sie gar nicht zum gewählten Zeitraum gehören.
-    if (iso < cutoffIso || iso > todayIso) return;
-    if (periodDays > 1 && !ftIsDayTracked(iso)) return; // < 1000 kcal = nicht eingetragen (außer "Tag")
+  // Exakt dieselben Tage wie im Donut darüber (keine künftigen Tage, < 1000 kcal und der
+  // laufende Tag nur bei "Tag").
+  ftDayTotalsInPeriod(periodDays).forEach(({ date: iso }) => {
     FT_MEAL_KEYS.forEach(k => (ftDays[iso][k]||[]).forEach(e => {
       if(e.kind === 'mealGroup'){
         (e.items||[]).forEach(i => add(i.name, (i[macroKey] || 0) * (e.portion ?? 1)));

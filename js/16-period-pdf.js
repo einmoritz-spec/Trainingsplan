@@ -120,8 +120,9 @@ function openPeriodExportPopup(kind, year, month){
   }
   function preview(r){
     if (isFood){
-      const days = periodDayList(r.from, r.to).map(iso => ftDayTotalsForISO(iso)).filter(Boolean);
-      const avg = k => days.length ? Math.round(days.reduce((a, d) => a + d[k], 0) / days.length) : null;
+      const days = periodDayList(r.from, r.to).map(iso => ({ date: iso, t: ftDayTotalsForISO(iso) })).filter(d => d.t);
+      const avgDays = ftDaysForAverage(days);
+      const avg = k => avgDays.length ? Math.round(avgDays.reduce((a, d) => a + d.t[k], 0) / avgDays.length) : null;
       return { ok: days.length > 0, cells: [[String(days.length), days.length === 1 ? 'Tag erfasst' : 'Tage erfasst'], [avg('kcal') != null ? avg('kcal').toLocaleString('de-DE') : '–', 'Ø kcal'], [avg('p') != null ? avg('p') + ' g' : '–', 'Ø Protein']] };
     }
     const list = periodSessionsInRange(r.from, r.to);
