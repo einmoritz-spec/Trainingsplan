@@ -375,8 +375,8 @@ function openDayTrainingPopup(year, month, day, skipPush){
     const stats = [
       { value: exercises, label: 'Übungen', color: null },
       { value: sets, label: 'Sätze', color: null },
-      { value: starCount, label: 'Rekorde', color: (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--accent') : '#d9c74a' },
-      { value: improvedCount, label: 'Verbessert', color: (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--improve') : '#7cc576' },
+      { value: starCount, label: 'Rekorde', color: cssVar('--record') },
+      { value: improvedCount, label: 'Verbessert', color: cssVar('--improve') },
     ].filter(s => s.value > 0);
     // RPE separat angehängt statt mit ins obige Array + filter() — deren Filter prüft "> 0",
     // was für einen (immer positiven) RPE-Wert zwar unschädlich wäre, aber inhaltlich nicht

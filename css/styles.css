@@ -11,6 +11,8 @@
   --accent: #d9c74a;
   --record: #d9c74a;
   --improve: #8fbf78;
+  /* Schriftfarben für Plus/Minus-Angaben, im hellen Modus dunkler */
+  --gain: #7cc576; --gain-soft: #8fbf78; --loss-soft: #d58472;
   --accent-2: #b3453a;
   --accent-3: #6f9bd1;
   --border: #33363b;
@@ -29,8 +31,9 @@
    Werte drehen sich um — jede Stelle in der App, die bereits var(--bg)/var(--text)/etc.
    nutzt, funktioniert dadurch automatisch auch im Light Mode ohne weitere Anpassung. */
 html[data-theme="light"]{
-  --record: #b39a12;
-  --improve: #4e9a3a;
+  --record: #857000;
+  --improve: #38782a;
+  --gain: #38782a; --gain-soft: #38782a; --loss-soft: #a8402c;
   color-scheme: light;
   --bg: #f5f4f1;
   --surface: #ffffff;
@@ -191,7 +194,7 @@ html[data-theme="light"] #btnSummaryShare{ color:#000; border-color:#000; }
    ausgefüllter Fläche — Rand + Schrift in der Akzentfarbe, dazu Icon+Text nebeneinander statt
    des zentrierten Blocktexts (gleiches Muster wie .settings-reset-btn für "App zurücksetzen"). */
 .btn-repeat{
-  background:none; color: var(--accent); border-color: var(--accent);
+  background:none; color:var(--accent-ink, var(--accent)); border-color: var(--accent);
   display:flex; align-items:center; justify-content:center; gap:9px;
 }
 .btn-repeat-icon{ flex-shrink:0; }
@@ -270,7 +273,7 @@ html[data-theme="light"] #btnSummaryShare{ color:#000; border-color:#000; }
   flex-shrink:0; background:none; border:1px solid var(--border); color: var(--text);
   border-radius:8px; padding:8px 12px; font-size:12.5px; font-weight:600; white-space:nowrap;
 }
-.backup-reminder-btn:active{ border-color: var(--accent); color: var(--accent); }
+.backup-reminder-btn:active{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 
 /* Update-Hinweisleiste (siehe index.html, "updatefound"-Handler) — liegt fest oben, damit sie
    sich nicht mit dem Mini-Player (fest unten, siehe .mini-player) überschneidet, und über
@@ -382,7 +385,7 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
 .month-overview-report-btn{
   display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
   margin-top:20px; padding:14px; border-radius:999px; border:none;
-  background:var(--surface-2); color:var(--accent); font-size:15px; font-weight:700;
+  background:var(--surface-2); color:var(--accent-ink, var(--accent)); font-size:15px; font-weight:700;
   cursor:pointer; -webkit-tap-highlight-color:transparent;
 }
 .month-overview-report-btn svg{ width:18px; height:18px; flex:none; }
@@ -431,7 +434,7 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
    oben) — ohne das würden "Gesamtvolumen" und "Neue Rekorde" unterschiedlich hoch sitzen. */
 .month-report-stat-label{ font-size:11.5px; color:var(--muted); margin-top:auto; padding-top:3px; }
 .month-report-stat-delta{ font-family:'JetBrains Mono', monospace; font-size:11px; font-weight:700; }
-.month-report-stat-delta.up{ color:#7cc576; }
+.month-report-stat-delta.up{ color:var(--gain); }
 .month-report-stat-delta.down{ color:var(--text); }
 .month-report-chart{ margin-bottom:0; }
 .month-report-gains{ margin-top:0; }
@@ -444,7 +447,7 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
 .month-report-gain-name{ font-size:14px; color:var(--text); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .month-report-gain-right{ display:flex; align-items:baseline; gap:8px; flex-shrink:0; }
 .month-report-gain-value{ font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--muted); }
-.month-report-gain-pct{ font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:700; color:#7cc576; }
+.month-report-gain-pct{ font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:700; color:var(--gain); }
 /* Kompakte Highlight-Liste (Streak, meistrainierte Übung/Kategorie, Cardio) — Label über dem
    Wert gestapelt statt nebeneinander: bei langen Werten (Übungsname + Sätze) quetschte eine
    Zeile mit Label links/Wert rechts den Wert unschön ab (Ellipsis mitten im Text). Gestapelt
@@ -548,7 +551,7 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
 }
 .stat-card:active{ background: var(--surface-2); border-color: var(--muted); }
 .stat-value-row{ display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; }
-.stat-value{ font-family:'JetBrains Mono', monospace; font-size:21px; font-weight:700; color: var(--accent); white-space:nowrap; }
+.stat-value{ font-family:'JetBrains Mono', monospace; font-size:21px; font-weight:700; color:var(--accent-ink, var(--accent)); white-space:nowrap; }
 .stat-unit{ font-family: var(--font-app, 'Inter', sans-serif); font-size:12px; color: var(--muted); font-weight:600; }
 .stat-label{ font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color: var(--muted); margin-top:6px; }
 
@@ -603,7 +606,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
   display:flex; flex-direction:column; align-items:center; justify-content:center;
   width:fit-content;
 }
-.summary-badge-number{ font-family:'JetBrains Mono', monospace; font-size:34px; font-weight:700; color: var(--accent); display:flex; align-items:center; justify-content:center; gap:8px; }
+.summary-badge-number{ font-family:'JetBrains Mono', monospace; font-size:34px; font-weight:700; color:var(--accent-ink, var(--accent)); display:flex; align-items:center; justify-content:center; gap:8px; }
 .summary-badge-icon-img{ width:30px; height:30px; object-fit:contain; }
 .summary-badge-label{ font-size:10px; text-transform:uppercase; letter-spacing:2px; color: var(--muted); margin-top:2px; }
 .summary-list{ margin-top:4px; }
@@ -631,8 +634,8 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .metric-row:last-child{ border-bottom:none; }
 .metric-row-badges{ display:inline-flex; gap:6px; margin-left:6px; }
 .metric-badge{ font-weight:700; font-size:14px; }
-.metric-badge-alltime{ color:#d9c74a; }
-.metric-badge-last{ color:#7cc576; }
+.metric-badge-alltime{ color:var(--record); }
+.metric-badge-last{ color:var(--gain); }
 .metric-row-value{ font-family:'JetBrains Mono', monospace; color: var(--text); font-weight:600; white-space:nowrap; }
 .metric-empty-note{ color: var(--muted); font-size:13px; text-align:center; padding:20px 0; }
 .summary-row{
@@ -677,7 +680,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
   flex:1; padding:9px 4px; border-radius:8px; border:1px solid var(--border);
   background: var(--surface); color: var(--muted); font-size:12px; font-weight:600;
 }
-.period-btn.active{ border-color: var(--accent); color: var(--accent); background: var(--surface-2); }
+.period-btn.active{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); background: var(--surface-2); }
 .period-btn:active{ transform: scale(0.97); }
 
 /* ---------- Trainings-Widget (Balkendiagramm) ---------- */
@@ -775,7 +778,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .time-box-time-row{ display:flex; align-items:center; justify-content:center; position:relative; }
 .time-box-time{
   font-family:'JetBrains Mono', monospace; font-size: 32px; font-weight:700;
-  color: var(--accent); letter-spacing:1px; transition: color .15s ease;
+  color:var(--accent-ink, var(--accent)); letter-spacing:1px; transition: color .15s ease;
 }
 /* Ist die Trainingszeit pausiert, tritt die Zahl selbst optisch fast komplett zurück — Farbe
    an die Rahmenfarbe (nah an der Box-Hintergrundfarbe) angeglichen statt am normalen
@@ -808,7 +811,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 }
 .time-box-rest-time{
   display:block; font-family:'JetBrains Mono', monospace; font-size:32px; font-weight:700;
-  color: var(--accent); letter-spacing:1px;
+  color:var(--accent-ink, var(--accent)); letter-spacing:1px;
 }
 /* Der Pausen-Fortschritt läuft als Rahmen einmal komplett um die Box herum (statt als
    gerader Balken unten) — ein <svg><rect></svg>, dessen Umriss per stroke-dasharray/
@@ -847,7 +850,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 }
 .rest-btn:last-child{ border-right:none; }
 .rest-btn:active{ background: var(--surface-2); }
-.rest-btn.is-active{ background: var(--surface-2); color: var(--accent); }
+.rest-btn.is-active{ background: var(--surface-2); color:var(--accent-ink, var(--accent)); }
 
 /* ---------- Übungs-Bilderleiste (aktives Training) ---------- */
 .thumb-strip{
@@ -885,7 +888,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .thumb-add{
   border-style:dashed; color: var(--muted); font-size:24px; font-weight:400;
 }
-.thumb-add:active{ border-color: var(--accent); color: var(--accent); }
+.thumb-add:active{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 
 /* Supersatz: zwei per Drag&Drop verbundene Übungen (siehe wireThumbDrag()/createSuperset()).
    Werden weiterhin als zwei einzelne Kacheln nebeneinander dargestellt, von einem gemeinsamen
@@ -1023,7 +1026,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .seconds-field-row{ display:flex; align-items:stretch; gap:6px; min-width:0; width:100%; }
 .seconds-field-row input{ flex:1; min-width:0; }
 .seconds-timer-btn{
-  flex-shrink:0; width:38px; background:none; border:1px solid var(--accent); color: var(--accent);
+  flex-shrink:0; width:38px; background:none; border:1px solid var(--accent); color:var(--accent-ink, var(--accent));
   border-radius:8px; display:flex; align-items:center; justify-content:center;
 }
 .seconds-timer-btn:active{ background: var(--surface-2); }
@@ -1054,7 +1057,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .set-mmss-sep{ color: var(--muted); font-family:'JetBrains Mono', monospace; font-weight:700; flex-shrink:0; }
 .set-cardio-distance{
   display:flex; align-items:center; font-family:'JetBrains Mono', monospace; font-size:13px;
-  color: var(--accent); font-weight:700; padding-top:2px;
+  color:var(--accent-ink, var(--accent)); font-weight:700; padding-top:2px;
 }
 .muscle-balance-chart-wrap{ display:flex; justify-content:center; margin:6px 0; transition: opacity .28s ease, filter .28s ease; }
 .muscle-balance-chart-wrap.donut-chart-dim{ opacity:0.1; filter: grayscale(0.6); }
@@ -1137,7 +1140,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .muscle-balance-legend-row-more:last-child{ border-bottom:none; }
 .muscle-balance-legend-row-more:active{ background: var(--surface-2); }
 .add-set{
-  background:none; border:none; color: var(--accent); font-size:13px; font-weight:600; padding:6px 0;
+  background:none; border:none; color:var(--accent-ink, var(--accent)); font-size:13px; font-weight:600; padding:6px 0;
 }
 /* Nutzt bewusst dieselben Spaltenbreiten wie .set-row/.sets-header (22px # | 1fr KG | 1fr WDH |
    44px VOL | 32px Haken | 26px X), damit sich der Notiz-Stift pixelgenau unter der Lücke
@@ -1164,7 +1167,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 }
 .check-all-btn:active{ opacity:0.8; }
 .note-btn{
-  background:none; border:none; color: var(--accent); padding:3px; border-radius:6px;
+  background:none; border:none; color:var(--accent-ink, var(--accent)); padding:3px; border-radius:6px;
   display:flex; align-items:center; justify-content:center; flex-shrink:0;
 }
 .note-btn:active{ background: var(--surface-2); }
@@ -1183,7 +1186,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .plank-timer-inner{ text-align:center; }
 .plank-timer-display{
   font-family:'JetBrains Mono', monospace; font-size:64px; font-weight:700;
-  color: var(--accent); letter-spacing:2px;
+  color:var(--accent-ink, var(--accent)); letter-spacing:2px;
 }
 .plank-timer-hint{ margin-top:14px; font-size:13px; color: var(--muted); }
 
@@ -1277,7 +1280,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .add-exercise-mid{ flex:1; min-width:0; }
 .add-exercise-name{ font-weight:600; font-size:14px; }
 .add-exercise-meta{ font-family:'JetBrains Mono', monospace; font-size:11px; color: var(--muted); margin-top:2px; }
-.add-exercise-plus{ color: var(--accent); font-size:20px; font-weight:700; flex-shrink:0; }
+.add-exercise-plus{ color:var(--accent-ink, var(--accent)); font-size:20px; font-weight:700; flex-shrink:0; }
 
 
 /* ---------- History-Kontextmenü (Long-Press) ---------- */
@@ -1335,7 +1338,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
   border-radius:10px; padding:14px 16px; font-size:15px; color: var(--text); font-weight:500;
 }
 .wizard-choice:active{ background: var(--surface); }
-.wizard-choice.selected{ border-color: var(--accent); color: var(--accent); }
+.wizard-choice.selected{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 
 /* ---------- Scroll-Wheel Zahleneingabe ---------- */
 .scroll-wheel-overlay{
@@ -1427,7 +1430,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 }
 .font-picker-item:active{ background: var(--surface-2); }
 .font-picker-item.selected{ color: var(--text); font-weight:700; }
-.font-picker-item-check{ color: var(--accent); font-size:16px; flex-shrink:0; opacity:0; font-family:'Inter', sans-serif; }
+.font-picker-item-check{ color:var(--accent-ink, var(--accent)); font-size:16px; flex-shrink:0; opacity:0; font-family:'Inter', sans-serif; }
 .font-picker-item.selected .font-picker-item-check{ opacity:1; }
 .font-picker-empty{ padding:32px 20px; text-align:center; color: var(--muted); font-size:13px; }
 
@@ -1605,7 +1608,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
 .set-row.perf-suggest-active input{
   background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
 }
-.perf-suggest-arrow{ color: var(--accent); display:block; margin:0 auto; }
+.perf-suggest-arrow{ color:var(--accent-ink, var(--accent)); display:block; margin:0 auto; }
 .perf-suggest-row-confirm{
   width:30px; height:30px; border-radius:8px; border:2px solid #7cc576; flex-shrink:0;
   background:#7cc576; color:#121316; font-size:15px; font-weight:700;
@@ -1641,7 +1644,7 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
    Formularfeld. */
 .inline-plain-input{
   width:2.4em; text-align:center; padding:0 2px; border:none; border-bottom:1px solid var(--border);
-  background:none; color:var(--accent); font-size:inherit; font-family:inherit; font-weight:700;
+  background:none; color:var(--accent-ink, var(--accent)); font-size:inherit; font-family:inherit; font-weight:700;
 }
 /* "App zurücksetzen" in den Einstellungen: nur roter Rand + rote Schrift statt ausgefüllter
    roter Fläche wie die übrigen .btn-danger-Buttons (z. B. im Bestätigungs-Popup) — dort bleibt
@@ -1694,7 +1697,7 @@ html[data-theme="light"] .plan-row-edit-btn img{ filter: none; }
 /* Favoriten-Stern (Übungen-Liste + Übungsbild-Popup) — reiner Icon-Button ohne eigenen
    Hintergrund/Rahmen, Farbe folgt via currentColor exakt der Akzentfarbe (siehe starIconSVG()). */
 .exercise-fav-btn{
-  flex-shrink:0; background:none; border:none; padding:0; color: var(--accent);
+  flex-shrink:0; background:none; border:none; padding:0; color:var(--accent-ink, var(--accent));
   width:38px; height:38px; display:flex; align-items:center; justify-content:center;
 }
 /* Löschen-("Ausblenden")-Button, gleiche Größe/Optik wie .plan-row-edit-btn daneben, aber in
@@ -1884,7 +1887,7 @@ html[data-theme="light"] .progress-stat-editbtn img{ filter: none; }
 }
 .workouts-year-header:first-of-type{ margin-top:0; }
 .workouts-year-header .mg-name{
-  font-family:'Bebas Neue', sans-serif; font-size:19px; letter-spacing:0.5px; color: var(--accent);
+  font-family:'Bebas Neue', sans-serif; font-size:19px; letter-spacing:0.5px; color:var(--accent-ink, var(--accent));
 }
 .workouts-year-header .mg-meta{
   font-family:'JetBrains Mono', monospace; font-size:11px; color: var(--muted);
@@ -1943,7 +1946,7 @@ html[data-theme="light"] .progress-stat-editbtn img{ filter: none; }
   letter-spacing:1px; color: var(--muted); font-weight:600; margin-top:3px;
 }
 .start-option:active{ transform: scale(0.95); background: var(--surface-2); }
-.start-option.accent{ border-color: var(--accent); color: var(--accent); }
+.start-option.accent{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 /* "Frei"-Kachel: bewusst dezent/ausgegraut statt in Akzentfarbe — hebt sich damit klar von
    den "richtigen" Trainingskategorien ab. Zeigt normal großen Text "Frei" statt eines
    übergroßen Plus-Zeichens (das Plus zum Kategorien-Hinzufügen sitzt jetzt separat unter dem
@@ -1956,7 +1959,7 @@ html[data-theme="light"] .progress-stat-editbtn img{ filter: none; }
   background: var(--surface-2); border:1px solid var(--border); color: var(--muted);
   font-size:13px; display:flex; align-items:center; justify-content:center; z-index:2;
 }
-.start-edit-btn:active{ color: var(--accent); border-color: var(--accent); }
+.start-edit-btn:active{ color:var(--accent-ink, var(--accent)); border-color: var(--accent); }
 .mode-edit-hint{ font-size:13px; color: var(--muted); margin:0 0 16px; line-height:1.4; }
 
 /* ---------- Split-Kachel (A/B direkt in der Start-Auswahl) ---------- */
@@ -1979,9 +1982,9 @@ html[data-theme="light"] .progress-stat-editbtn img{ filter: none; }
   font-family:'Bebas Neue', sans-serif; font-size:18px;
   transition: transform .08s ease, border-color .15s ease, color .15s ease;
 }
-.split-cell-btn:active{ transform: scale(0.93); border-color: var(--accent); color: var(--accent); }
+.split-cell-btn:active{ transform: scale(0.93); border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 /* Markiert das laut Split-Rotation als nächstes anstehende A/B — siehe computeNextSplitStep(). */
-.split-cell-btn.split-next{ border: 2px solid var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.split-cell-btn.split-next{ border: 2px solid var(--accent); color:var(--accent-ink, var(--accent)); box-shadow: 0 0 0 1px var(--accent) inset; }
 
 /* ---------- Freie Übungsauswahl ---------- */
 .select-row{
@@ -2006,7 +2009,7 @@ html[data-theme="light"] .progress-stat-editbtn img{ filter: none; }
   display:flex; align-items:center; justify-content:center; line-height:1;
 }
 .move-btn:disabled{ opacity:.25; pointer-events:none; }
-.move-btn:active{ color: var(--accent); border-color: var(--accent); }
+.move-btn:active{ color:var(--accent-ink, var(--accent)); border-color: var(--accent); }
 .card-move-row{ display:flex; gap:8px; margin: 2px 0 10px; }
 
 /* ---------- Frei-Auswahl (Bilder + Drag & Drop) ---------- */
@@ -2101,7 +2104,7 @@ table.detail-table tbody tr:first-child td{ border-top:none; }
 @keyframes undoToastIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:translateY(0); } }
 .undo-toast-text{ font-size:14px; color: var(--text); }
 .undo-toast-btn{
-  background:none; border:none; color: var(--accent); font-weight:700; font-size:14px;
+  background:none; border:none; color:var(--accent-ink, var(--accent)); font-weight:700; font-size:14px;
   padding:4px 8px; flex-shrink:0;
 }
 
@@ -2208,7 +2211,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 }
 .tools-rest-btn:last-child{ border-right:none; }
 .tools-rest-btn:active{ background: var(--surface); }
-.tools-rest-btn.is-active{ background: var(--surface); color: var(--accent); }
+.tools-rest-btn.is-active{ background: var(--surface); color:var(--accent-ink, var(--accent)); }
 /* Dezentes graues Plus statt Textlabel für das "Eigene"-Feld im Ruhezustand (siehe
    openTrainingToolsPrompt() → Standard-Pausetimer) — sobald ein eigener Wert gesetzt ist,
    zeigt der Button stattdessen die Sekundenzahl (normaler Text, keine Sonderbehandlung nötig). */
@@ -2235,7 +2238,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 }
 /* Name des anderen Studios im laufenden Training — mittig zwischen Zurück und Zahnrad. */
 .active-gym-chip{
-  font-size:11.5px; font-weight:600; color:var(--accent);
+  font-size:11.5px; font-weight:600; color:var(--accent-ink, var(--accent));
   border:1px solid var(--border); border-radius:20px; padding:3px 10px;
   max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
 }
@@ -2472,7 +2475,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   border-bottom:1px solid var(--border);
 }
 .save-meal-btn{
-  display:block; width:100%; text-align:center; background:none; border:none; color:var(--accent);
+  display:block; width:100%; text-align:center; background:none; border:none; color:var(--accent-ink, var(--accent));
   font-weight:600; font-size:0.82rem; padding:10px 0 12px; cursor:pointer;
 }
 /* Eingeklappte Vorschauzeile — ersetzt die volle .food-list im eingeklappten Zustand
@@ -2486,7 +2489,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
    .period-btn.active. Da der Rahmen jetzt einheitlich auf .meal-section sitzt, reicht eine
    einzige Regel für beide Zustände (vorher zwei getrennte für .food-list/.collapsed). */
 .meal-section.current{ border-color:var(--accent); }
-.meal-section.current .meal-title{ color:var(--accent); }
+.meal-section.current .meal-title{ color:var(--accent-ink, var(--accent)); }
 /* Kompakte Mahlzeiten-Übersicht auf der Startseite (Akkordeon "Mahlzeiten" in renderHome(),
    07-home.js) — bewusst NICHT die vollen .food-list/.food-row-Karten aus dem Essenstracker
    selbst (zu groß für einen Überblick auf der Startseite), sondern eine schlanke, umrandete
@@ -2615,7 +2618,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   font-weight:600; font-size:0.95rem; cursor:pointer; font-family:inherit;
 }
 .ft-btn-ghost{
-  width:100%; background:none; color:var(--accent); border:1.5px solid var(--accent); border-radius:12px;
+  width:100%; background:none; color:var(--accent-ink, var(--accent)); border:1.5px solid var(--accent); border-radius:12px;
   padding:12px; font-weight:600; font-size:0.92rem; cursor:pointer; font-family:inherit; margin-top:8px;
 }
 /* Eigenes Lebensmittel / eigenes Gericht nebeneinander (Lebensmittel-hinzufügen-Seite) */
@@ -2624,7 +2627,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 /* Gericht-Dialog: Zusammenfassung pro 100 g und fürs ganze Gericht */
 .ft-recipe-sum{ margin-top:14px; padding:12px 14px; background:var(--surface-2); border-radius:12px; text-align:center; }
 .ft-recipe-sum-main{ font-size:1.05rem; }
-.ft-recipe-sum-main b{ font-size:1.35rem; color:var(--accent); }
+.ft-recipe-sum-main b{ font-size:1.35rem; color:var(--accent-ink, var(--accent)); }
 .ft-recipe-sum-sub{ font-size:0.78rem; color:var(--muted); margin-top:3px; }
 .ft-btn-primary:disabled{ opacity:0.45; }
 .field-label{font-size:0.78rem; color:var(--muted); margin:14px 0 6px; text-transform:uppercase; letter-spacing:0.04em;}
@@ -2642,7 +2645,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
    und für die meisten nicht relevant genug, um sie immer einzublenden. */
 .ft-optional-toggle{
   background:none; border:none; padding:0; margin:14px 0 10px; font-family:inherit;
-  color:var(--accent); font-size:0.9rem; font-weight:600; cursor:pointer; text-align:left;
+  color:var(--accent-ink, var(--accent)); font-size:0.9rem; font-weight:600; cursor:pointer; text-align:left;
 }
 .unit-toggle button{
   flex:1; border:none; background:none; padding:9px; border-radius:9px; font-weight:600; font-size:0.88rem;
@@ -2679,7 +2682,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   padding:8px 10px; border-radius:10px; font-weight:600; font-size:0.85rem; color:var(--muted);
   cursor:pointer; font-family:inherit;
 }
-.portion-pill.active{ border-color:var(--accent); color:var(--accent); background:var(--surface); }
+.portion-pill.active{ border-color:var(--accent); color:var(--accent-ink, var(--accent)); background:var(--surface); }
 
 /* Kalender */
 /* .cal-day/.cal-grid/.cal-dow/.cal-nav entfernt — der Essenstracker-Kalender ist jetzt
@@ -2699,7 +2702,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   max-width:calc(100vw - 40px);
 }
 .toast-undo-btn{
-  background:none; border:none; color:var(--accent); font-weight:700; font-size:0.85rem; cursor:pointer;
+  background:none; border:none; color:var(--accent-ink, var(--accent)); font-weight:700; font-size:0.85rem; cursor:pointer;
   padding:6px 10px; flex-shrink:0; font-family:inherit;
 }
 /* Kurze Bestätigungsmeldung oben am Bildschirmrand (showTopToast(), 12-session-summary.js) —
@@ -2724,7 +2727,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .compare-stat-row:last-child{ border-bottom:none; }
 .compare-stat-val{ flex:1; min-width:0; text-align:center; font-family:'JetBrains Mono', monospace; font-size:14px; font-weight:600; color:var(--text); }
 .compare-stat-val-ex{ font-size:12.5px; }
-.compare-stat-better{ color: var(--accent); font-weight:700; }
+.compare-stat-better{ color:var(--accent-ink, var(--accent)); font-weight:700; }
 .compare-stat-label{ flex-shrink:0; width:38%; text-align:center; font-size:11.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px; }
 .compare-stat-label-ex{ width:44%; text-transform:none; letter-spacing:normal; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .compare-stat-row-clickable{ cursor:pointer; }
@@ -2734,11 +2737,11 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .compare-mode-pill{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   background: var(--surface-2); border:1px solid var(--accent); border-radius:12px;
-  padding:10px 14px; margin-bottom:10px; font-size:13px; font-weight:600; color:var(--accent);
+  padding:10px 14px; margin-bottom:10px; font-size:13px; font-weight:600; color:var(--accent-ink, var(--accent));
 }
 .compare-mode-pill button{
   flex-shrink:0; width:26px; height:26px; border-radius:50%; background:none;
-  border:1px solid var(--accent); color:var(--accent); font-size:13px; line-height:1;
+  border:1px solid var(--accent); color:var(--accent-ink, var(--accent)); font-size:13px; line-height:1;
   display:flex; align-items:center; justify-content:center;
 }
 
@@ -2788,7 +2791,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .tutorial-text{ font-size:14px; line-height:1.45; color:var(--text); opacity:.9; }
 .tutorial-actions{ display:flex; align-items:center; gap:8px; margin-top:12px; }
 .tutorial-actions .btn{ width:auto; min-width:44px; padding-left:14px; padding-right:14px; margin:0; }
-.tutorial-skip-step{ margin-right:0 !important; color:var(--accent) !important; font-weight:600; }
+.tutorial-skip-step{ margin-right:0 !important; color:var(--accent-ink, var(--accent)) !important; font-weight:600; }
 .tutorial-skip{ background:none; border:none; color:var(--muted); font-size:12px; padding:6px 0; margin-right:auto; cursor:pointer; }
 
 /* Performancemodus-Einstellungen: Wdh.-Bereich und "Steigern nach N×" */
@@ -2823,8 +2826,8 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .dash-value{ font-size:24px; font-weight:700; letter-spacing:-.6px; margin-top:6px; line-height:1.1; color:var(--text); white-space:nowrap; }
 .dash-unit{ font-size:13px; color:var(--muted); font-weight:500; margin-left:4px; letter-spacing:0; }
 .dash-delta{ display:inline-flex; align-items:center; gap:4px; font-family:'JetBrains Mono', monospace; font-size:11px; margin-top:6px; align-self:flex-start; padding:2px 6px; border-radius:6px; white-space:nowrap; }
-.dash-delta-up{ color:#8fbf78; background:rgba(127,176,105,.12); }
-.dash-delta-down{ color:#d58472; background:rgba(208,112,95,.12); }
+.dash-delta-up{ color:var(--gain-soft); background:rgba(127,176,105,.12); }
+.dash-delta-down{ color:var(--loss-soft); background:rgba(208,112,95,.12); }
 .dash-delta-flat{ color:var(--muted); background:var(--surface-2); }
 .dash-delta-none{ visibility:hidden; }
 .dash-delta-none::before{ content:'0'; }
@@ -2873,7 +2876,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   border:1px solid var(--border); background:none; color:var(--muted); font-size:13px;
 }
 .ex-chip i{ width:8px; height:8px; border-radius:50%; background:var(--c); }
-.ex-chip.on{ border-color:var(--accent); color:var(--accent); background:rgba(217,199,74,.08); }
+.ex-chip.on{ border-color:var(--accent); color:var(--accent-ink, var(--accent)); background:rgba(217,199,74,.08); }
 .ex-group{ margin-top:6px; }
 .ex-group-head{ display:flex; align-items:center; gap:9px; margin:16px 2px 8px; }
 .ex-group-head i{ width:9px; height:9px; border-radius:50%; background:var(--c); }
@@ -2892,7 +2895,7 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 .ex-row-num{ text-align:right; }
 .ex-row-num b{ display:block; font:700 17px 'JetBrains Mono', monospace; color:var(--text); }
 .ex-row-num b u{ text-decoration:none; font:400 11px var(--font-app, 'Inter', sans-serif); color:var(--muted); }
-.ex-d{ display:block; font:600 11.5px 'JetBrains Mono', monospace; font-style:normal; color:#7cc576; }
+.ex-d{ display:block; font:600 11.5px 'JetBrains Mono', monospace; font-style:normal; color:var(--gain); }
 .ex-d.neg{ color:var(--text); }
 .ex-d.flat{ color:var(--muted); }
 .ex-spark{ display:block; flex:none; }
@@ -2916,7 +2919,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 /* Zeitraum als Segment-Schalter */
 .ex-hero ~ .period-row{ gap:0; padding:3px; background:var(--surface); border:1px solid var(--border); border-radius:11px; margin:0 0 12px; }
 .ex-hero ~ .period-row .period-btn{ border:none; background:none; padding:8px 4px; border-radius:8px; }
-.ex-hero ~ .period-row .period-btn.active{ background:var(--surface-2); color:var(--accent); }
+.ex-hero ~ .period-row .period-btn.active{ background:var(--surface-2); color:var(--accent-ink, var(--accent)); }
 /* Statistik-Zeilen mit Mini-Verlauf */
 #exerciseStatsList .muscle-group{ margin-top:8px !important; margin-bottom:0; }
 #exerciseStatsList .muscle-group-header{ border-radius:13px; padding:12px 14px; gap:10px; }
@@ -2942,7 +2945,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .plan-card .plan-row-delete-btn{ width:30px; height:30px; border:none; background:none; color:var(--muted); font-size:14px; }
 .plan-add-card{
   width:100%; margin-top:14px; padding:15px; border-radius:12px; border:1.5px dashed var(--border);
-  background:none; color:var(--accent); font-size:14px; font-weight:600;
+  background:none; color:var(--accent-ink, var(--accent)); font-size:14px; font-weight:600;
   display:flex; align-items:center; justify-content:center; gap:8px;
 }
 .plan-add-card span{ font-size:20px; line-height:1; }
@@ -2984,7 +2987,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
   background:var(--surface); border:1px solid var(--border); border-radius:13px; text-align:left; color:var(--text);
 }
 .ex-all .ex-acc-head i{ width:9px; height:9px; border-radius:50%; background:var(--c); flex:none; }
-.ex-all .ex-acc-star{ color:var(--accent); font-size:14px; line-height:1; }
+.ex-all .ex-acc-star{ color:var(--accent-ink, var(--accent)); font-size:14px; line-height:1; }
 .ex-all .ex-acc-head b{ font:600 12px 'JetBrains Mono', monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--text); }
 .ex-all .ex-acc-head span:not(.ex-acc-star){ margin-left:auto; font-size:12.5px; color:var(--muted); }
 .ex-all .ex-acc-arrow{ font-style:normal; color:var(--muted); font-size:13px; width:12px; text-align:center; }
@@ -3070,7 +3073,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .sd-seg{ display:flex; gap:3px; padding:3px; margin:12px 0; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
 .sd-seg .sd-seg-btn{ flex:1; margin:0; padding:8px 2px; min-width:0; border:none; border-radius:9px; background:none; color:var(--muted); font-size:12.5px; font-weight:600; box-shadow:none; }
 .sd-seg:has(> :nth-child(5)) .sd-seg-btn{ flex:1 1 auto; padding:8px 3px; font-size:11.5px; white-space:nowrap; }
-.sd-seg .sd-seg-btn.active{ background:var(--surface-2); color:var(--accent); border:none; }
+.sd-seg .sd-seg-btn.active{ background:var(--surface-2); color:var(--accent-ink, var(--accent)); border:none; }
 .sd-card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px; }
 .sd-card-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; }
 .sd-card .chart-empty{ margin:0; }
@@ -3230,7 +3233,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-supp-chip{ margin:0; padding:3px 9px; border-radius:999px; border:1px dashed var(--border); background:none; box-shadow:none; color:var(--muted); font-size:12px; line-height:1.4; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .ft-supp-chip.on{ border-style:solid; border-color:color-mix(in srgb, var(--accent) 55%, transparent); color:var(--text); }
 .ft-supp-chip.skipped{ border-style:solid; text-decoration:line-through; opacity:.55; }
-.ft-supp-chip em{ font:10.5px 'JetBrains Mono', monospace; font-style:normal; color:var(--accent); margin-left:3px; }
+.ft-supp-chip em{ font:10.5px 'JetBrains Mono', monospace; font-style:normal; color:var(--accent-ink, var(--accent)); margin-left:3px; }
 .ft-supp-edit{ display:inline-flex; width:24px; height:24px; margin:0; padding:5px; background:none; border:none; box-shadow:none; color:var(--muted); opacity:.7; cursor:pointer; }
 .ft-supp-edit svg{ width:14px; height:14px; }
 .ft-supp-empty{ margin:0 auto; padding:2px 6px; background:none; border:none; box-shadow:none; color:var(--muted); opacity:.7; font-size:12px; cursor:pointer; }
@@ -3251,7 +3254,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-sm-preset b{ font-size:13.5px; font-weight:600; }
 .ft-sm-preset small{ font-size:11.5px; color:var(--muted); }
 .ft-sm-own{ border-style:dashed; }
-.ft-sm-own b{ color:var(--accent); }
+.ft-sm-own b{ color:var(--accent-ink, var(--accent)); }
 /* Bearbeiten-Dialog */
 .ft-se-head{ display:flex; align-items:flex-start; gap:10px; padding:16px 16px 4px; }
 .ft-se-names{ flex:1; min-width:0; display:flex; flex-direction:column; }
@@ -3268,10 +3271,10 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-se-field{ display:flex; align-items:center; width:132px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); overflow:hidden; }
 .ft-se-field input{ flex:1; min-width:0; width:100%; margin:0; padding:7px 8px; border:none; background:none; box-shadow:none; color:var(--text); font:14px 'JetBrains Mono', monospace; text-align:right; outline:none; }
 .ft-se-unit{ padding:0 9px 0 2px; font:12px 'JetBrains Mono', monospace; color:var(--muted); white-space:nowrap; }
-.ft-se-unit.tg{ margin:0; padding:7px 9px; border:none; border-left:1px solid var(--border); background:none; box-shadow:none; color:var(--accent); cursor:pointer; }
+.ft-se-unit.tg{ margin:0; padding:7px 9px; border:none; border-left:1px solid var(--border); background:none; box-shadow:none; color:var(--accent-ink, var(--accent)); cursor:pointer; }
 .ft-se-x{ width:26px; height:26px; margin:0; padding:6px; background:none; border:none; box-shadow:none; color:var(--muted); opacity:.6; cursor:pointer; }
 .ft-se-x svg{ width:13px; height:13px; }
-.ft-se-add{ margin:4px 0 0; padding:4px 0; background:none; border:none; box-shadow:none; color:var(--accent); font-size:13px; cursor:pointer; }
+.ft-se-add{ margin:4px 0 0; padding:4px 0; background:none; border:none; box-shadow:none; color:var(--accent-ink, var(--accent)); font-size:13px; cursor:pointer; }
 .ft-se-pk{ margin-top:6px; padding:10px; border-radius:10px; background:var(--surface-2); }
 .ft-se-pk-q{ width:100%; margin:0 0 4px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); font-size:13px; outline:none; box-shadow:none; }
 .ft-se-pk-g{ font-size:11px; color:var(--muted); margin:8px 0 5px; }
@@ -3289,7 +3292,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-se-step b{ min-width:28px; text-align:center; font:600 14px 'JetBrains Mono', monospace; color:var(--text); }
 .ft-se-days{ display:grid; grid-template-columns:repeat(7, 1fr); gap:5px; margin-top:10px; }
 .ft-se-days button{ margin:0; padding:8px 0; border-radius:9px; border:1px solid var(--border); background:none; box-shadow:none; color:var(--muted); font-size:12.5px; cursor:pointer; }
-.ft-se-days button.on{ border-color:var(--accent); color:var(--accent); background:var(--surface-2); }
+.ft-se-days button.on{ border-color:var(--accent); color:var(--accent-ink, var(--accent)); background:var(--surface-2); }
 .ft-se-since{ justify-content:space-between; }
 .ft-se-since input{ margin:0; padding:6px 9px; border:1px solid var(--border); border-radius:9px; background:var(--surface-2); color:var(--text); font-size:13.5px; box-shadow:none; color-scheme:dark; }
 html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
@@ -3297,13 +3300,13 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .ft-se-links{ display:flex; justify-content:center; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:13px; }
 .ft-se-links button{ margin:0; padding:4px 2px; background:none; border:none; box-shadow:none; color:var(--muted); font-size:13px; cursor:pointer; }
 .ft-se-links button.del{ color:var(--danger); }
-.ft-mic-chip.on{ border-color:var(--accent); color:var(--accent); }
+.ft-mic-chip.on{ border-color:var(--accent); color:var(--accent-ink, var(--accent)); }
 .ft-mic-wg{ margin-bottom:6px; }
 .ft-mic-head-r{ display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
 .ft-mic-supp-tg{ margin:0; padding:3px 9px; border-radius:999px; border:1px solid var(--border); background:none; box-shadow:none; color:var(--muted); font-size:11px; cursor:pointer; white-space:nowrap; }
-.ft-mic-supp-tg.on{ border-color:var(--accent); color:var(--accent); }
+.ft-mic-supp-tg.on{ border-color:var(--accent); color:var(--accent-ink, var(--accent)); }
 .ft-mic-supp-row{ display:flex; justify-content:flex-end; margin:-4px 0 8px; }
-.ft-mic-supp-tag{ margin-left:6px; padding:1px 6px; border-radius:6px; background:var(--surface-2); color:var(--accent); font-size:10.5px; }
+.ft-mic-supp-tag{ margin-left:6px; padding:1px 6px; border-radius:6px; background:var(--surface-2); color:var(--accent-ink, var(--accent)); font-size:10.5px; }
 /* Trainingsdetail (renderSessionDetail) */
 .sdx-icons{ display:flex; gap:6px; flex-shrink:0; }
 .sdx-ico{ width:34px; height:34px; border-radius:10px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--muted); cursor:pointer; padding:0; }
@@ -3330,7 +3333,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .wk-filters{ display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0; }
 .wk-filters + .wk-filters{ margin-top:6px; }
 .wk-chip{ font-size:12.5px; padding:7px 12px; border-radius:20px; border:1px solid var(--border); color:var(--muted); background:var(--surface); cursor:pointer; }
-.wk-chip.on{ color:var(--accent); border-color:var(--accent); }
+.wk-chip.on{ color:var(--accent-ink, var(--accent)); border-color:var(--accent); }
 .wk-group{ background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-top:12px; overflow:hidden; }
 .wk-month + .wk-month{ border-top:1px solid var(--border); }
 .wk-month-h{ display:flex; align-items:center; gap:10px; width:100%; padding:13px 14px; background:none; border:none; color:var(--text); text-align:left; cursor:pointer; }
@@ -3365,7 +3368,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .ax-search{ width:100%; box-sizing:border-box; padding:12px 14px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:15px; }
 .ax-search:focus{ outline:2px solid var(--accent); outline-offset:0; border-color:var(--accent); }
 .ax-actions{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-.ax-action{ padding:10px; border-radius:11px; border:1px dashed var(--border); background:none; color:var(--accent); font-size:13.5px; font-weight:600; cursor:pointer; }
+.ax-action{ padding:10px; border-radius:11px; border:1px dashed var(--border); background:none; color:var(--accent-ink, var(--accent)); font-size:13.5px; font-weight:600; cursor:pointer; }
 .ax-action:active{ background:var(--surface-2); }
 .ax-body{ padding:0 16px 24px; overscroll-behavior:contain; }
 .ax-groups{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
@@ -3382,7 +3385,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .ax-row.add-exercise-row{ margin:0 8px 6px; background:var(--surface-2); border:none; border-radius:12px; padding:8px 10px; }
 .ax-group-inner .ax-row:last-child{ margin-bottom:10px; }
 .ax-row.add-exercise-row:active{ filter:brightness(1.15); }
-.ax-plus{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, transparent); font-size:18px; font-weight:700; flex-shrink:0; }
+.ax-plus{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:var(--accent-ink, var(--accent)); background:color-mix(in srgb, var(--accent) 14%, transparent); font-size:18px; font-weight:700; flex-shrink:0; }
 .ax-empty{ margin-top:14px; }
 /* "Letztes Mal" flach: Beschriftung links, Sätze als gleich breite Pillen nebeneinander */
 .reference-block{ padding:8px 10px; border-style:solid; }
@@ -3469,7 +3472,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .pop-num{ display:flex; align-items:baseline; justify-content:center; gap:8px; background:var(--surface-2); border:1.5px solid transparent; border-radius:16px; padding:14px 14px 12px; transition:border-color .15s; cursor:text; }
 .pop-num:focus-within{ border-color:color-mix(in srgb, var(--accent) 55%, transparent); }
 .centered-overlay .pop-num input{ background:none !important; border:none !important; outline:none; box-shadow:none; width:3ch; min-width:2ch; max-width:6ch; text-align:center; font:600 36px/1.1 'JetBrains Mono', monospace; letter-spacing:-1px; color:var(--text); padding:0; margin:0; caret-color:var(--accent); -moz-appearance:textfield; transition:color .15s; }
-.pop-num.fresh input{ color:var(--accent); }
+.pop-num.fresh input{ color:var(--accent-ink, var(--accent)); }
 .pop-num input::selection{ background:transparent; }
 .pop-num input::placeholder{ color:var(--muted); opacity:.5; }
 .pop-num input::-webkit-outer-spin-button, .pop-num input::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
@@ -3479,7 +3482,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 /* Auswahl-Knöpfe IM Popup-Inhalt (nicht in der Fußzeile) als ruhige Flächen */
 .centered-overlay .new-exercise-modal-body .btn-ghost,
 .centered-overlay .add-exercise-modal-body .btn-ghost{ background:var(--surface-2); color:var(--text); margin-top:6px; }
-.plan-add-link{ display:block; width:100%; margin-top:10px; padding:12px; background:none; border:none; color:var(--accent); font-size:14px; font-weight:600; cursor:pointer; text-align:center; }
+.plan-add-link{ display:block; width:100%; margin-top:10px; padding:12px; background:none; border:none; color:var(--accent-ink, var(--accent)); font-size:14px; font-weight:600; cursor:pointer; text-align:center; }
 .plan-add-link:active{ opacity:.7; }
 .plan-all .ex-all-head{ margin-bottom:12px; }
 /* Übungsliste (Plan) Variante A */
@@ -3496,7 +3499,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .pl-group-h b{ flex:1; font-size:15px; font-weight:600; }
 .pl-group-h span{ font:12px 'JetBrains Mono', monospace; color:var(--muted); }
 .pl-dot{ width:8px; height:8px; border-radius:50%; background:var(--c); flex-shrink:0; }
-.pl-star{ color:var(--accent); font-size:13px; width:8px; display:flex; justify-content:center; }
+.pl-star{ color:var(--accent-ink, var(--accent)); font-size:13px; width:8px; display:flex; justify-content:center; }
 .pl-chev{ width:8px; height:8px; border-right:1.6px solid var(--muted); border-bottom:1.6px solid var(--muted); transform:rotate(-45deg); transition:transform .22s ease; margin:0 4px 0 6px; }
 .pl-group.open .pl-chev{ transform:rotate(45deg); }
 .pl-group-b{ display:grid; grid-template-rows:0fr; transition:grid-template-rows .24s ease; }
@@ -3508,7 +3511,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .pl-group .plan-card .ex-row-name{ font-size:14px; font-weight:600; }
 .pl-group .plan-card-sub{ font-size:11px; margin-top:2px; }
 .pl-fav{ color:var(--muted); opacity:.55; }
-.pl-fav.on{ color:var(--accent); opacity:1; }
+.pl-fav.on{ color:var(--accent-ink, var(--accent)); opacity:1; }
 .pl-fav svg{ width:18px; height:18px; }
 .pl-more{ background:none; border:none; color:var(--muted); font-size:18px; width:32px; height:32px; border-radius:8px; letter-spacing:1px; cursor:pointer; flex-shrink:0; }
 .pl-more:active{ background:var(--surface); }
@@ -3619,11 +3622,11 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 }
 .cardio-live:empty{ display:none; }
 .cardio-live b{ color:var(--text); font-weight:600; }
-.cardio-live-approx{ color:var(--accent); font-weight:700; margin-right:-6px; }
+.cardio-live-approx{ color:var(--accent-ink, var(--accent)); font-weight:700; margin-right:-6px; }
 .cardio-sw-chip{
   width:100%; min-width:0; display:flex; align-items:center; gap:8px; padding:0 12px; min-height:40px;
   border:1px solid var(--accent); border-radius:8px; background:color-mix(in srgb, var(--accent) 10%, transparent);
-  color:var(--accent); font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:700; cursor:pointer;
+  color:var(--accent-ink, var(--accent)); font-family:'JetBrains Mono', monospace; font-size:15px; font-weight:700; cursor:pointer;
 }
 .cardio-sw-chip-time{ flex:1; text-align:left; }
 .cardio-sw-chip-state{ font-family:inherit; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.6px; opacity:.75; }
@@ -3645,7 +3648,7 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
   background:var(--surface-2); color:var(--muted); display:flex; align-items:center; justify-content:center; cursor:pointer;
 }
 .cardio-sw-time{
-  font-family:'JetBrains Mono', monospace; font-size:68px; font-weight:700; color:var(--accent);
+  font-family:'JetBrains Mono', monospace; font-size:68px; font-weight:700; color:var(--accent-ink, var(--accent));
   letter-spacing:2px; line-height:1.1; margin:14px 0 6px; transition:opacity .2s ease;
 }
 .cardio-sw-overlay.paused .cardio-sw-time{ opacity:.45; }
@@ -3699,7 +3702,7 @@ img[src*="assets/exercises/"]{ background:#EEF0EF; }
 .settings-mode-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .theme-mode-seg{ display:flex; gap:3px; padding:3px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); }
 .theme-mode-btn{ border:none; background:none; color:var(--muted); font:inherit; font-size:12.5px; font-weight:600; padding:7px 13px; border-radius:999px; cursor:pointer; }
-.theme-mode-btn.active{ background:var(--surface); color:var(--accent); }
+.theme-mode-btn.active{ background:var(--surface); color:var(--accent-ink, var(--accent)); }
 html[data-style="soft"] .theme-mode-seg{ background:var(--well) !important; box-shadow:var(--press-sm); border:none; padding:4px; }
 html[data-style="soft"] .theme-mode-btn{ transition: box-shadow .2s var(--soft-ease), color .2s ease; }
 html[data-style="soft"] .theme-mode-btn.active{ background:var(--bg) !important; box-shadow:var(--raise-sm); }

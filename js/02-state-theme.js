@@ -264,13 +264,34 @@ function hexToHsv(hex){
 // wählbar ist (Farbpalette in den Einstellungen) und dabei auch sehr dunkle Töne annehmen
 // kann, auf denen fest verdrahteter schwarzer Text (z. B. bei "Training starten") sonst
 // unlesbar wäre.
+function hexLuminance(hex){
+  const lin = i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+}
+// Akzentfarbe ALS SCHRIFT auf hellem Grund: so weit abgedunkelt, bis der Kontrast zu bgHex
+// 4,5:1 erreicht (Gelb auf Weiß wäre sonst kaum lesbar). Flächen und Rahmen behalten --accent.
+// Auf dunklem Grund null: dort bleibt die Schrift in der Akzentfarbe selbst.
+function accentInkColor(accentHex, bgHex){
+  const bgLum = hexLuminance(bgHex);
+  if (bgLum < 0.4) return null;
+  const { h, s, v } = hexToHsv(accentHex);
+  let hex = accentHex;
+  for (let val = v; val > 0 && (bgLum + 0.05) / (hexLuminance(hex) + 0.05) < 4.5; val -= 2) hex = hsvToHex(h, s, val);
+  return hex;
+}
+// Setzt bzw. entfernt --accent-ink (genutzt von applyTheme() und ftApplyTheme()). Gemessen wird
+// gegen --surface-2, die dunkelste Fläche, auf der Akzentschrift steht.
+function syncAccentInk(accentHex, surface2Hex){
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const ink = accentInkColor(accentHex, surface2Hex || (isLight ? '#ececea' : '#24272c'));
+  if (ink && !isSoftStyle()) document.documentElement.style.setProperty('--accent-ink', ink);
+  else document.documentElement.style.removeProperty('--accent-ink');
+}
 function contrastTextColor(hex){
-  const r = parseInt(hex.slice(1,3), 16) / 255;
-  const g = parseInt(hex.slice(3,5), 16) / 255;
-  const b = parseInt(hex.slice(5,7), 16) / 255;
-  const lin = c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > currentAccentContrastThreshold() ? '#121316' : '#ffffff';
+  return hexLuminance(hex) > currentAccentContrastThreshold() ? '#121316' : '#ffffff';
 }
 
 // Leitet aus einer frei gewählten Hintergrundfarbe eine dazu passende Karten-/Rahmenfarben-
@@ -479,6 +500,7 @@ function applyTheme(){
     root.removeProperty('--surface-2');
     root.removeProperty('--border');
   }
+  syncAccentInk(accentHex, bgColor && deriveSurfaceColors(bgColor.hex).surface2);
   const soft = applySoftStyle(currentThemeMode());
   applyFontFamily();
   syncStatusBarColor(soft || bgColor);

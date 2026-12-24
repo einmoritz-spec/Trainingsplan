@@ -995,6 +995,7 @@ function ftApplyTheme(){
     root.removeProperty('--surface-2');
     root.removeProperty('--border');
   }
+  syncAccentInk(accentHex, bgColor && deriveSurfaceColors(bgColor.hex).surface2);
   // Stil „Weich": gleiche festen Farben wie in der übrigen App (siehe applySoftStyle()).
   const soft = (typeof applySoftStyle === 'function') ? applySoftStyle(ftCurrentThemeMode()) : null;
   ftSyncStatusBarColor(soft || bgColor);
