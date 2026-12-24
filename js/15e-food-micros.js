@@ -15,6 +15,8 @@
      (1 g Salz = 393 mg Natrium), sonst der Datenbankwert.
    - Niacin als Niacin-Äquivalent: + Tryptophan-Anteil aus dem Eiweiß (≈ 1 % des Proteins,
      60 mg Tryptophan = 1 mg Niacin-Äquivalent).
+   - Einträge ohne Nährstoffdaten (z. B. aus "Essensliste einfügen") sind NICHT ERFASST, nicht 0:
+     siehe FT_MICRO_KNOWN_SHARE.
    - Tage unter 1000 kcal zählen wie überall als "nicht eingetragen" (ftDayTotalsInPeriod).
 
    Referenzwerte: DGE/ÖGE, Referenzwerte für die Nährstoffzufuhr, 3. Auflage 2025,
@@ -224,7 +226,7 @@ function ftMicroForEachItem(day, cb){
 const ftMicroDayCache = new Map(); // iso -> { sig, res }
 function ftMicroDaySig(day){
   let s = '';
-  ftMicroForEachItem(day, (i, g) => { s += (i.sourceFoodId || i.name || '') + ':' + Math.round(g) + ';'; });
+  ftMicroForEachItem(day, (i, g) => { s += (i.sourceFoodId || i.name || '') + ':' + Math.round(g) + ':' + (i.kcal || 0) + ':' + (i.salt ?? '') + ';'; });
   return s;
 }
 // Tagessummen: vals[] in interner Einheit, kcal gesamt, kcal mit Nährstoffdaten.
@@ -242,7 +244,10 @@ function ftMicroDayTotals(iso){
     kcal += k;
     vals[iB3] += (i.p || 0) * por / 6; // Tryptophan → Niacin-Äquivalente (1 % des Proteins / 60)
     const prof = ftMicroProfile(i.sourceFoodId, i.name);
-    if (!prof || !g) return;
+    if (!prof || !g){
+      if (i.salt !== undefined && i.salt !== null) vals[iNa] += i.salt * por * 393.4; // Salz ist auch ohne Profil bekannt
+      return;
+    }
     kcalCovered += k;
     const f = g / 100;
     for (let n = 0; n < FT_MICRO_N; n++) vals[n] += prof.arr[n] * f;
@@ -258,19 +263,30 @@ function ftMicroDayTotals(iso){
   return res;
 }
 
+// Ab diesem Kalorienanteil mit Nährstoffdaten gilt ein Tag als erfasst. Darunter sind die Summen
+// nur Mindestwerte und erlauben keine Aussage über einen Mangel.
+const FT_MICRO_KNOWN_SHARE = 0.8;
+function ftMicroDayKnown(t){ return !t.kcal || t.kcalCovered / t.kcal >= FT_MICRO_KNOWN_SHARE; }
+// Welche Tage in den Schnitt eingehen: nur die erfassten. Gibt es keinen einzigen, zählen alle,
+// und known: false kennzeichnet das Ergebnis als Mindestwert.
+function ftMicroCountedDays(days){
+  const all = days.filter(d => ftMicroDayTotals(d.date));
+  const ok = all.filter(d => ftMicroDayKnown(ftMicroDayTotals(d.date)));
+  return ok.length ? { days: ok, known: true, skipped: all.length - ok.length } : { days: all, known: !all.length, skipped: 0 };
+}
+
 // Ø pro protokolliertem Tag im Zeitraum (gleiche Tagesauswahl wie die übrige Statistik)
 function ftMicroPeriod(periodDays, offsetDays){
   const today = ftTodayISO();
   const to = ftAddDays(today, -(offsetDays || 0));
   const from = ftAddDays(to, -(periodDays - 1));
   // "Tag" (ohne Versatz) zeigt heute auch unter 1000 kcal, siehe ftDayTotalsInPeriod()
-  const days = !offsetDays ? ftDayTotalsInPeriod(periodDays) : ftAllDayTotals().filter(d => d.date >= from && d.date <= to);
+  const { days, known, skipped } = ftMicroCountedDays(!offsetDays ? ftDayTotalsInPeriod(periodDays) : ftAllDayTotals().filter(d => d.date >= from && d.date <= to));
   const sum = new Array(FT_MICRO_N).fill(0), suppSum = new Array(FT_MICRO_N).fill(0);
   let kcal = 0, kcalCovered = 0;
   const perDay = [];
   days.forEach(d => {
     const t = ftMicroDayTotals(d.date);
-    if (!t) return;
     const v = ftMicroInclSupp ? t.vals : t.food;
     for (let n = 0; n < FT_MICRO_N; n++){ sum[n] += v[n]; suppSum[n] += t.supp[n]; }
     kcal += t.kcal; kcalCovered += t.kcalCovered;
@@ -282,30 +298,38 @@ function ftMicroPeriod(periodDays, offsetDays){
     avg: sum.map(v => cnt ? v / cnt : 0),
     suppAvg: suppSum.map(v => cnt ? v / cnt : 0),
     perDay,
-    coverage: kcal ? kcalCovered / kcal : 0,
+    coverage: kcal ? kcalCovered / kcal : 1,
+    known, skipped,
   };
 }
 
-// Status eines Ø-Werts: { pct, level: 'low'|'mid'|'ok'|'high' , color }
-function ftMicroStatus(def, val){
+// Status eines Ø-Werts: { pct, level: 'low'|'mid'|'ok'|'high'|'part' , color }
+// known === false: val ist nur ein Mindestwert. Erreicht oder überschritten gilt dann trotzdem,
+// ein Mangel lässt sich aber nicht behaupten ('part').
+function ftMicroStatus(def, val, known){
   const ref = ftMicroRef(def);
   const pct = ref ? val / ref * 100 : 0;
   if (def.kind === 'limit'){
     const max = ftMicroMax(def), over = val > max;
+    if (known === false && !over) return { pct, barPct: Math.min(100, val / max * 100), level: 'part', color: 'var(--muted)' };
     return { pct, barPct: Math.min(100, val / max * 100), level: over ? 'high' : 'ok', color: over ? 'var(--danger)' : 'var(--improve)' };
   }
   if (def.ul && val > def.ul) return { pct, barPct: 100, level: 'high', color: 'var(--danger)' };
+  if (known === false && pct < 80) return { pct, barPct: pct, level: 'part', color: 'var(--muted)' };
   if (pct < 50) return { pct, barPct: pct, level: 'low', color: 'var(--danger)' };
   if (pct < 80) return { pct, barPct: pct, level: 'mid', color: 'var(--carbs)' };
   return { pct, barPct: Math.min(100, pct), level: 'ok', color: 'var(--improve)' };
 }
+
+// Anzeige eines Werts, der bei unvollständigen Daten nur ein Mindestwert ist
+function ftMicroValText(st, txt, val){ return st.level !== 'part' ? txt : val > 0 ? `mind. ${txt}` : '–'; }
 
 /* ============ Quellen & Vorschläge ============ */
 // Welche Lebensmittel im Zeitraum wie viel beigetragen haben (Ø pro protokolliertem Tag),
 // ähnliche Produkte zusammengefasst (gleiche Logik wie bei der Makro-Aufschlüsselung).
 function ftMicroSources(key, periodDays){
   const idx = FT_MICRO_IDX[key];
-  const days = ftDayTotalsInPeriod(periodDays); // dieselben Tage wie in ftMicroPeriod()
+  const { days } = ftMicroCountedDays(ftDayTotalsInPeriod(periodDays)); // dieselben Tage wie in ftMicroPeriod()
   const n = days.length;
   const map = {};
   days.forEach(d => {
@@ -313,10 +337,8 @@ function ftMicroSources(key, periodDays){
       let v;
       if (key === 'b3') v = (i.p || 0) * por / 6; else v = 0;
       const prof = ftMicroProfile(i.sourceFoodId, i.name);
-      if (prof && g){
-        if (key === 'na' && i.salt !== undefined && i.salt !== null) v = i.salt * por * 393.4;
-        else v += prof.arr[idx] * g / 100;
-      }
+      if (key === 'na' && i.salt !== undefined && i.salt !== null) v = i.salt * por * 393.4;
+      else if (prof && g) v += prof.arr[idx] * g / 100;
       if (v > 0){
         const nm = i.name || '?';
         if (!map[nm]) map[nm] = { val: 0, g: 0, id: i.sourceFoodId, est: prof && prof.src === 'est' };
@@ -439,13 +461,23 @@ function ftMicroWholeFoodSources(key){
 
 
 /* ============ Darstellung: Karte auf der Statistikseite ============ */
-function ftMicroTileHTML(def, val){
-  const st = ftMicroStatus(def, val);
-  const txt = def.kind === 'limit' ? ftMicroFmt(val, def.unit) : `${Math.round(st.pct)} %`;
+function ftMicroTileHTML(def, val, known){
+  const st = ftMicroStatus(def, val, known);
+  const txt = ftMicroValText(st, `${Math.round(st.pct)} %`, Math.round(st.pct));
   return `<button class="ft-mic-tile" data-micro="${def.k}" type="button">
     <span class="ft-mic-tile-top"><span class="ft-mic-name">${def.short}</span><b class="ft-mic-pct ft-mic-${st.level}">${txt}</b></span>
-    <span class="ft-mic-track"><i style="width:${Math.max(2, st.barPct).toFixed(1)}%;background:${st.color}"></i></span>
+    <span class="ft-mic-track"><i style="width:${(st.level === 'part' && !Math.round(st.pct) ? 0 : Math.max(2, st.barPct)).toFixed(1)}%;background:${st.color}"></i></span>
   </button>`;
+}
+
+// Hinweis, wenn Essen ohne Nährstoffdaten dabei ist. coverage/known/skipped wie in ftMicroPeriod().
+function ftMicroNoteText({ coverage, known, skipped }){
+  const cov = Math.round(coverage * 100);
+  if (!known) return cov
+    ? `Nur ${cov} % der Kalorien haben Nährstoffdaten. Die Werte sind deshalb Mindestwerte.`
+    : 'Nicht erfasst. Für dieses Essen sind keine Vitamine und Mineralstoffe bekannt.';
+  if (skipped) return `${skipped === 1 ? '1 Tag zählt' : `${skipped} Tage zählen`} nicht mit, weil Nährstoffdaten fehlen.`;
+  return '';
 }
 
 function ftMicroSectionHTML(periodDays){
@@ -455,10 +487,10 @@ function ftMicroSectionHTML(periodDays){
   FT_MICRO_KEYS.forEach((k, i) => { vals[k] = per.avg[i]; });
   // Fokus: die drei größten Lücken (< 80 %) plus Überschreitungen
   const lows = FT_MICRO_DEFS.filter(d => d.kind !== 'limit')
-    .map(d => ({ d, st: ftMicroStatus(d, vals[d.k]) }))
+    .map(d => ({ d, st: ftMicroStatus(d, vals[d.k], per.known) }))
     .filter(x => x.st.level === 'low' || x.st.level === 'mid')
     .sort((a, b) => a.st.pct - b.st.pct).slice(0, 3);
-  const highs = FT_MICRO_DEFS.map(d => ({ d, st: ftMicroStatus(d, vals[d.k]) })).filter(x => x.st.level === 'high');
+  const highs = FT_MICRO_DEFS.map(d => ({ d, st: ftMicroStatus(d, vals[d.k], per.known) })).filter(x => x.st.level === 'high');
   const chip = (x, kind) => `<button class="ft-mic-chip" data-micro="${x.d.k}" type="button"><span class="dash-dot" style="background:${x.st.color}"></span>${x.d.name}<em>${kind === 'high' && x.d.kind === 'limit' ? ftMicroFmt(vals[x.d.k], x.d.unit) : Math.round(x.st.pct) + ' %'}</em></button>`;
   const focusHTML = (lows.length || highs.length) ? `<div class="ft-mic-focus">
       ${lows.length ? `<div class="ft-mic-focus-row"><span class="ft-mic-focus-l">Zu wenig</span><div class="ft-mic-chips">${lows.map(x => chip(x, 'low')).join('')}</div></div>` : ''}
@@ -466,22 +498,26 @@ function ftMicroSectionHTML(periodDays){
     </div>` : '';
   // Natrium ist kein "möglichst erreichen"-Wert, sondern eine Obergrenze — eigene, breite
   // Zeile unter den Mineralstoffen statt Kachel mit Prozentangabe.
-  const grid = grp => `<div class="ft-mic-grid ft-mic-grid-${grp}">${FT_MICRO_DEFS.filter(d => d.grp === grp && d.kind !== 'limit').map(d => ftMicroTileHTML(d, vals[d.k])).join('')}</div>`;
-  const na = FT_MICRO_DEF.na, naSt = ftMicroStatus(na, vals.na);
+  const grid = grp => `<div class="ft-mic-grid ft-mic-grid-${grp}">${FT_MICRO_DEFS.filter(d => d.grp === grp && d.kind !== 'limit').map(d => ftMicroTileHTML(d, vals[d.k], per.known)).join('')}</div>`;
+  const na = FT_MICRO_DEF.na, naSt = ftMicroStatus(na, vals.na, per.known);
   const saltG = Math.round(vals.na / 393.4 * 10) / 10;
   const naHTML = `<button class="ft-mic-tile ft-mic-salt" data-micro="na" type="button">
-    <span class="ft-mic-tile-top"><span class="ft-mic-name">Natrium <small>≈ ${saltG.toLocaleString('de-DE')} g Salz · max. ${(Math.round(ftMicroMax(na) / 393.4 * 10) / 10).toLocaleString('de-DE')} g</small></span><b class="ft-mic-pct ft-mic-${naSt.level}">${ftMicroFmt(vals.na, 'mg')}</b></span>
+    <span class="ft-mic-tile-top"><span class="ft-mic-name">Natrium <small>≈ ${saltG.toLocaleString('de-DE')} g Salz · max. ${(Math.round(ftMicroMax(na) / 393.4 * 10) / 10).toLocaleString('de-DE')} g</small></span><b class="ft-mic-pct ft-mic-${naSt.level}">${ftMicroValText(naSt, ftMicroFmt(vals.na, 'mg'), vals.na)}</b></span>
     <span class="ft-mic-track"><i style="width:${Math.max(2, naSt.barPct).toFixed(1)}%;background:${naSt.color}"></i></span>
   </button>`;
   const cov = Math.round(per.coverage * 100);
+  // Gar keine Daten (und keine Supplements): Kacheln voller Striche weglassen
+  const empty = !per.known && !cov && !(ftMicroInclSupp && per.suppAvg.some(v => v > 0));
+  const note = ftMicroNoteText(per);
   return `<div class="sd-card ft-mic-card">
-    <div class="sd-card-head"><div class="dash-title">Vitamine & Mineralstoffe<span class="dash-sub">${periodDays <= 1 ? 'heute' : 'Ø pro Tag'} · % ${ftMicroHasCustom() ? 'deiner Ziele' : 'der DGE-Referenz'}</span></div><span class="ft-mic-head-r">${ftMicroSuppToggleHTML()}${cov < 100 ? `<span class="ft-mic-cov" title="Anteil der Kalorien mit Nährstoffdaten">${cov} % erfasst</span>` : ''}</span></div>
+    <div class="sd-card-head"><div class="dash-title">Vitamine & Mineralstoffe<span class="dash-sub">${periodDays <= 1 ? 'heute' : 'Ø pro Tag'} · % ${ftMicroHasCustom() ? 'deiner Ziele' : 'der DGE-Referenz'}</span></div><span class="ft-mic-head-r">${ftMicroSuppToggleHTML()}${cov < 100 && !note ? `<span class="ft-mic-cov" title="Anteil der Kalorien mit Nährstoffdaten">${cov} % erfasst</span>` : ''}</span></div>
+    ${note ? `<div class="ft-mic-note">${note}</div>` : ''}
     ${focusHTML}
-    <div class="ft-mic-grp">Vitamine</div>
+    ${empty ? '' : `<div class="ft-mic-grp">Vitamine</div>
     ${grid('vit')}
     <div class="ft-mic-grp">Mineralstoffe</div>
-    ${grid('min')}
-    ${naHTML}
+    ${grid('min')}`}
+    ${empty && !vals.na ? '' : naHTML}
   </div>`;
 }
 function ftWireMicroSection(root){
@@ -508,7 +544,7 @@ function ftMicroBarsHTML(points, def){
   return `<div class="ft-mic-bars-wrap">
     <div class="ft-mic-ref" style="bottom:${refPos}px"><span>${def.kind === 'limit' ? 'max.' : ftMicroCustom[def.k] ? 'Ziel' : 'Ref.'} ${ftMicroFmt(ref, def.unit)}</span></div>
     <div class="sd-bars ft-mic-bars">${points.map((p, i) => {
-      const st = ftMicroStatus(def, p.value);
+      const st = ftMicroStatus(def, p.value, p.known);
       const h = p.value > 0 ? Math.max(2, p.value / max * 100) : 0;
       const showLbl = !thin || i % 2 === (points.length - 1) % 2;
       return `<div class="sd-bar-col">
@@ -527,7 +563,7 @@ function ftMicroChartPoints(key, period){
     for (let i = n - 1; i >= 0; i--){
       const iso = ftAddDays(today, -i);
       const t = tracked.has(iso) ? ftMicroDayTotals(iso) : null;
-      pts.push({ label: period === 'week' ? ftParseISO(iso).toLocaleDateString('de-DE', { weekday: 'short' }) : shortDate(iso), value: t ? (ftMicroInclSupp ? t.vals : t.food)[idx] : 0 });
+      pts.push({ label: period === 'week' ? ftParseISO(iso).toLocaleDateString('de-DE', { weekday: 'short' }) : shortDate(iso), value: t ? (ftMicroInclSupp ? t.vals : t.food)[idx] : 0, known: !t || ftMicroDayKnown(t) });
     }
     return period === 'month' ? pts.slice(-14) : pts;
   }
@@ -541,7 +577,7 @@ function ftMicroChartPoints(key, period){
     if (!buckets.has(key2)) buckets.set(key2, { label, sort, sum: 0, cnt: 0 });
     const b = buckets.get(key2); b.sum += d.vals[idx]; b.cnt++;
   });
-  return [...buckets.values()].sort((a, b) => a.sort - b.sort).map(b => ({ label: b.label, value: b.sum / b.cnt }));
+  return [...buckets.values()].sort((a, b) => a.sort - b.sort).map(b => ({ label: b.label, value: b.sum / b.cnt, known: per.known }));
 }
 
 let ftMicroSourcesExpanded = false;
@@ -558,14 +594,18 @@ function renderFoodMicro(key){
   const per = ftMicroPeriod(periodDays);
   const val = per.avg[idx];
   const ref = ftMicroRef(def);
-  const st = ftMicroStatus(def, val);
+  const st = ftMicroStatus(def, val, per.known);
   const prev = isDay ? null : ftMicroPeriod(periodDays, periodDays);
-  const kd = prev && prev.count ? dashPctDelta(val || null, prev.avg[idx] || null) : { diff: null };
+  const kd = prev && prev.count && per.known && prev.known ? dashPctDelta(val || null, prev.avg[idx] || null) : { diff: null };
   const prevLbl = { week: 'zur Vorwoche', month: 'zum Vormonat', quarter: 'zum Vorquartal', year: 'zum Vorjahr' }[ftStatsPeriod] || '';
 
   const custom = !!ftMicroCustom[key];
+  const note = ftMicroNoteText(per);
   let headline, sub;
-  if (def.kind === 'limit'){
+  if (st.level === 'part'){
+    headline = val > 0 || per.coverage > 0 ? 'Nur teilweise erfasst' : 'Nicht erfasst';
+    sub = Math.round(per.coverage * 100) ? note : 'Für dieses Essen fehlen Nährstoffdaten.';
+  } else if (def.kind === 'limit'){
     const salt = val / 393.4;
     headline = val > ftMicroMax(def) ? 'Mehr als empfohlen' : 'Im Rahmen';
     sub = `≈ ${(Math.round(salt * 10) / 10).toLocaleString('de-DE')} g Salz · max. ${(Math.round(ftMicroMax(def) / 393.4 * 10) / 10).toLocaleString('de-DE')} g`;
@@ -581,16 +621,17 @@ function renderFoodMicro(key){
   const heroHTML = per.count ? `<div class="dash-hero ft-hero">
     <div class="dash-hero-top"><span class="dash-title">${isDay ? 'Heute' : `Ø pro Tag · ${FT_PERIOD_LABELS[ftStatsPeriod]}`}</span>${kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${prevLbl}`) : ''}</div>
     <div class="ft-hero-body">
-      <div class="ft-ring"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--surface-2)" stroke-width="11"/><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="${st.color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(ringC * ringFrac).toFixed(1)} ${ringC.toFixed(1)}" transform="rotate(-90 56 56)"/></svg>
-        <div class="ft-ring-c"><b>${def.kind === 'limit' ? ftMicroFmt(val, def.unit).replace(' ', '&nbsp;') : Math.round(st.pct) + ' %'}</b><span>${def.kind === 'limit' ? 'Natrium' : custom ? 'deines Ziels' : 'der Referenz'}</span></div></div>
+      <div class="ft-ring"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--surface-2)" stroke-width="11"/><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="${st.level === 'part' && !ringFrac ? 'none' : st.color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(ringC * ringFrac).toFixed(1)} ${ringC.toFixed(1)}" transform="rotate(-90 56 56)"/></svg>
+        <div class="ft-ring-c"><b>${st.level === 'part' && !(val > 0) ? '–' : def.kind === 'limit' ? ftMicroFmt(val, def.unit).replace(' ', '&nbsp;') : Math.round(st.pct) + ' %'}</b><span>${def.kind === 'limit' ? 'Natrium' : custom ? 'deines Ziels' : 'der Referenz'}</span></div></div>
       <div class="ft-mic-hero-txt">
         <div class="ft-mic-headline" style="color:${st.color}">${headline}</div>
         <div class="ft-mic-sub">${sub}</div>
-        <div class="ft-mic-kv"><span>Ø ${isDay ? 'heute' : 'pro Tag'}</span><b>${ftMicroFmt(val, def.unit)}</b></div>
+        <div class="ft-mic-kv"><span>Ø ${isDay ? 'heute' : 'pro Tag'}</span><b>${ftMicroValText(st, ftMicroFmt(val, def.unit), val)}</b></div>
         ${ftMicroInclSupp && per.suppAvg[idx] > 0 ? `<div class="ft-mic-kv"><span>davon Supplements</span><b>${ftMicroFmt(per.suppAvg[idx], def.unit)}</b></div>` : ''}
         <button class="ft-mic-kv ft-mic-goal" id="ftMicGoalBtn" type="button"><span>${custom ? 'Dein Ziel' : def.kind === 'limit' ? 'Obergrenze' : 'Referenz'}<i class="ft-mic-pen">${ftIconPencil()}</i></span><b>${def.kind === 'limit' ? ftMicroFmt(ftMicroMax(def), def.unit) : (def.range && !custom) ? def.range + ' ' + def.unit : ftMicroFmt(ref, def.unit)}</b></button>
       </div>
     </div>
+    ${per.known && note ? `<div class="ft-mic-note">${note}</div>` : ''}
   </div>` : '<div class="history-empty">Noch keine Einträge in diesem Zeitraum.</div>';
 
   // Verlauf
@@ -625,7 +666,7 @@ function renderFoodMicro(key){
     const sug = ftMicroSuggestions(key);
     const gap = Math.max(0, ref - val);
     const row = x => {
-      const closes = gap > 0 ? Math.min(100, Math.round(x.v / gap * 100)) : null;
+      const closes = gap > 0 && st.level !== 'part' ? Math.min(100, Math.round(x.v / gap * 100)) : null;
       return `<div class="ft-mic-sug-row">
         <span class="ft-mic-sug-name">${ftEscapeHTML(x.name)}<small>${ftEscapeHTML(x.label)}</small></span>
         <span class="ft-mic-sug-val">+${ftMicroFmt(x.v, def.unit)}<small>${closes !== null && st.pct < 100 ? (closes >= 100 ? 'deckt die Lücke' : `${closes} % der Lücke`) : `${Math.round(x.pct)} % Ref.`}</small></span>
