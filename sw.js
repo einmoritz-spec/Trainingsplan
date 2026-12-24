@@ -321,9 +321,10 @@
  * v196: Essenstracker: Essensliste (JSON) einfügen, neue Datei 15g-food-json.js.
  * v197: Stil „Weich“ neu aufgebaut (css/soft.css): ein Material, vier Höhen, Orange als Füllstand.
  * v198: Essenstracker: Tageswechsel als durchgehende Bewegung, Nachbartag beim Wischen schon sichtbar.
+ * v199: Rot/Grün bei Kalorien richtet sich nach dem Tagesziel, Körpergewicht ohne Wertung.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v198';
+const CACHE_NAME = 'trainingsplan-cache-v199';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
