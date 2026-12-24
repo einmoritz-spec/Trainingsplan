@@ -1,18 +1,16 @@
 /* ---------------------------------------------------
    ABSCHLUSS-SCREEN NACH TRAINING
 --------------------------------------------------- */
+// Serie: aufeinanderfolgende Kalenderwochen (Mo–So) mit mind. einer Einheit, rückwärts ab der
+// aktuellen Woche — eine noch leere aktuelle Woche unterbricht die Serie nicht. Einzige
+// Berechnung dafür, genutzt vom Abschluss-Screen UND vom Statistik-Dashboard.
 function computeWeekStreak(){
-  if (!sessions.length) return 0;
   const weekKeys = new Set(sessions.map(s => weekBucket(new Date(s.date)).key));
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  if (!weekKeys.has(weekBucket(d).key)) d.setDate(d.getDate() - 7);
   let streak = 0;
-  let d = new Date();
-  while (true){
-    const key = weekBucket(d).key;
-    if (weekKeys.has(key)){
-      streak++;
-      d.setDate(d.getDate() - 7);
-    } else break;
-  }
+  while (weekKeys.has(weekBucket(d).key)){ streak++; d.setDate(d.getDate() - 7); }
   return streak;
 }
 

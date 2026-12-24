@@ -61,10 +61,15 @@ function sessionVolumeKg(s){
     return a + e.sets.reduce((a2,st) => a2 + setVolumeKg(planEx, st.reps, st.weight), 0);
   }, 0);
 }
+// Kalenderwoche nach ISO 8601 (Mo–So, KW 1 enthält den ersten Donnerstag des Jahres). Gerechnet
+// wird mit reinen Kalendertagen in UTC — unabhängig von Uhrzeit und Zeitumstellung. Das Jahr ist
+// das WOCHENjahr: Der 1.1.2027 gehört noch zu KW 53 von 2026.
 function weekBucket(d){
-  const onejan = new Date(d.getFullYear(), 0, 1);
-  const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-  return { key: `${d.getFullYear()}-W${week}`, label: `KW ${week}`, sortKey: d.getFullYear()*100 + week };
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); // Donnerstag derselben Woche
+  const year = t.getUTCFullYear();
+  const week = Math.ceil(((t - Date.UTC(year, 0, 1)) / 86400000 + 1) / 7);
+  return { key: `${year}-W${week}`, label: `KW ${week}`, sortKey: year*100 + week };
 }
 const MONTH_SHORT_NAMES = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 function monthShortLabel(d){

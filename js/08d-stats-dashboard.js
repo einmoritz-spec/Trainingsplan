@@ -111,27 +111,14 @@ function dashTileHTML(t){
   </div>`;
 }
 
-// Serie: aufeinanderfolgende Kalenderwochen (Mo–So) mit mind. einer Einheit, rückwärts ab
-// der aktuellen Woche — eine noch leere aktuelle Woche unterbricht die Serie nicht.
-function dashWeekStreak(list){
-  const weekStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.getTime(); };
-  const weeks = new Set(list.map(s => weekStart(s.date)));
-  let cur = weekStart(new Date());
-  if (!weeks.has(cur)) cur -= 7 * DASH_DAY;
-  let n = 0;
-  while (weeks.has(cur)){ n++; cur -= 7 * DASH_DAY; }
-  return n;
-}
-
 function dashboardHeroHTML(){
   const now = Date.now();
-  const all = sessionsForStats();
   const last30 = dashSessionsBetween(now - 30 * DASH_DAY, now + DASH_DAY);
   const prev30 = dashSessionsBetween(now - 60 * DASH_DAY, now - 30 * DASH_DAY);
   const count = last30.length;
   const { diff, label } = dashPctDelta(count, prev30.length);
   const perWeek = count / (30 / 7);
-  const streak = dashWeekStreak(all);
+  const streak = computeWeekStreak();
   const days = new Set(last30.map(s => { const d = new Date(s.date); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }));
   const strip = Array.from({ length: 30 }, (_, i) => {
     const d = new Date(now - (29 - i) * DASH_DAY);
