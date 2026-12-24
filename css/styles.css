@@ -2398,6 +2398,16 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
   padding:12px; margin-top:14px; cursor:pointer;
 }
 .ft-copy-prev-btn:active{ opacity:0.7; }
+/* Essensliste einfügen (15g-food-json.js) */
+.ft-list-note{ font-size:0.85rem; color:var(--muted); line-height:1.4; margin-bottom:12px; }
+.ft-section-label + .ft-list-note{ margin:-4px 2px 4px; }
+.ft-list-row{ display:flex; justify-content:space-between; gap:12px; padding:10px 2px; border-bottom:1px solid var(--border); }
+.ft-list-row.is-duplicate{ opacity:0.55; }
+.ft-list-name{ font-weight:600; font-size:0.92rem; overflow-wrap:anywhere; }
+.ft-list-kcal{ font-weight:600; font-size:0.92rem; white-space:nowrap; }
+.ft-list-error{ color:var(--danger); font-size:0.88rem; line-height:1.4; margin-top:12px; }
+.ft-list-error:empty{ display:none; }
+#ftListText{ resize:vertical; }
 
 /* Ballaststoffe/Zucker/Salz — bewusst NICHT Teil der .summary-card oben (siehe
    renderFoodTracker()), sondern als kleine, unauffällige Zeile ganz unten nach den

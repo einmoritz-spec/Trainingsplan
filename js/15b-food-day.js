@@ -58,6 +58,7 @@ function renderFoodTracker(navDirection){
       ${softFoodSummaryHTML(totals)}
       ${copyPrevBtnHTML}
       <div class="soft-card soft-meals">${FT_MEAL_KEYS.map(ftMealHTML).join('')}</div>
+      ${ftFoodListButtonHTML()}
       ${softFoodMicroHTML()}
       ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
       ${extraNutrientsHTML}
@@ -89,6 +90,7 @@ function renderFoodTracker(navDirection){
       </div>
       ${copyPrevBtnHTML}
       ${FT_MEAL_KEYS.map(ftMealHTML).join('')}
+      ${ftFoodListButtonHTML()}
       ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
       ${extraNutrientsHTML}
     </div>
@@ -101,6 +103,7 @@ function renderFoodTracker(navDirection){
   document.getElementById('settingsBtn').onclick = ftOpenSettingsSheet;
   const copyPrevBtn = document.getElementById('ftCopyPrevBtn');
   if (copyPrevBtn) copyPrevBtn.onclick = ftOpenCopyPrevDayPrompt;
+  document.getElementById('ftFoodListBtn').onclick = () => ftOpenFoodListSheet();
   FT_MEAL_KEYS.forEach(meal=>{
     document.getElementById('addBtn_'+meal).onclick = (ev)=>{ ev.stopPropagation(); goFtAddFood(meal); };
     const splitBtn = document.getElementById('splitBtn_'+meal);
@@ -373,7 +376,8 @@ function ftMealHTML(meal){
 function ftFoodRowHTML(meal, e){
   // Manueller Schnelleintrag (siehe ftOpenQuickMacroEntryPrompt()) hat kein Gramm/Stück — dafür
   // gibt es kein "Lebensmittel pro 100g", auf das amountG sich beziehen könnte.
-  const qty = e.kind === 'manual' ? 'Manuell eingetragen' : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${e.amountG} g`);
+  // Einträge aus einer Essensliste (15g-food-json.js) bringen eine geschätzte Menge mit.
+  const qty = e.kind === 'manual' ? (e.amountG ? `ca. ${e.amountG} g` : 'Manuell eingetragen') : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${e.amountG} g`);
   return `
     <div class="food-row" data-entry-id="${e.id}" data-meal="${meal}"${e.kind === 'manual' ? ' data-manual="1"' : ''}>
       <div class="food-row-main">
@@ -600,13 +604,13 @@ function ftOpenEditManualEntryPrompt(meal, entryId){
         <div class="field-label" style="margin-top:0;">Bezeichnung</div>
         <input class="text-input" id="ftQuickMacroName" value="${ftEscapeHTML(entry.name)}">
         <div class="field-label">kcal</div>
-        <input class="text-input" id="ftQuickMacroKcal" type="number" inputmode="decimal" value="${ftFormatNum(entry.kcal)}">
+        <input class="text-input" id="ftQuickMacroKcal" type="number" inputmode="decimal" value="${ftRound1(entry.kcal)}">
         <div class="field-label">Protein (g)</div>
-        <input class="text-input" id="ftQuickMacroP" type="number" inputmode="decimal" value="${ftFormatNum(entry.p)}">
+        <input class="text-input" id="ftQuickMacroP" type="number" inputmode="decimal" value="${ftRound1(entry.p)}">
         <div class="field-label">Kohlenhydrate (g)</div>
-        <input class="text-input" id="ftQuickMacroC" type="number" inputmode="decimal" value="${ftFormatNum(entry.c)}">
+        <input class="text-input" id="ftQuickMacroC" type="number" inputmode="decimal" value="${ftRound1(entry.c)}">
         <div class="field-label">Fett (g)</div>
-        <input class="text-input" id="ftQuickMacroF" type="number" inputmode="decimal" value="${ftFormatNum(entry.f)}">
+        <input class="text-input" id="ftQuickMacroF" type="number" inputmode="decimal" value="${ftRound1(entry.f)}">
         <button class="ft-btn-primary" id="ftQuickMacroSave" style="margin-top:18px">Speichern</button>
         <button class="ft-btn-ghost" id="ftQuickMacroDelete" style="color:var(--accent-2); border-color:var(--accent-2);">Löschen</button>
       </div>
@@ -1634,7 +1638,7 @@ function ftSessionsOnDay(iso){
   });
 }
 function ftEntryQtyText(e){
-  if (e.kind === 'manual') return 'manuell';
+  if (e.kind === 'manual') return e.amountG ? `ca. ${e.amountG} g` : 'manuell';
   return e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${e.amountG} g`;
 }
 async function ftExportDaySnapshotPdf(){

@@ -1515,6 +1515,10 @@ function renderSettings(){
     reader.onload = async () => {
       try{
         const data = JSON.parse(reader.result);
+        if (data && data.type === 'essensliste'){ // siehe 15g-food-json.js
+          alert('Das ist eine Essensliste, kein Backup. Öffne den Essenstracker und tippe dort auf „Essensliste einfügen“.');
+          return;
+        }
         const check = validateFullExportPayload(data);
         if (!check.valid){
           alert('Diese Datei sieht nicht wie ein gültiger Export dieser App aus:\n\n' + check.errors.join('\n'));

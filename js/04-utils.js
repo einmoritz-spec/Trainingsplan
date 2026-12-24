@@ -746,7 +746,9 @@ const FOOD_TRACKER_SCRIPT_URLS = [
   'js/data/food-data.js', 'js/15a-food-core.js', 'js/15b-food-day.js',
   'js/15c-food-add.js', 'js/15d-food-stats.js',
   // Vitamine & Mineralstoffe (Datenbasis + Auswertung) — braucht Funktionen aus 15a–15d.
-  'js/data/micro-data.js', 'js/15e-food-micros.js', 'js/15f-food-supplements.js',
+  'js/data/micro-data.js', 'js/15e-food-micros.js',
+  'js/15g-food-json.js', // Essensliste einfügen; 15f muss die letzte Datei bleiben (siehe unten)
+  'js/15f-food-supplements.js',
 ];
 let foodTrackerScriptsLoadPromise = null;
 function ensureFoodTrackerScriptsLoaded(){
