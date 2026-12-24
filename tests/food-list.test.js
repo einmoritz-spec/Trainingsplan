@@ -37,3 +37,35 @@ test('Dublette nur bei gleichem Tag, gleicher Mahlzeit, Name und kcal', () => {
   assert.equal(ftListIsDuplicate({ ...pizza, kcal: 700 }, days), false);
   assert.equal(ftListIsDuplicate({ ...pizza, date: '2026-12-23' }, days), false);
 });
+
+// Eingefügte Gerichte erneut eintragen: "Zuletzt" und Suche
+const { ftManualDishes, ftMergeByTime } = loadFunctions('15g-food-json.js', ['ftManualDishes', 'ftMergeByTime']);
+const manual = (id, name, ts, kcal = 500) => ({ id, name, ts, kcal, kind: 'manual' });
+const names = list => list.map(d => d.name);
+
+test('Gerichte: neueste zuerst, gleicher Name nur einmal mit den neuesten Werten', () => {
+  const dishes = ftManualDishes({
+    '2026-12-23': { lunch: [manual('a', 'Pizza', 10, 700)], dinner: [manual('b', 'Döner', 20)] },
+    '2026-12-24': { lunch: [manual('c', 'pizza ', 30, 850)] },
+  });
+  assert.deepEqual(dishes.map(d => d.entry.id), ['c', 'b']);
+  assert.equal(dishes[0].entry.kcal, 850);
+});
+test('Gerichte: Lebensmittel und Mahlzeit-Gruppen zählen nicht dazu', () => {
+  const day = { lunch: [{ id: 'x', name: 'Reis', sourceFoodId: 'b_1', ts: 5 }, { id: 'y', name: 'Porridge', kind: 'mealGroup', items: [], ts: 6 }] };
+  assert.deepEqual(ftManualDishes({ '2026-12-24': day }), []);
+});
+test('Gerichte: auf eine Mahlzeit beschränkbar, auch wenn sie am Tag fehlt', () => {
+  const days = { '2026-12-23': { lunch: [manual('a', 'Pizza', 10)] }, '2026-12-24': { dinner: [manual('b', 'Döner', 20)] } };
+  assert.deepEqual(names(ftManualDishes(days, 'lunch')), ['Pizza']);
+});
+test('Gerichte aus derselben Liste: jüngerer Tag zuerst', () => {
+  const days = { '2026-12-22': { lunch: [manual('a', 'Alt', 10)] }, '2026-12-23': { lunch: [manual('b', 'Neu', 10)] } };
+  assert.deepEqual(names(ftManualDishes(days)), ['Neu', 'Alt']);
+});
+test('Zuletzt: Gerichte nach Zeit einsortiert, Reihenfolge der Lebensmittel bleibt', () => {
+  const foods = [{ id: 'f1', name: 'Skyr' }, { id: 'f2', name: 'Reis' }, { id: 'f3', name: 'Uralt' }];
+  const dishes = [{ name: 'Pizza', t: 40 }, { name: 'Döner', t: 15 }];
+  assert.deepEqual(names(ftMergeByTime(foods, dishes, { f1: 30, f2: 10 })), ['Pizza', 'Skyr', 'Döner', 'Reis', 'Uralt']);
+  assert.deepEqual(names(ftMergeByTime([], dishes, {})), ['Pizza', 'Döner']);
+});

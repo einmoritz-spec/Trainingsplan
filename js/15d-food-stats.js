@@ -506,7 +506,7 @@ function renderFoodStats(){
   const kd = dashPctDelta(actualPeriodKcal || null, prevAvg);
   const prevLbl = { week: 'zur Vorwoche', month: 'zum Vormonat', quarter: 'zum Vorquartal', year: 'zum Vorjahr' }[ftStatsPeriod] || '';
   const heroHTML = `<div class="dash-hero ft-hero">
-    <div class="dash-hero-top"><span class="dash-title">${isDay ? 'Heute' : `Ø pro Tag · ${FT_PERIOD_LABELS[ftStatsPeriod]}`}</span>${kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${prevLbl}`) : ''}</div>
+    <div class="dash-hero-top"><span class="dash-title">${isDay ? 'Heute' : `Ø pro Tag · ${FT_PERIOD_LABELS[ftStatsPeriod]}`}</span>${kd.label ? dashDeltaHTML(kd.diff, `${kd.label} ${prevLbl}`, dashGoalTone(actualPeriodKcal, prevAvg, kcalGoal)) : ''}</div>
     <div class="ft-hero-body">
       <div class="ft-ring"><svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--surface-2)" stroke-width="11"/><circle cx="56" cy="56" r="${ringR}" fill="none" stroke="var(--carbs)" stroke-width="11" stroke-linecap="round" stroke-dasharray="${(ringC * ringPct).toFixed(1)} ${ringC.toFixed(1)}" transform="rotate(-90 56 56)"/></svg>
         <div class="ft-ring-c"><b>${actualPeriodKcal.toLocaleString('de-DE')}</b><span>${kcalGoal ? `von ${kcalGoal.toLocaleString('de-DE')}` : 'kcal'}</span></div></div>

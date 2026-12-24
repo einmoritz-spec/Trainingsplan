@@ -40,7 +40,7 @@ function dashFoodHeroHTML(){
   const labels = isos.map(iso => `<span${iso === today ? ' class="today"' : ''}>${ftParseISO(iso).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span>`).join('');
   const goalLine = goal ? `<div class="dash-food-goal" style="bottom:${(goal / max * 100).toFixed(1)}%"><em>${dashFmt(goal)}</em></div>` : '';
   return `<div class="dash-hero dash-food-hero" id="cardFoodHero" role="button" tabindex="0">
-    <div class="dash-hero-top"><span class="dash-title">Ernährung<span class="dash-sub">letzte 7 Tage</span></span><span class="dash-food-top-right">${label ? dashDeltaHTML(diff, label + ' zur Vorwoche') : ''}${DASH_CHEVRON}</span></div>
+    <div class="dash-hero-top"><span class="dash-title">Ernährung<span class="dash-sub">letzte 7 Tage</span></span><span class="dash-food-top-right">${label ? dashDeltaHTML(diff, label + ' zur Vorwoche', dashGoalTone(avgKcal, prevKcal, goal)) : ''}${DASH_CHEVRON}</span></div>
     <div class="dash-hero-nums">
       <div class="dash-value dash-hero-value">${dashFmt(avgKcal)}<span class="dash-unit">kcal / Tag</span></div>
       <div class="dash-hero-small"><b>${dashFmt(avgP)} g</b><span>Protein</span></div>

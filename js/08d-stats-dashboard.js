@@ -29,16 +29,28 @@ function dashFmt(v, digits = 0){
   return v.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-// Veränderungs-Chip (▲ grün / ▼ rot). invert: bei Körpergewicht ist "weniger" neutral-positiv
-// nicht automatisch gut — daher bekommt es einfach die Richtungsfarbe ohne Wertung (rot = runter).
-function dashDeltaHTML(diff, label){
+// Veränderungs-Chip. Der Pfeil zeigt immer die Richtung, die Farbe die Wertung: ohne tone gilt
+// "mehr ist besser" (▲ grün / ▼ rot, z. B. Volumen). Wo das nicht stimmt, gibt der Aufrufer
+// 'good' | 'bad' | 'flat' vor — Körpergewicht: 'flat' (die App kennt kein Wunschgewicht),
+// gegessene Kalorien: dashGoalTone().
+function dashDeltaHTML(diff, label, tone){
   if (diff == null || !isFinite(diff) || label == null) return '';
   if (Math.abs(diff) < 1e-9) return `<span class="dash-delta dash-delta-flat">± 0</span>`;
   const up = diff > 0;
   const tri = up
     ? '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 1l3 5H1z" fill="currentColor"/></svg>'
     : '<svg width="8" height="8" viewBox="0 0 8 8" aria-hidden="true"><path d="M4 7L1 2h6z" fill="currentColor"/></svg>';
-  return `<span class="dash-delta ${up ? 'dash-delta-up' : 'dash-delta-down'}">${tri}${label}</span>`;
+  const cls = { good: 'dash-delta-up', bad: 'dash-delta-down', flat: 'dash-delta-flat' }[tone || (up ? 'good' : 'bad')];
+  return `<span class="dash-delta ${cls}">${tri}${label}</span>`;
+}
+// Wertung einer Veränderung gegenüber einem Tagesziel: näher dran = gut, weiter weg = schlecht.
+// Bis 5 % neben dem Ziel gilt als erreicht. Ohne Ziel keine Wertung.
+function dashGoalTone(cur, prev, goal){
+  if (!goal || cur == null || prev == null) return 'flat';
+  const off = Math.abs(cur - goal), offPrev = Math.abs(prev - goal);
+  if (off <= goal * 0.05) return 'good';
+  if (off === offPrev) return 'flat';
+  return off < offPrev ? 'good' : 'bad';
 }
 function dashPctDelta(cur, prev){
   if (cur == null || prev == null || !prev) return { diff: null, label: null };
@@ -199,7 +211,7 @@ function dashboardTiles(){
     tiles.push({
       id: 'cardBodyWeight', title: 'Körpergewicht', sub: 'aktuell',
       value: dashFmt(latest.weight, 1), unit: 'kg',
-      delta: ref === latest ? '' : dashDeltaHTML(bwDiff, `${formatGermanNumber(Math.abs(bwDiff))} kg`),
+      delta: ref === latest ? '' : dashDeltaHTML(bwDiff, `${formatGermanNumber(Math.abs(bwDiff))} kg`, 'flat'),
       chart: dashSparkline(bwLog.slice(-10).map(e => e.weight), isSoftStyle() ? cssVar('--accent') : muscleGroupColor('Schultern')),
       go: () => goBodyWeightChart()
     });
