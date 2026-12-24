@@ -51,10 +51,8 @@ function softHomeHTML({ backupReminderHTML, foodOn }){
   `;
 }
 
-// Wochenleiste: Jeder Tag ist ein Kanal, der sich mit der Trainingsdauer füllt. Voll ist er bei
-// 90 Minuten; der Mindeststand sorgt dafür, dass die Tageszahl immer in der Flüssigkeit steht.
-// Eine eigene Kachelfarbe der Trainingsart färbt auch hier.
-const SOFT_WEEK_FULL_SEC = 90 * 60;
+// Wochenleiste: sieben Plätze in einer gefrästen Rinne. An Trainingstagen liegt darin eine Scheibe,
+// dieselbe wie im Kalender (Monatsübersicht), auf Wunsch in der eigenen Kachelfarbe.
 function softWeekDaysHTML(monday){
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -65,19 +63,16 @@ function softWeekDaysHTML(monday){
     const cls = ['week-strip-day'];
     if (d.getTime() === today.getTime()) cls.push('week-strip-day-today');
     if (d > today) cls.push('week-strip-day-future');
-    let fill = '', style = '';
+    let style = '';
     if (onDay.length){
       cls.push('week-strip-day-on');
-      const sec = onDay.reduce((sum, s) => sum + (s.durationSec || 0), 0);
-      const level = Math.max(46, Math.min(92, sec / SOFT_WEEK_FULL_SEC * 92));
       const tile = currentTileColor(onDay[onDay.length - 1].mode);
-      if (tile) style = `--day:linear-gradient(${tile.hex},${tile.hex});--surf:color-mix(in srgb, ${tile.hex} 70%, white);--day-fg:${contrastTextColor(tile.hex)};`;
-      fill = `<i class="week-fill" style="height:${level.toFixed(0)}%"></i>`;
+      if (tile) style = `--day:${tile.hex};--day-fg:${contrastTextColor(tile.hex)};`;
     }
     return `
       <div class="${cls.join(' ')}" style="${style}">
         <div class="week-strip-label">${label}</div>
-        <div class="week-cell">${fill}<span class="week-num">${d.getDate()}</span></div>
+        <div class="week-cell"><span class="week-num">${d.getDate()}</span></div>
       </div>`;
   }).join('');
 }
