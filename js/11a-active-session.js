@@ -69,6 +69,13 @@ function buildEntry(ex, importedSets){
 // und in renderActive() genutzt, um im "Übung hinzufügen"-Dialog die zum laufenden Training
 // passenden Muskelgruppen-Akkordeons direkt aufgeklappt zu zeigen (siehe defaultOpenAddExerciseGroups()).
 function startSession(exerciseList, importedSession, mode, variant){
+  // Läuft schon ein Training, wird es NIE stillschweigend ersetzt (die abgehakten Sätze wären
+  // sonst weg): erst fragen, danach mit leerem active hierher zurückkommen.
+  if (active){
+    openRunningSessionPrompt(() => startSession(exerciseList, importedSession, mode, variant));
+    return;
+  }
+  clearInterval(timerHandle);
   clearInterval(restInterval);
   restState = null;
   addExerciseOpen = false;
@@ -108,15 +115,6 @@ function repeatSession(session){
   if (!exerciseList.length){
     alert('Keine der Übungen aus dieser Einheit ist noch in deinem Plan vorhanden.');
     return;
-  }
-  if (active){
-    if (!confirm('Es läuft bereits ein Training. Dieses verwerfen und die alte Einheit erneut starten?')) return;
-    clearInterval(timerHandle);
-    clearInterval(restInterval);
-    restState = null;
-    active = null;
-    releaseTrainingWakeLock();
-    persistActiveSession();
   }
   startSession(exerciseList);
 }

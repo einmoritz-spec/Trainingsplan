@@ -375,8 +375,8 @@ function openDayTrainingPopup(year, month, day, skipPush){
     const stats = [
       { value: exercises, label: 'Übungen', color: null },
       { value: sets, label: 'Sätze', color: null },
-      { value: starCount, label: 'Rekorde', color: (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--accent') : '#d9c74a' },
-      { value: improvedCount, label: 'Verbessert', color: (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--improve') : '#7cc576' },
+      { value: starCount, label: 'Rekorde', color: cssVar('--record') },
+      { value: improvedCount, label: 'Verbessert', color: cssVar('--improve') },
     ].filter(s => s.value > 0);
     // RPE separat angehängt statt mit ins obige Array + filter() — deren Filter prüft "> 0",
     // was für einen (immer positiven) RPE-Wert zwar unschädlich wäre, aber inhaltlich nicht
@@ -625,9 +625,7 @@ function renderMonthOverview(){
   const yearAccordionsHTML = pastYearsWithSessions.map(yearAccordionHTML).join('');
 
   app.innerHTML = `
-    <div class="back-row month-overview-back-sticky" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    <div class="month-overview-back-sticky">${sdHeaderHTML('Kalender')}</div>
     ${yearAccordionsHTML}
     <div id="monthOverviewList"></div>
     <div class="month-overview-sentinel" id="monthOverviewSentinel"></div>
@@ -854,8 +852,14 @@ function computeMonthReportData(year, month){
   // anzeigen, um keine irreführenden "+3"-Sprünge ab dem allerersten Monat zu zeigen).
   let prevYear = year, prevMonth = month - 1;
   if (prevMonth < 0){ prevMonth = 11; prevYear -= 1; }
+  // Laufender Monat: nur mit demselben Zeitraum des Vormonats vergleichen (z. B. 1.–12.), sonst
+  // stünde bis Monatsende fast immer ein Minus da. Am letzten Tag zählt der ganze Vormonat.
+  const today = new Date();
+  const isRunningMonth = year === today.getFullYear() && month === today.getMonth()
+    && today.getDate() < new Date(year, month + 1, 0).getDate();
   const prevMonthSessionsAll = sessions.filter(s => {
     const sd = new Date(s.date);
+    if (isRunningMonth && sd.getDate() > today.getDate()) return false;
     return sd.getFullYear() === prevYear && sd.getMonth() === prevMonth;
   });
   const prevMonthSessions = sessionsForStats(prevMonthSessionsAll);
@@ -919,7 +923,6 @@ function renderMonthReport(year, month){
   } = computeMonthReportData(year, month);
   const now = new Date();
   const titleYear = year !== now.getFullYear() ? ` ${year}` : '';
-  const accent = cssVar('--accent');
 
   // Essenstracker-Monatswerte für DENSELBEN Monat — nutzt ftComputeMonthStats() 1:1 aus
   // 15-food-tracker.js (dieselbe Berechnung wie auf der Essenstracker-Statistikseite), damit
@@ -931,10 +934,10 @@ function renderMonthReport(year, month){
   const foodCardHTML = (foodStats && foodStats.count) ? `
     <div class="month-report-card">
       <div class="month-report-card-title">Ernährung Ø/Tag</div>
-      <div class="macro-row" style="margin-top:4px; gap:16px; flex-wrap:wrap;">
-        <div class="macro"><div><span class="macro-val">${foodStats.avgKcal}</span></div><div class="macro-label">kcal</div></div>
+      <div class="macro-row month-report-macros">
+        <div class="macro"><div><span class="macro-val">${foodStats.avgKcal.toLocaleString('de-DE')}</span></div><div class="macro-label">kcal</div></div>
         <div class="macro"><div><span class="macro-dot" style="background:var(--protein)"></span><span class="macro-val">${foodStats.avgP} g</span></div><div class="macro-label">Protein</div></div>
-        <div class="macro"><div><span class="macro-dot" style="background:var(--carbs)"></span><span class="macro-val">${foodStats.avgC} g</span></div><div class="macro-label">Kohlenhydrate</div></div>
+        <div class="macro"><div><span class="macro-dot" style="background:var(--carbs)"></span><span class="macro-val">${foodStats.avgC} g</span></div><div class="macro-label">Kohlenhydr.</div></div>
         <div class="macro"><div><span class="macro-dot" style="background:var(--fat)"></span><span class="macro-val">${foodStats.avgF} g</span></div><div class="macro-label">Fett</div></div>
       </div>
     </div>
@@ -1018,11 +1021,7 @@ function renderMonthReport(year, month){
   }).join('');
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
-    <h2 class="month-report-title">${MONTH_NAMES_DE[month]}${titleYear} Bericht</h2>
-
+    ${sdHeaderHTML(`Bericht ${MONTH_NAMES_DE[month]}${titleYear}`)}
     <div class="month-report-card">
       <div class="month-report-stat-grid">
         <div class="month-report-stat-cell">
@@ -1038,7 +1037,7 @@ function renderMonthReport(year, month){
           <div class="month-report-stat-label">Gesamtvolumen</div>
         </div>
         <div class="month-report-stat-cell">
-          <div class="month-report-stat-value"${recordCount ? ' style="color:#d9c74a;"' : ''}>${recordCount}</div>
+          <div class="month-report-stat-value"${recordCount ? ' style="color:var(--record);"' : ''}>${recordCount}</div>
           <div class="month-report-stat-label">Neue Rekorde</div>
         </div>
       </div>
@@ -1046,7 +1045,7 @@ function renderMonthReport(year, month){
 
     <div class="month-report-card">
       <div class="month-report-card-title">Wochenverlauf</div>
-      <div class="month-report-chart">${buildBarChart(weeklyPoints, accent, true, 64)}</div>
+      <div class="month-report-chart">${sdBarsHTML(weeklyPoints, 'var(--accent)')}</div>
     </div>
 
     ${foodCardHTML}

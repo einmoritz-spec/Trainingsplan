@@ -317,15 +317,6 @@ function computeHardestExercises(sessionList, minSets){
     .map(([name, b]) => ({ name, avg: Math.round((b.sum / b.count) * 10) / 10, count: b.count }))
     .sort((a, b) => b.avg - a.avg);
 }
-// Bewegtes Gewicht (kg) einer Session, unabhängig von Rekorden/Anzeigefiltern — reiner
-// Rohwert Wdh × Gewicht über alle Sätze, Basis für den Effizienz-Trend unten.
-function sessionVolumeKgRaw(session){
-  let vol = 0;
-  (session.entries || []).forEach(e => (e.sets || []).forEach(st => {
-    if (typeof st.reps === 'number' && typeof st.weight === 'number') vol += st.reps * st.weight;
-  }));
-  return vol;
-}
 // Effizienz-Trend: bewegtes Gewicht PRO RPE-Punkt, je Einheit — steigt dieser Wert über die
 // Zeit, bewegt man bei gleicher empfundener Anstrengung mehr Gewicht (echter Fortschritt,
 // unabhängig von reiner Zunahme der Trainingshärte). Nur Einheiten mit sowohl Volumen als auch
@@ -336,7 +327,7 @@ function computeEfficiencyPoints(sessionList){
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .map(s => {
       const avg = avgRpeForSessions([s]);
-      const vol = sessionVolumeKgRaw(s);
+      const vol = sessionVolumeKg(s);
       if (avg == null || !vol) return null;
       return { label: shortDate(s.date), value: Math.round(vol / avg), date: s.date };
     })
@@ -387,9 +378,13 @@ function effectiveSetWeight(planEx, setWeight){
 // effectiveSetWeight() direkt auf und bleiben unverdoppelt, weil sie die Kraftfähigkeit bzw.
 // das tatsächlich gehobene Gewicht auf EINER Seite beschreiben, nicht die Gesamtarbeit.
 function setVolumeKg(planEx, reps, weight){
-  const r = reps || 0, w = weight || 0;
-  if (!r || !w) return 0;
-  const vol = r * effectiveSetWeight(planEx, w);
+  const r = reps || 0;
+  if (!r) return 0;
+  // Leeres Gewichtsfeld: bei Eigenkörpergewicht-Übungen heißt das "ohne Zusatzgewicht" (Körper-
+  // gewicht zählt), bei allen anderen "nicht erfasst". Eine eingetragene 0 an unterstützten
+  // Geräten (Klimmzugmaschine) heißt "ohne Unterstützung", also volles Körpergewicht.
+  if ((weight === null || weight === undefined || weight === '') && !(planEx && planEx.bodyweightExercise)) return 0;
+  const vol = r * effectiveSetWeight(planEx, weight || 0);
   return (planEx && planEx.unilateral) ? vol * 2 : vol;
 }
 
@@ -615,7 +610,7 @@ const RPE_HIGH_THRESHOLD = 9;
 const RPE_NEUTRAL = (RPE_MIN + RPE_MAX) / 2;
 function fmtRpe(rpe){
   if (rpe === null || rpe === undefined || isNaN(rpe)) return '';
-  return Number.isInteger(rpe) ? String(rpe) : rpe.toFixed(1);
+  return Number.isInteger(rpe) ? String(rpe) : formatGermanNumber(rpe.toFixed(1));
 }
 
 /* ---------------------------------------------------

@@ -46,7 +46,7 @@ function formatSetsLine(entry, planEx){
     if (isBodyweightType && !s.weight){
       return `${s.reps} Wdh`;
     }
-    return `${s.reps}×${s.weight ?? 0}kg`;
+    return `${s.reps}×${formatGermanNumber(s.weight ?? 0)}kg`;
   }).join(' · ');
 }
 
@@ -61,10 +61,15 @@ function sessionVolumeKg(s){
     return a + e.sets.reduce((a2,st) => a2 + setVolumeKg(planEx, st.reps, st.weight), 0);
   }, 0);
 }
+// Kalenderwoche nach ISO 8601 (Mo–So, KW 1 enthält den ersten Donnerstag des Jahres). Gerechnet
+// wird mit reinen Kalendertagen in UTC — unabhängig von Uhrzeit und Zeitumstellung. Das Jahr ist
+// das WOCHENjahr: Der 1.1.2027 gehört noch zu KW 53 von 2026.
 function weekBucket(d){
-  const onejan = new Date(d.getFullYear(), 0, 1);
-  const week = Math.ceil((((d - onejan) / 86400000) + onejan.getDay() + 1) / 7);
-  return { key: `${d.getFullYear()}-W${week}`, label: `KW ${week}`, sortKey: d.getFullYear()*100 + week };
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); // Donnerstag derselben Woche
+  const year = t.getUTCFullYear();
+  const week = Math.ceil(((t - Date.UTC(year, 0, 1)) / 86400000 + 1) / 7);
+  return { key: `${year}-W${week}`, label: `KW ${week}`, sortKey: year*100 + week };
 }
 const MONTH_SHORT_NAMES = ['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
 function monthShortLabel(d){
@@ -96,18 +101,13 @@ function aggregateSessions(getValue, period){
 // "0 kg"-Punkt in den Beine-Verlauf einfließen. Ein solcher Nullpunkt sieht in der Line-Chart
 // wie ein Einbruch aus (und verfälscht das Delta in chartAccordionHTML, z. B. "-8.983 kg",
 // obwohl die Gruppe einfach nicht trainiert wurde) statt korrekt als "keine Daten" behandelt zu
-// werden. Maßgeblich ist, ob die Muskelgruppe in der Session mit einem Satz vorkam, der
-// TATSÄCHLICH Gewicht bewegt hat (reps UND weight gesetzt) — reine Körpergewichtsübungen ohne
-// Gewichtseingabe (z. B. Rückenstrecker an einem sonst reinen Beintag) zählen bewusst NICHT als
-// "Gruppe trainiert", sonst erzeugt genau so ein Satz einen echten 0-kg-Punkt im Verlauf der
-// Gruppe, der wie ein Trainingseinbruch aussieht, obwohl an dem Tag schlicht kein Gewicht für
-// diese Gruppe bewegt wurde. Solche Sessions werden stattdessen ganz aus dem Verlauf dieser
-// Gruppe ausgeklammert.
+// werden. Maßgeblich ist, ob mindestens ein Satz der Gruppe tatsächlich Gewicht bewegt hat
+// (setVolumeKg() > 0, inkl. Körpergewicht).
 function sessionTrainsGroup(s, group){
   return s.entries.some(e => {
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
     if (!exerciseMuscleGroups(planEx).includes(group)) return false;
-    return (e.sets || []).some(st => st.reps && st.weight);
+    return (e.sets || []).some(st => setVolumeKg(planEx, st.reps, st.weight) > 0);
   });
 }
 function aggregateSessionsForGroup(group, getValue, period){
@@ -400,7 +400,7 @@ function estimate10RM(weight, reps){
 // abhängig vom aktuell gewählten Anzeige-Modus (activeSetMetricMode) — Volumen dieses
 // Satzes, oder das aus Wdh+Gewicht dieses Satzes geschätzte 1RM/10RM.
 function setMetricValue(reps, weight, planEx, mode){
-  if (!reps || !weight) return null;
+  if (!setVolumeKg(planEx, reps, weight)) return null;
   const effWeight = effectiveSetWeight(planEx, weight);
   if (mode === '1rm') return Math.round(estimate1RM(effWeight, reps));
   if (mode === '10rm') return Math.round(estimate10RM(effWeight, reps));
@@ -578,17 +578,16 @@ function fmtMetricValue(key, value){
   // rundet dabei automatisch auf ganze Sekunden).
   if (key === 'secondsMax' || key === 'secondsAvg') return fmtSec(Math.round(value));
   const rounded = Math.round(value * 10) / 10;
-  const shown = Number.isInteger(rounded) ? rounded : rounded.toFixed(1);
-  return `${shown} ${METRIC_UNITS[key]}`;
+  return `${formatGermanNumber(rounded)} ${METRIC_UNITS[key]}`;
 }
 
-// Zählt, wie viele Kennzahlen bei dieser Session neue Allzeitrekorde waren — das ist
-// der "Stern"-Wert, der in der Zusammenfassung pro Übung bzw. Session angezeigt wird.
-// Zählt sowohl echte Steigerungen gegenüber einem bisherigen Bestwert (allTimePct !== null)
-// als auch Kennzahlen einer Übung, die noch nie zuvor protokolliert wurde (isNewAllTime) —
-// auch ein erstmalig protokollierter Wert ist per Definition der aktuelle Allzeitrekord.
-function countAllTimeRecords(comparison){
-  return Object.values(comparison).filter(m => m.allTimePct !== null || m.isNewAllTime).length;
+// Hat diese Übung in dieser Session mindestens einen Allzeitrekord aufgestellt? Zählt echte
+// Steigerungen gegenüber einem bisherigen Bestwert (allTimePct !== null) und erstmals
+// protokollierte Übungen (isNewAllTime). Bewusst höchstens 1 Rekord PRO ÜBUNG: ein schwererer
+// Satz hebt meist mehrere Kennzahlen zugleich (Gewicht, Volumen, 10RM …), das ist trotzdem nur
+// ein Rekord. Welche Kennzahlen es waren, zeigt die Detailseite der Übung.
+function hasAllTimeRecord(comparison){
+  return Object.values(comparison).some(m => m.allTimePct !== null || m.isNewAllTime);
 }
 
 function renderExerciseSessionDetail(sessionId, exerciseId){
@@ -640,8 +639,7 @@ function renderExerciseSessionDetail(sessionId, exerciseId){
   }
 
   app.innerHTML = `
-    <div class="brand"><h1>Übungsdetail</h1></div>
-    <div class="back-row"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
+    ${sdHeaderHTML('Übungsdetail')}
     <div class="metric-card-header">
       ${img ? `<img class="metric-card-thumb" src="${img}" alt="">` : `<span class="metric-card-thumb-fallback">${initials(name)}</span>`}
       <div>

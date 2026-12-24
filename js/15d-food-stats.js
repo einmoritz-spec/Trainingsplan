@@ -512,7 +512,7 @@ function renderFoodStats(){
         <div class="ft-ring-c"><b>${actualPeriodKcal.toLocaleString('de-DE')}</b><span>${kcalGoal ? `von ${kcalGoal.toLocaleString('de-DE')}` : 'kcal'}</span></div></div>
       <div class="ft-hero-bars">
         ${macroBar('Protein', avgOf('p'), ftGoals.p, 'var(--protein)', maxMacro)}
-        ${macroBar('Kohlenhydrate', avgOf('c'), ftGoals.c, 'var(--carbs)', maxMacro)}
+        ${macroBar('Kohlenhydr.', avgOf('c'), ftGoals.c, 'var(--carbs)', maxMacro)}
         ${macroBar('Fett', avgOf('f'), ftGoals.f, 'var(--fat)', maxMacro)}
       </div>
     </div>

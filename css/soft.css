@@ -350,7 +350,6 @@ html[data-style="soft"] .btn-primary:active{
 html[data-style="soft"] .btn-repeat{ background: var(--orange) !important; color:#fff !important; border:none !important; }
 html[data-style="soft"] .btn-repeat img, html[data-style="soft"] .btn-repeat svg{ filter:none; color:#fff; }
 html[data-style="soft"] .section-label{ font-size:10.5px; font-weight:700; letter-spacing:.13em; margin:26px 6px 12px; }
-html[data-style="soft"] .set-title{ font-size:28px; font-weight:600; letter-spacing:-.025em; }
 html[data-style="soft"] .brand h1{ letter-spacing:-.02em; font-weight:600; }
 html[data-style="soft"] .set-group,
 html[data-style="soft"] .muscle-group{ border-radius:28px !important; }

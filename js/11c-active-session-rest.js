@@ -341,6 +341,60 @@ function openEndSessionConfirmPrompt(onConfirm){
   document.getElementById('endSessionConfirmOk').onclick = () => { close(); onConfirm(); };
 }
 
+// Es läuft schon ein Training und ein neues soll starten (siehe startSession()): weitermachen,
+// das laufende speichern oder verwerfen. startNext() startet danach das gewünschte neue Training.
+function openRunningSessionPrompt(startNext){
+  const existing = document.getElementById('runningSessionOverlay');
+  if (existing) existing.remove();
+  const doneCount = active.entries.reduce((a, e) => a + e.sets.filter(isSavableSet).length, 0);
+
+  const overlay = document.createElement('div');
+  overlay.className = 'add-exercise-overlay centered-overlay';
+  overlay.id = 'runningSessionOverlay';
+  overlay.innerHTML = `
+    <div class="add-exercise-modal" style="max-height:none;">
+      <div class="add-exercise-modal-header">
+        <div class="add-exercise-modal-title">Es läuft noch ein Training</div>
+        <button class="add-exercise-modal-close" id="runningSessionClose" aria-label="Abbrechen">✕</button>
+      </div>
+      <div class="new-exercise-modal-body">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:14px;">${doneCount ? `${doneCount} ${doneCount === 1 ? 'Satz' : 'Sätze'} abgehakt.` : 'Noch kein Satz abgehakt.'}</div>
+        <button class="btn btn-primary" id="runningSessionContinue" type="button" style="margin-bottom:10px;">Weiter trainieren</button>
+        ${doneCount ? '<button class="btn btn-ghost" id="runningSessionSave" type="button" style="margin-bottom:10px;">Speichern und neu starten</button>' : ''}
+        <button class="btn btn-danger" id="runningSessionDiscard" type="button">Verwerfen und neu starten</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  pushOverlayState(remove);
+
+  function remove(){ const el = document.getElementById('runningSessionOverlay'); if (el) el.remove(); }
+  const close = () => { popOverlayStateIfOpen(); remove(); };
+  // Erst weitermachen, wenn das history.back() des Popups wirklich durch ist — sonst landet der
+  // Verlaufseintrag der neuen Trainingsseite auf dem gerade verschwindenden Popup-Eintrag.
+  let chosen = false;
+  const closeThen = (fn) => {
+    if (chosen) return;
+    chosen = true;
+    window.addEventListener('popstate', () => setTimeout(fn, 0), { once: true });
+    close();
+  };
+  document.getElementById('runningSessionClose').onclick = close;
+  overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+  document.getElementById('runningSessionContinue').onclick = () => closeThen(() => { pushView('active'); renderActive(); });
+  const saveBtn = document.getElementById('runningSessionSave');
+  if (saveBtn) saveBtn.onclick = () => closeThen(async () => { await endSession({ stayHere: true }); startNext(); });
+  document.getElementById('runningSessionDiscard').onclick = () => closeThen(() => {
+    clearInterval(timerHandle);
+    clearInterval(restInterval);
+    restState = null;
+    active = null;
+    releaseTrainingWakeLock();
+    persistActiveSession();
+    startNext();
+  });
+}
+
 function openIncompleteSetsPrompt(problems, proceedFn){
   const existing = document.getElementById('incompleteSetsOverlay');
   if (existing) existing.remove();
@@ -378,7 +432,13 @@ function openIncompleteSetsPrompt(problems, proceedFn){
 }
 
 
-async function endSession(){
+// Zählt nur wirklich abgehakte Sätze MIT eingetragenen Werten (siehe endSession()).
+function isSavableSet(s){
+  return s.done === true && Object.entries(s).some(([k,v]) => k !== 'done' && v !== null && v !== undefined && v !== '');
+}
+
+// stayHere: nur speichern, ohne danach zur Zusammenfassung zu wechseln (openRunningSessionPrompt()).
+async function endSession(opts){
   accrueExerciseTime(); // letzte offene Übung bis zum Beenden noch einbuchen
   finalizeCardioStopwatches(active); // noch laufende Kardio-Stoppuhren übernehmen (04b-cardio.js)
   clearInterval(timerHandle);
@@ -414,7 +474,7 @@ async function endSession(){
         // abgehakter Satz ganz ohne jeden Wert (z. B. nur durch Auto-Vorausfüllen entstanden,
         // aber nie wirklich ausgeführt) gilt genauso als nicht existent wie ein nicht
         // abgehakter Satz, statt mit leeren Bindestrichen gespeichert zu werden.
-        sets: e.sets.filter(s => s.done === true && Object.entries(s).some(([k,v]) => k !== 'done' && v !== null && v !== undefined && v !== '')),
+        sets: e.sets.filter(isSavableSet),
         // Wie lange die Übung insgesamt GEÖFFNET war, bis alle Sätze abgehakt waren (siehe
         // accrueExerciseTime()) — Basis für die Zeit-Statistik je Übung/Muskelgruppe.
         timeSpentSec: e._timeSpentSec || 0
@@ -468,6 +528,7 @@ async function endSession(){
   releaseTrainingWakeLock();
   await saveJSON('activeSession', null);
   clearActiveTrainingNotification(); // umgeht persistActiveSession(), daher hier explizit aufräumen
+  if (opts && opts.stayHere) return;
   // "home" ersetzt den bisherigen History-Eintrag (das aktive Training soll beim Zurück-
   // Navigieren nicht wieder auftauchen), die Zusammenfassung bekommt danach aber ihren
   // EIGENEN History-Eintrag (pushView statt replaceView) — sonst hätte "Zurück" von einer

@@ -1,18 +1,16 @@
 /* ---------------------------------------------------
    ABSCHLUSS-SCREEN NACH TRAINING
 --------------------------------------------------- */
+// Serie: aufeinanderfolgende Kalenderwochen (Mo–So) mit mind. einer Einheit, rückwärts ab der
+// aktuellen Woche — eine noch leere aktuelle Woche unterbricht die Serie nicht. Einzige
+// Berechnung dafür, genutzt vom Abschluss-Screen UND vom Statistik-Dashboard.
 function computeWeekStreak(){
-  if (!sessions.length) return 0;
   const weekKeys = new Set(sessions.map(s => weekBucket(new Date(s.date)).key));
+  const now = new Date();
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  if (!weekKeys.has(weekBucket(d).key)) d.setDate(d.getDate() - 7);
   let streak = 0;
-  let d = new Date();
-  while (true){
-    const key = weekBucket(d).key;
-    if (weekKeys.has(key)){
-      streak++;
-      d.setDate(d.getDate() - 7);
-    } else break;
-  }
+  while (weekKeys.has(weekBucket(d).key)){ streak++; d.setDate(d.getDate() - 7); }
   return streak;
 }
 
@@ -62,8 +60,8 @@ function computeSessionTrends(session){
 }
 
 // Ermittelt pro Übung dieser Session (inkl. Zeit-Übungen wie Plank, siehe computeExerciseMetrics),
-// wie viele Kennzahlen einen neuen Allzeitrekord (records) bzw. eine Steigerung zum letzten
-// Mal (improved) darstellen (siehe computeExerciseMetricComparison). Eine Übung gilt als
+// ob sie einen neuen Allzeitrekord (records, 0/1) bzw. eine Steigerung zum letzten
+// Mal (improved, 0/1) enthält (siehe computeExerciseMetricComparison). Eine Übung gilt als
 // Highlight, sobald records > 0 oder improved > 0 ist — unabhängig davon, ob sie zum ersten
 // Mal protokolliert wurde.
 function computeExerciseHighlights(session){
@@ -75,11 +73,9 @@ function computeExerciseHighlights(session){
   session.entries.forEach(e => {
     const result = computeExerciseMetricComparison(session, e.exerciseId);
     if (result && result.current.hasData){
-      const records = countAllTimeRecords(result.comparison);
-      // Eine Kennzahl zählt nur dann als "verbessert" (grün), wenn sie NICHT bereits
-      // ein Allzeitrekord ist (gelb) — ein Allzeitrekord ist per Definition immer auch
-      // eine Verbesserung, soll aber nicht doppelt gezählt/angezeigt werden.
-      const improved = Object.values(result.comparison).filter(m => m.lastPct !== null && m.allTimePct === null && !m.isNewAllTime).length;
+      const records = hasAllTimeRecord(result.comparison) ? 1 : 0;
+      // "Verbessert" (gegenüber dem letzten Mal) nur, wenn die Übung nicht schon als Rekord zählt.
+      const improved = !records && Object.values(result.comparison).some(m => m.lastPct !== null) ? 1 : 0;
       // isNew: Übung wurde noch nie zuvor protokolliert (keine der Kennzahlen hat einen
       // "echten" Allzeitrekord-Prozentwert, aber es gibt trotzdem Rekorde durch isNewAllTime).
       const isNew = !result.hasHistory && records > 0;
@@ -119,7 +115,7 @@ function renderSessionSummary(session){
     const planEx = plan.exercises.find(x => x.id === h.exerciseId);
     const img = planEx && planEx.imageData;
     const setsLine = (planEx && planEx.cardioMachine) ? formatSetsLine({ type: 'time', sets: h.sets }, planEx)
-      : h.isTime ? h.sets.map(s => fmtSec(s.seconds)).join(' · ') : h.sets.map(s => `${s.reps}×${s.weight ?? 0}kg`).join(' · ');
+      : h.isTime ? h.sets.map(s => fmtSec(s.seconds)).join(' · ') : h.sets.map(s => `${s.reps}×${formatGermanNumber(s.weight ?? 0)}kg`).join(' · ');
     return `
       <div class="summary-row" data-exerciseid="${h.exerciseId}" role="button" tabindex="0">
         <div class="summary-row-media">
@@ -128,8 +124,8 @@ function renderSessionSummary(session){
         <div class="summary-row-mid">
           <div class="summary-row-name">${exerciseNameHTML(h.name)}</div>
           <div class="summary-row-meta">${h.sets.length} Sätze
-            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">${h.records}</span>` : ''}
-            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">${h.improved}</span>` : ''}
+            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">Rekord</span>` : ''}
+            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">Verbessert</span>` : ''}
           </div>
           <div class="summary-row-sets">${setsLine || '—'}</div>
         </div>

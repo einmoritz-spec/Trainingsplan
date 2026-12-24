@@ -826,10 +826,7 @@ function renderSettings(){
   const progressStatsBadge = progressStatsHiddenCount ? `${progressStatsHiddenCount} ausgeblendet` : '';
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
-    <div class="set-title">Einstellungen</div>
+    ${sdHeaderHTML('Einstellungen')}
 
     <div class="section-label" style="margin-top:0;">Design</div>
     <div class="muscle-group-header settings-static-row settings-mode-row" style="margin-top:0; margin-bottom:10px;">
@@ -1559,31 +1556,40 @@ function renderSettings(){
   };
 
   document.getElementById('btnReset').onclick = () => {
-    openResetConfirmPrompt(async () => {
-      clearInterval(timerHandle);
-      clearInterval(restInterval);
-      restState = null;
-      active = null;
-      releaseTrainingWakeLock();
-      clearActiveTrainingNotification(); // App-Reset ruft persistActiveSession() nicht auf
-      plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
-      sessions = [];
-      lastPerformance = {};
-      lastExportAt = null;
-      planSearchQuery = '';
-      planGroupOpen = new Set();
-      await saveJSON('plan', plan);
-      await saveAllSessionsBulk(sessions);
-      await saveJSON('lastPerformance', lastPerformance);
-      await deleteJSON('lastExportAt');
-      await saveJSON('activeSession', null);
+    openResetConfirmPrompt(async ({ training, food }) => {
+      if (food){
+        await ftEnsureLoaded();
+        await ftResetAllData();
+      }
+      if (training){
+        clearInterval(timerHandle);
+        clearInterval(restInterval);
+        restState = null;
+        active = null;
+        releaseTrainingWakeLock();
+        clearActiveTrainingNotification(); // App-Reset ruft persistActiveSession() nicht auf
+        // Bleiben die Essensdaten erhalten, bleibt auch der Essenstracker eingeschaltet.
+        const keepFoodTracker = !food && plan.foodTrackerEnabled;
+        plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
+        if (keepFoodTracker) plan.foodTrackerEnabled = true;
+        sessions = [];
+        lastPerformance = {};
+        lastExportAt = null;
+        planSearchQuery = '';
+        planGroupOpen = new Set();
+        await saveJSON('plan', plan);
+        await saveAllSessionsBulk(sessions);
+        await saveJSON('lastPerformance', lastPerformance);
+        await deleteJSON('lastExportAt');
+        await saveJSON('activeSession', null);
+      }
       // Ohne diesen Aufruf blieben --accent/Hell-Dunkel-Klasse auf dem alten, vor dem Reset
       // gewählten Stand stehen — die Einstellungen zeigten zwar korrekt "Dunkel"/"Gelb" als
       // ausgewählt an (da currentThemeMode()/currentAccentColor() ja brav auf die neuen
       // DEFAULT_PLAN-Werte zurückfallen), aber erst ein erneuter Klick auf einen Swatch hätte
       // das auch tatsächlich sichtbar gemacht.
       applyTheme();
-      alert('App wurde zurückgesetzt.');
+      alert(training && food ? 'App wurde zurückgesetzt.' : training ? 'Trainingsdaten wurden gelöscht.' : 'Essensdaten wurden gelöscht.');
       // Als eigene, neu eingereihte Aufgabe geplant (statt direkt aufgerufen): das Schließen
       // des Code-Bestätigungs-Popups vorhin hat bereits ein history.back() ausgelöst, dessen
       // "popstate"-Event noch aussteht und sonst — je nach Timing — NACH diesem Sprung zum
@@ -2112,11 +2118,8 @@ function planCardHTML(ex, i){
 }
 function renderPlanEditor(){
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    ${sdHeaderHTML('Übungen')}
     <div class="ex-all plan-all">
-      <div class="ex-all-head"><h2>Übungen</h2></div>
       <label class="pl-search">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input type="search" id="planSearch" placeholder="Übung oder Muskel suchen" value="${(planSearchQuery || '').replace(/"/g,'&quot;')}" autocomplete="off" enterkeyhint="search">

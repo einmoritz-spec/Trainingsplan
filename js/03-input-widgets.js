@@ -861,6 +861,7 @@ function openBodyWeightPrompt(onSaved){
         </button>
       </div>
       <div class="new-exercise-modal-body">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:14px; line-height:1.45;">Damit rechnet die App das bewegte Gewicht bei Liegestützen, Klimmzügen und ähnlichen Übungen sowie deinen Kalorienverbrauch aus.</div>
         <div class="bodyweight-prompt-field">
           <input type="text" inputmode="decimal" id="bodyWeightPromptInput" enterkeyhint="done" placeholder="z. B. 78,5" class="bodyweight-prompt-input">
           <span class="bodyweight-prompt-unit">kg</span>

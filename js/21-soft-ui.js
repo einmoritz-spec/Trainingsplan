@@ -63,7 +63,7 @@ function softRecentRowHTML(s){
   const title = s.mode && s.mode !== 'frei'
     ? `${modeDisplayLabelHTML(s.mode)}${s.modeVariant ? ' ' + esc(s.modeVariant) : ''}`
     : 'Freies Training';
-  const vol = s.entries.reduce((a, e) => a + e.sets.reduce((b, st) => b + (parseFloat(st.weight) || 0) * (parseFloat(st.reps) || 0), 0), 0);
+  const vol = sessionVolumeKg(s);
   const volTxt = vol >= 1000 ? (vol / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' t' : Math.round(vol) + ' kg';
   return `
     <div class="history-row soft-row" data-id="${s.id}" role="button" tabindex="0" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;">

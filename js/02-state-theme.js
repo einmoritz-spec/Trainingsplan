@@ -264,13 +264,34 @@ function hexToHsv(hex){
 // wählbar ist (Farbpalette in den Einstellungen) und dabei auch sehr dunkle Töne annehmen
 // kann, auf denen fest verdrahteter schwarzer Text (z. B. bei "Training starten") sonst
 // unlesbar wäre.
+function hexLuminance(hex){
+  const lin = i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+}
+// Akzentfarbe ALS SCHRIFT auf hellem Grund: so weit abgedunkelt, bis der Kontrast zu bgHex
+// 4,5:1 erreicht (Gelb auf Weiß wäre sonst kaum lesbar). Flächen und Rahmen behalten --accent.
+// Auf dunklem Grund null: dort bleibt die Schrift in der Akzentfarbe selbst.
+function accentInkColor(accentHex, bgHex){
+  const bgLum = hexLuminance(bgHex);
+  if (bgLum < 0.4) return null;
+  const { h, s, v } = hexToHsv(accentHex);
+  let hex = accentHex;
+  for (let val = v; val > 0 && (bgLum + 0.05) / (hexLuminance(hex) + 0.05) < 4.5; val -= 2) hex = hsvToHex(h, s, val);
+  return hex;
+}
+// Setzt bzw. entfernt --accent-ink (genutzt von applyTheme() und ftApplyTheme()). Gemessen wird
+// gegen --surface-2, die dunkelste Fläche, auf der Akzentschrift steht.
+function syncAccentInk(accentHex, surface2Hex){
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  const ink = accentInkColor(accentHex, surface2Hex || (isLight ? '#ececea' : '#24272c'));
+  if (ink && !isSoftStyle()) document.documentElement.style.setProperty('--accent-ink', ink);
+  else document.documentElement.style.removeProperty('--accent-ink');
+}
 function contrastTextColor(hex){
-  const r = parseInt(hex.slice(1,3), 16) / 255;
-  const g = parseInt(hex.slice(3,5), 16) / 255;
-  const b = parseInt(hex.slice(5,7), 16) / 255;
-  const lin = c => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-  const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > currentAccentContrastThreshold() ? '#121316' : '#ffffff';
+  return hexLuminance(hex) > currentAccentContrastThreshold() ? '#121316' : '#ffffff';
 }
 
 // Leitet aus einer frei gewählten Hintergrundfarbe eine dazu passende Karten-/Rahmenfarben-
@@ -479,6 +500,7 @@ function applyTheme(){
     root.removeProperty('--surface-2');
     root.removeProperty('--border');
   }
+  syncAccentInk(accentHex, bgColor && deriveSurfaceColors(bgColor.hex).surface2);
   const soft = applySoftStyle(currentThemeMode());
   applyFontFamily();
   syncStatusBarColor(soft || bgColor);
@@ -1757,6 +1779,7 @@ function openTrainingToolsPrompt(entry, planEx){
   }
 }
 
+// onConfirm({training, food}) — welche der beiden Datenbereiche gelöscht werden sollen.
 function openResetConfirmPrompt(onConfirm){
   const existing = document.getElementById('resetConfirmOverlay');
   if (existing) existing.remove();
@@ -1771,7 +1794,10 @@ function openResetConfirmPrompt(onConfirm){
         <button class="add-exercise-modal-close" id="resetConfirmClose" aria-label="Abbrechen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <div style="display:flex; justify-content:center; margin-bottom:14px;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">Was soll gelöscht werden? Das lässt sich nicht rückgängig machen.</div>
+        <label class="reset-choice"><input type="checkbox" id="resetTraining" checked><span><b>Training</b><small>Plan, Übungen, Einheiten und Einstellungen</small></span></label>
+        <label class="reset-choice"><input type="checkbox" id="resetFood" checked><span><b>Essen</b><small>Einträge, Ziele, eigene Lebensmittel und Mahlzeiten</small></span></label>
+        <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0; font-size:13px; color:var(--muted);">Zum Bestätigen eingeben:
           <span style="background:var(--surface-2); color:var(--text); padding:6px 14px; border-radius:8px; font-family:monospace; font-size:16px; letter-spacing:4px;">0000</span>
         </div>
         <input type="tel" inputmode="numeric" id="resetConfirmInput" placeholder="Code" style="width:100%; padding:12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:16px; letter-spacing:4px; text-align:center;">
@@ -1788,15 +1814,20 @@ function openResetConfirmPrompt(onConfirm){
   function remove(){ const el = document.getElementById('resetConfirmOverlay'); if (el) el.remove(); }
   const close = () => { popOverlayStateIfOpen(); remove(); };
   const input = document.getElementById('resetConfirmInput');
-  input.focus();
+  const trainingBox = document.getElementById('resetTraining');
+  const foodBox = document.getElementById('resetFood');
+  const syncSubmit = () => { document.getElementById('resetConfirmSubmit').disabled = !trainingBox.checked && !foodBox.checked; };
+  trainingBox.onchange = foodBox.onchange = syncSubmit;
   const submit = () => {
+    const choice = { training: trainingBox.checked, food: foodBox.checked };
+    if (!choice.training && !choice.food) return;
     if (input.value !== '0000'){
       alert('Falscher Code. Zurücksetzen abgebrochen.');
       close();
       return;
     }
     close();
-    onConfirm();
+    onConfirm(choice);
   };
   input.onkeydown = (ev) => {
     if (ev.key === 'Enter'){

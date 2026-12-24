@@ -56,7 +56,7 @@ function renderSessionDetail(id){
   const highlightsHTML = exerciseHighlights.map(h => {
     const planEx = plan.exercises.find(x => x.id === h.exerciseId);
     const img = planEx && planEx.imageData;
-    const setsLine = h.isTime ? h.sets.map(s2 => fmtSec(s2.seconds)).join(' · ') : h.sets.map(s2 => `${s2.reps}×${s2.weight ?? 0}kg${typeof s2.distance === 'number' ? ' · ' + s2.distance + ' m' : ''}`).join(' · ');
+    const setsLine = h.isTime ? h.sets.map(s2 => fmtSec(s2.seconds)).join(' · ') : h.sets.map(s2 => `${s2.reps}×${formatGermanNumber(s2.weight ?? 0)}kg${typeof s2.distance === 'number' ? ' · ' + s2.distance + ' m' : ''}`).join(' · ');
     return `
       <div class="summary-row" data-exerciseid="${h.exerciseId}" role="button" tabindex="0">
         <div class="summary-row-media">
@@ -65,8 +65,8 @@ function renderSessionDetail(id){
         <div class="summary-row-mid">
           <div class="summary-row-name">${exerciseNameHTML(h.name)}</div>
           <div class="summary-row-meta">${h.sets.length} Sätze
-            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">${h.records}</span>` : ''}
-            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">${h.improved}</span>` : ''}
+            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">Rekord</span>` : ''}
+            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">Verbessert</span>` : ''}
           </div>
           <div class="summary-row-sets">${setsLine || '—'}</div>
         </div>
@@ -81,7 +81,10 @@ function renderSessionDetail(id){
     return m && m !== s.mode ? esc(m + v) : 'Trainingseinheit';
   })();
   const sdVol = sessionVolumeKg(s);
-  const sdPrev = sessionsForStats().filter(x => x.id !== s.id && new Date(x.date) < new Date(s.date))
+  // Nur mit der letzten Einheit DERSELBEN Art vergleichen (Oberkörper A mit Oberkörper A) —
+  // freie Trainings haben keine vergleichbare Vorgängerin, dort entfällt die Angabe.
+  const sdPrev = (!s.mode || s.mode === 'frei') ? null : sessionsForRecords().filter(x => x.id !== s.id
+      && x.mode === s.mode && (x.modeVariant || null) === (s.modeVariant || null) && new Date(x.date) < new Date(s.date))
     .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
   const sdPd = (sdPrev && !s.deloadUsed) ? dashPctDelta(sdVol, sessionVolumeKg(sdPrev)) : { diff: null, label: null };
   const sdRecords = exerciseHighlights.reduce((a, h) => a + (h.records || 0), 0);
@@ -138,7 +141,7 @@ function renderSessionDetail(id){
     <div class="sd-head no-print" style="justify-content:space-between;">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-        <h2 class="sd-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${sdTitle}</h2>
+        <h2 class="sd-title sd-title-wrap">${sdTitle}</h2>
       </div>
       <div class="sdx-icons">
         <button class="sdx-ico" id="btnShare" type="button" aria-label="Teilen" title="Teilen">${ICO.share}</button>

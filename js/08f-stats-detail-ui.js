@@ -5,9 +5,11 @@
 // Die Zeitraum-Knöpfe behalten die Klasse .period-btn (data-period), damit die bestehende
 // Verkabelung der Seiten unverändert greift.
 
-function sdHeaderHTML(title){
+// Einheitlicher Seitenkopf der ganzen App: Pfeil links, Titel daneben. backId nur, wo mehrere
+// Module eigene Knopf-Ids verwenden (Essenstracker).
+function sdHeaderHTML(title, backId){
   return `<div class="sd-head">
-    <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+    <button class="back-btn-icon" id="${backId || 'btnBack'}" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
     <h2 class="sd-title">${title}</h2>
   </div>`;
 }
