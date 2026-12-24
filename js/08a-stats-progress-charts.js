@@ -120,6 +120,37 @@ function aggregateSessionsForGroup(group, getValue, period){
   return sorted.map(s => ({ label: shortDate(s.date), value: getValue(s), date: s.date, deload: !!s.deloadUsed }));
 }
 
+// Ober-/Unterkörper getrennt: Eine gemeinsame Linie springt bei jedem Wechsel zwischen Bein- und
+// Oberkörpertag hin und her, weil Beinübungen viel mehr Gewicht bewegen — der Fortschritt geht im
+// Zickzack unter. Zugeordnet wird nach der HAUPT-Muskelgruppe, damit kein Satz doppelt zählt;
+// Übungen ohne eindeutige Gruppe (Sonstige, gelöschte Übungen) landen in "other".
+function sessionVolumeSplit(s){
+  const out = { upper: 0, lower: 0, other: 0 };
+  (s.entries || []).forEach(e => {
+    const planEx = plan.exercises.find(x => x.id === e.exerciseId);
+    const g = planEx && planEx.muscleGroup;
+    const half = g === 'Beine' ? 'lower' : (['Rücken', 'Brust', 'Schultern', 'Arme', 'Bauch'].includes(g) ? 'upper' : 'other');
+    out[half] += (e.sets || []).reduce((a, st) => a + setVolumeKg(planEx, st.reps, st.weight), 0);
+  });
+  return out;
+}
+// Eine Körperhälfte bekommt nur dann einen Punkt, wenn sie mindestens ein Fünftel der Einheit
+// ausmacht. Sonst würde z. B. eine einzelne Wadenübung am Oberkörpertag als Einbruch der
+// Unterkörper-Linie erscheinen. raw behält die echten Werte (für den Tooltip).
+const VOLUME_HALF_MIN_SHARE = 0.2;
+function volumeSplitPoint(s){
+  const raw = sessionVolumeSplit(s);
+  const sum = raw.upper + raw.lower;
+  const shown = v => (v > 0 && v / sum >= VOLUME_HALF_MIN_SHARE) ? v : null;
+  return { date: s.date, deload: !!s.deloadUsed, raw, upper: shown(raw.upper), lower: shown(raw.lower) };
+}
+function volumeHalfSeries(){
+  return [
+    { key: 'upper', name: 'Oberkörper', color: cssVar('--vol-upper') },
+    { key: 'lower', name: 'Unterkörper', color: cssVar('--vol-lower') }
+  ];
+}
+
 let statsPeriod = 'month';
 // 'quarter' (90 Tage) schließt dieselbe Lücke wie beim bereits vorhandenen 90-Tage-Zeitraum
 // der Muskelbalance (siehe muscleBalancePeriod weiter unten) — ein rollierendes Fenster
@@ -234,11 +265,15 @@ function renderStatsChart(metric){
     ]
   });
 
+  const mainChartHTML = (isTime || isDistance)
+    ? sdLineChart(chartPoints, color, formatter, yMinFor(chartPoints))
+    : sdVolumeSplitChart(sdPeriodSessions(periodDaysHero));
+
   app.innerHTML = `
     ${sdHeaderHTML(title)}
     ${heroHTML}
     ${sdPeriodHTML(PERIOD_LABELS, statsPeriod)}
-    ${sdCardHTML('Verlauf', 'je Einheit', sdLineChart(chartPoints, color, formatter, yMinFor(chartPoints)))}
+    ${sdCardHTML('Verlauf', 'je Einheit', mainChartHTML)}
     ${widgetHTML}
     ${bodyWeightTrendHTML}
     ${distanceBreakdownHTML}
