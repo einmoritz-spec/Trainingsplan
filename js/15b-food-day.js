@@ -51,9 +51,9 @@ function ftDayContentHTML(){
     <div class="ft-extra-nutrients">
       <div class="ft-extra-nutrients-label">Weitere Nährwerte heute</div>
       <div class="ft-extra-nutrients-row">
-        ${totals.fiber > 0 ? `<span>Ballaststoffe <b>${totals.fiber} g</b></span>` : ''}
-        ${totals.sugar > 0 ? `<span>Zucker <b>${totals.sugar} g</b></span>` : ''}
-        ${totals.salt > 0 ? `<span>Salz <b>${totals.salt} g</b></span>` : ''}
+        ${totals.fiber > 0 ? `<span>Ballaststoffe <b>${formatGermanNumber(totals.fiber)} g</b></span>` : ''}
+        ${totals.sugar > 0 ? `<span>Zucker <b>${formatGermanNumber(totals.sugar)} g</b></span>` : ''}
+        ${totals.salt > 0 ? `<span>Salz <b>${formatGermanNumber(totals.salt)} g</b></span>` : ''}
       </div>
     </div>
   ` : '';
@@ -526,7 +526,7 @@ function ftFoodRowHTML(meal, e){
   // Manueller Schnelleintrag (siehe ftOpenQuickMacroEntryPrompt()) hat kein Gramm/Stück — dafür
   // gibt es kein "Lebensmittel pro 100g", auf das amountG sich beziehen könnte.
   // Einträge aus einer Essensliste (15g-food-json.js) bringen eine geschätzte Menge mit.
-  const qty = e.kind === 'manual' ? (e.amountG ? `ca. ${e.amountG} g` : 'Manuell eingetragen') : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${e.amountG} g`);
+  const qty = e.kind === 'manual' ? (e.amountG ? `ca. ${formatGermanNumber(e.amountG)} g` : 'Manuell eingetragen') : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${formatGermanNumber(e.amountG)} g`);
   return `
     <div class="food-row" data-entry-id="${e.id}" data-meal="${meal}"${e.kind === 'manual' ? ' data-manual="1"' : ''}>
       <div class="food-row-main">
@@ -1603,7 +1603,7 @@ function ftEsmItemQtyText(item, food){
     const label = food && food.piece ? food.piece.label.replace(/^1\s*/,'') : 'Stück';
     return `${ftFormatNum(item.pieceCount)} × ${label}`;
   }
-  return `${item.amountG} g`;
+  return `${formatGermanNumber(item.amountG)} g`;
 }
 function ftRenderEsmItemsList(mealId){
   const sm = ftSavedMeals.find(m=>m.id===mealId);
@@ -1787,8 +1787,8 @@ function ftSessionsOnDay(iso){
   });
 }
 function ftEntryQtyText(e){
-  if (e.kind === 'manual') return e.amountG ? `ca. ${e.amountG} g` : 'manuell';
-  return e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${e.amountG} g`;
+  if (e.kind === 'manual') return e.amountG ? `ca. ${formatGermanNumber(e.amountG)} g` : 'manuell';
+  return e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : `${formatGermanNumber(e.amountG)} g`;
 }
 async function ftExportDaySnapshotPdf(){
   const iso = ftCurrentDate;

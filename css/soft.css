@@ -68,6 +68,7 @@ html[data-style="soft"][data-theme="dark"]{
 
   --face:linear-gradient(160deg,#292B30 0%,#212327 100%);
   --dip:linear-gradient(160deg,#17181B 0%,#1F2125 100%);
+  --stage:linear-gradient(160deg,#383B42 0%,#474B53 100%);
   --lit:rgba(86,91,103,.20); --dark:rgba(0,0,0,.46); --dark-2:rgba(0,0,0,.30);
   --edge:inset 1px 1px 1px rgba(255,255,255,.055);
   --press:inset 4px 5px 12px rgba(0,0,0,.58), inset -3px -3px 9px rgba(92,97,110,.15);
@@ -850,10 +851,11 @@ html[data-style="soft"]{
   & img[src*="assets/exercises/"]{ background:transparent; }
   &[data-theme="light"] img[src*="assets/exercises/"]{ mix-blend-mode:multiply; }
   &[data-theme="light"] .thumb.active .thumb-img{ mix-blend-mode:normal; }
-  /* Diese Fotos haben einen weißen Hintergrund statt Transparenz: im Dunkeln als matte graue Platte statt grellem Weiß */
-  &[data-theme="dark"] img:is([src$="/e16.webp"], [src$="/e20.webp"], [src$="/e28.webp"], [src$="/e30.webp"], [src$="/e35.webp"], [src$="/e41.webp"], [src$="/e45.webp"], [src$="/e47.webp"], [src$="/e52.webp"], [src$="/e53.webp"], [src$="/e54.webp"], [src$="/e61.webp"], [src$="/e62.webp"], [src$="/e66.webp"], [src$="/e69.webp"], [src$="/e71.webp"], [src$="/e73.webp"], [src$="/e76.webp"], [src$="/e79.webp"], [src$="/e80.webp"], [src$="/e81.webp"], [src$="/e82.webp"], [src$="/e86.webp"], [src$="/e88.webp"], [src$="/e91.webp"], [src$="/e93.webp"], [src$="/e94.webp"], [src$="/e95.webp"], [src$="/e96.webp"], [src$="/e97.webp"], [src$="/e100.webp"]){ filter:brightness(.78); background:#fff; box-shadow:none; }
-  &[data-theme="dark"] :is(.plan-row-media, .free-row-media, .summary-row-media):has(> img:is([src$="/e16.webp"], [src$="/e20.webp"], [src$="/e28.webp"], [src$="/e30.webp"], [src$="/e35.webp"], [src$="/e41.webp"], [src$="/e45.webp"], [src$="/e47.webp"], [src$="/e52.webp"], [src$="/e53.webp"], [src$="/e54.webp"], [src$="/e61.webp"], [src$="/e62.webp"], [src$="/e66.webp"], [src$="/e69.webp"], [src$="/e71.webp"], [src$="/e73.webp"], [src$="/e76.webp"], [src$="/e79.webp"], [src$="/e80.webp"], [src$="/e81.webp"], [src$="/e82.webp"], [src$="/e86.webp"], [src$="/e88.webp"], [src$="/e91.webp"], [src$="/e93.webp"], [src$="/e94.webp"], [src$="/e95.webp"], [src$="/e96.webp"], [src$="/e97.webp"], [src$="/e100.webp"])){ background:#C6C6C6; }
-  &[data-theme="dark"] .sdx-thumb[src*="assets/exercises/"]{ padding:0; }
+  /* Alle Bilder sind freigestellt. Im Dunkeln liegen sie auf einer etwas helleren Mulde (--stage), damit
+     auch schwarze Kleidung und dunkle Geräte sichtbar bleiben. */
+  &[data-theme="dark"] :is(.plan-row-media, .free-row-media, .summary-row-media):has(> img[src*="assets/exercises/"]),
+  &[data-theme="dark"] .thumb:not(.active):has(img[src*="assets/exercises/"]),
+  &[data-theme="dark"] img:is(.sdx-thumb, .exercise-image-popup-img, .exercise-detail-img, .ex-session-img, .add-exercise-thumb)[src*="assets/exercises/"]{ background:var(--stage); }
   .exercise-detail-img, .ex-session-img{ border-radius:20px; }
 
   /* ---------- Schmale Handys ---------- */
@@ -867,6 +869,7 @@ html[data-style="soft"]{
     .dash-tile .dash-title{ font-size:13.5px; padding-right:12px; }
     .dash-tile .dash-chev{ right:13px; }
     .soft-tube-lbl{ font-size:9.5px; letter-spacing:-.04em; }
+    .soft-food-summary{ gap:10px; padding-left:14px; padding-right:14px; }
   }
 }
 

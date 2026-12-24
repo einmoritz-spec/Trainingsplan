@@ -324,9 +324,10 @@
  * v199: Rot/Grün bei Kalorien richtet sich nach dem Tagesziel, Körpergewicht ohne Wertung.
  * v200: Essenstracker: eingefügte Gerichte stehen unter „Zuletzt“ und in der Suche, ein Tipp trägt sie erneut ein.
  * v201: Essenstracker: Der laufende Tag zählt erst ab dem nächsten Tag in Durchschnitten mit.
+ * v202: 31 Übungsbilder freigestellt (gleiche Dateinamen, neue Bilddaten), lesbare RPE-Farben im hellen Modus.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v201';
+const CACHE_NAME = 'trainingsplan-cache-v202';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

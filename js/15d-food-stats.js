@@ -494,7 +494,7 @@ function renderFoodStats(){
   const ringR = 50.5, ringC = 2 * Math.PI * ringR;
   const macroBar = (label, val, goal, color, fallbackMax) => {
     const pct = goal ? Math.min(100, val / goal * 100) : Math.min(100, val / (fallbackMax || 1) * 100);
-    return `<div class="ft-mbar"><div class="ft-mbar-top">${label}<span>${val} g${goal ? ` / ${goal} g` : ''}</span></div><div class="ft-mtrack"><i style="width:${pct.toFixed(1)}%;background:${color}"></i></div></div>`;
+    return `<div class="ft-mbar"><div class="ft-mbar-top">${label}<span>${goal ? `${val} / ${goal}` : val} g</span></div><div class="ft-mtrack"><i style="width:${pct.toFixed(1)}%;background:${color}"></i></div></div>`;
   };
   const maxMacro = Math.max(avgOf('p'), avgOf('c'), avgOf('f'), 1);
   const prevDays = isDay ? [] : ftAllDayTotals().filter(d => d.date >= ftAddDays(ftTodayISO(), -(2 * periodDays - 1)) && d.date <= ftAddDays(ftTodayISO(), -periodDays));

@@ -269,8 +269,8 @@ function ftAutoMealBuilderBarHTML(){
     const food = ftGetFoodById(it.sourceFoodId);
     const name = food ? (food.brand ? `${food.name} (${food.brand})` : food.name) : 'Lebensmittel';
     const amountLabel = it.unitMode === 'piece'
-      ? `${it.pieceCount}× ${food && food.piece ? food.piece.label.replace(/^1\s*/,'') : 'Stück'}`
-      : `${it.amountG} g`;
+      ? `${formatGermanNumber(it.pieceCount)}× ${food && food.piece ? food.piece.label.replace(/^1\s*/,'') : 'Stück'}`
+      : `${formatGermanNumber(it.amountG)} g`;
     return `
       <div class="food-row">
         <div class="food-row-main">
@@ -570,12 +570,12 @@ function ftOpenQuantityModal(food, editCtx, opts){
     // zusätzliche, kleine/unauffällige Zeile UNTER kcal/Makros statt gleichrangig daneben,
     // da diese Werte für die meisten Lebensmittel (v. a. die Basisliste) gar nicht vorliegen.
     const extraParts = [];
-    if (food.fiber !== undefined) extraParts.push(`Ballaststoffe ${Math.round(food.fiber*factor*10)/10}g`);
-    if (food.sugar !== undefined) extraParts.push(`Zucker ${Math.round(food.sugar*factor*10)/10}g`);
-    if (food.salt !== undefined) extraParts.push(`Salz ${Math.round(food.salt*factor*100)/100}g`);
+    if (food.fiber !== undefined) extraParts.push(`Ballaststoffe ${formatGermanNumber(Math.round(food.fiber*factor*10)/10)} g`);
+    if (food.sugar !== undefined) extraParts.push(`Zucker ${formatGermanNumber(Math.round(food.sugar*factor*10)/10)} g`);
+    if (food.salt !== undefined) extraParts.push(`Salz ${formatGermanNumber(Math.round(food.salt*factor*100)/100)} g`);
     document.getElementById('ftQtyPreview').innerHTML = `
       <div class="qty-preview-kcal">${kcal} kcal</div>
-      <div class="qty-preview-macros"><span>P ${p}g</span><span>K ${c}g</span><span>F ${f}g</span></div>
+      <div class="qty-preview-macros"><span>P ${formatGermanNumber(p)} g</span><span>K ${formatGermanNumber(c)} g</span><span>F ${formatGermanNumber(f)} g</span></div>
       ${extraParts.length ? `<div class="qty-preview-extra">${extraParts.join(' · ')}</div>` : ''}
       ${typeof ftMicroQtyPreviewHTML === 'function' ? ftMicroQtyPreviewHTML(food, amountG) : ''}
     `;
@@ -1378,7 +1378,7 @@ function ftOpenPortionModal(opts){
     const f = Math.round(sums.f*portion*10)/10;
     document.getElementById('ftPortionPreview').innerHTML = `
       <div class="qty-preview-kcal">${kcal} kcal</div>
-      <div class="qty-preview-macros"><span>P ${p}g</span><span>K ${c}g</span><span>F ${f}g</span></div>
+      <div class="qty-preview-macros"><span>P ${formatGermanNumber(p)} g</span><span>K ${formatGermanNumber(c)} g</span><span>F ${formatGermanNumber(f)} g</span></div>
     `;
     document.getElementById('ftPortionItemsList').innerHTML = baseItems.map(i=>{
       const qty = i.unitMode==='piece' ? `${ftFormatNum(i.pieceCount*portion)} × ${i.pieceLabel}` : `${Math.round(i.amountG*portion)} g`;

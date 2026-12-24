@@ -620,12 +620,13 @@ function fmtRpe(rpe){
    angelehnt an gängige RPE-Einordnungen (6 = noch deutlich Luft, 10 = Muskelversagen). Reine
    Orientierungswerte, keine sportwissenschaftliche Norm. Grün→Gelb→Orange→Rot folgt derselben
    "leicht bis hart"-Farblogik, die auch sonst in der App verwendet wird (grün für positive
-   Deltas, die bestehende Rekord-Gelbfarbe #d9c74a, --accent-2 für Warnungen/negative Deltas).
+   Deltas, --accent-2 für Warnungen/negative Deltas). Die Farben stehen als --rpe-1 bis -3 in
+   css/styles.css, im hellen Modus dunkler, weil Gelb als Schrift dort nicht lesbar ist.
 --------------------------------------------------- */
 const RPE_BANDS = [
-  { key: 'locker', label: 'Locker', max: 7, color: '#7cc576' },
-  { key: 'moderat', label: 'Moderat', max: 8, color: '#d9c74a' },
-  { key: 'intensiv', label: 'Intensiv', max: 9, color: '#e0883a' },
+  { key: 'locker', label: 'Locker', max: 7, color: 'var(--rpe-1)' },
+  { key: 'moderat', label: 'Moderat', max: 8, color: 'var(--rpe-2)' },
+  { key: 'intensiv', label: 'Intensiv', max: 9, color: 'var(--rpe-3)' },
   { key: 'maximal', label: 'Maximal', max: RPE_MAX, color: 'var(--accent-2)' }
 ];
 function intensityBandForRpe(rpe){
