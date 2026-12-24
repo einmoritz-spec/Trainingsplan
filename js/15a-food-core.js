@@ -1329,6 +1329,8 @@ async function ftImportData(file){
     let parsed;
     try{ parsed = JSON.parse(reader.result); }
     catch(e){ ftToast('Datei ist kein gültiges JSON'); return; }
+    // Essensliste statt Backup gewählt: ergänzt nur Einträge, darf also nicht ersetzen
+    if(parsed && parsed.type === FT_LIST_TYPE){ ftOpenFoodListSheet(reader.result); return; }
     if(!parsed || typeof parsed !== 'object' || !parsed.days){
       ftToast('Datei sieht nicht wie ein Essenstracker-Backup aus');
       return;

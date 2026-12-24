@@ -318,9 +318,10 @@
  *       Körpergewicht im Volumen, Zurücksetzen mit Auswahl, Widget nur mit Schlüssel, einheitlicher
  *       Seitenkopf, lesbarer heller Modus.
  * v195: Android-Widget entfernt (kein Senden von Tageswerten mehr).
+ * v196: Essenstracker: Essensliste (JSON) einfügen, neue Datei 15g-food-json.js.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v195';
+const CACHE_NAME = 'trainingsplan-cache-v196';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -362,6 +363,7 @@ const APP_SHELL = [
   './js/data/micro-data.js',
   './js/15e-food-micros.js',
   './js/15f-food-supplements.js',
+  './js/15g-food-json.js',
   './js/16-period-pdf.js',
   './js/14-app-init.js',
   './js/17-tutorial.js',

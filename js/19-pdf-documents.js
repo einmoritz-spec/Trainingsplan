@@ -357,7 +357,7 @@ function rpMealTable(ctx, iso, day){
     ctx.y += 5.2;
     entries.forEach((e, i) => {
       let qty = e.kind === 'mealGroup' ? `${ftPortionLabel(e.portion)} Portion`
-        : (e.kind === 'manual' ? 'manuell' : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : (e.amountG != null ? `${ftFormatNum(e.amountG)} g` : '')));
+        : (e.kind === 'manual' ? (e.amountG ? `ca. ${e.amountG} g` : 'manuell') : (e.unitMode === 'piece' ? `${ftFormatNum(e.pieceCount)} × ${e.pieceLabel}` : (e.amountG != null ? `${ftFormatNum(e.amountG)} g` : '')));
       if (/undefined|NaN/.test(qty)) qty = '';
       const items = e.kind === 'mealGroup' ? (e.items || []) : [];
       const h = (qty ? 8.6 : 6.6) + items.length * 3.6;

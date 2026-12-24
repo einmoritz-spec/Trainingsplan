@@ -1138,12 +1138,14 @@ function ftOpenSaveMealPrompt(meal){
         }));
         return;
       }
+      if(!e.sourceFoodId) return; // Gesamtwerte ohne Lebensmittel dahinter lassen sich nicht als Vorlage auflösen
       items.push({ sourceFoodId: e.sourceFoodId, amountG: e.amountG, unitMode: e.unitMode, pieceCount: e.pieceCount });
     });
+    if(!items.length){ ftToast('Von Hand oder per Liste eingetragenes Essen lässt sich nicht als Vorlage speichern'); return; }
     ftSavedMeals.push({id:'m_'+Date.now(), name, items});
     ftSave('savedMeals', ftSavedMeals);
     ftCloseOverlay();
-    ftToast('Mahlzeit gespeichert');
+    ftToast(entries.some(e => e.kind === 'manual') ? 'Gespeichert, ohne die Einträge mit Gesamtwerten' : 'Mahlzeit gespeichert');
   };
 }
 // Löst eine gespeicherte Mahlzeit gegen die AKTUELLEN Lebensmitteldaten auf (Basis-Items mit
