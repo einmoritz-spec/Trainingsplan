@@ -1757,6 +1757,7 @@ function openTrainingToolsPrompt(entry, planEx){
   }
 }
 
+// onConfirm({training, food}) — welche der beiden Datenbereiche gelöscht werden sollen.
 function openResetConfirmPrompt(onConfirm){
   const existing = document.getElementById('resetConfirmOverlay');
   if (existing) existing.remove();
@@ -1771,7 +1772,10 @@ function openResetConfirmPrompt(onConfirm){
         <button class="add-exercise-modal-close" id="resetConfirmClose" aria-label="Abbrechen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <div style="display:flex; justify-content:center; margin-bottom:14px;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;">Was soll gelöscht werden? Das lässt sich nicht rückgängig machen.</div>
+        <label class="reset-choice"><input type="checkbox" id="resetTraining" checked><span><b>Training</b><small>Plan, Übungen, Einheiten und Einstellungen</small></span></label>
+        <label class="reset-choice"><input type="checkbox" id="resetFood" checked><span><b>Essen</b><small>Einträge, Ziele, eigene Lebensmittel und Mahlzeiten</small></span></label>
+        <div style="display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0; font-size:13px; color:var(--muted);">Zum Bestätigen eingeben:
           <span style="background:var(--surface-2); color:var(--text); padding:6px 14px; border-radius:8px; font-family:monospace; font-size:16px; letter-spacing:4px;">0000</span>
         </div>
         <input type="tel" inputmode="numeric" id="resetConfirmInput" placeholder="Code" style="width:100%; padding:12px; border-radius:8px; border:1px solid var(--border); background:var(--surface-2); color:var(--text); font-size:16px; letter-spacing:4px; text-align:center;">
@@ -1788,15 +1792,20 @@ function openResetConfirmPrompt(onConfirm){
   function remove(){ const el = document.getElementById('resetConfirmOverlay'); if (el) el.remove(); }
   const close = () => { popOverlayStateIfOpen(); remove(); };
   const input = document.getElementById('resetConfirmInput');
-  input.focus();
+  const trainingBox = document.getElementById('resetTraining');
+  const foodBox = document.getElementById('resetFood');
+  const syncSubmit = () => { document.getElementById('resetConfirmSubmit').disabled = !trainingBox.checked && !foodBox.checked; };
+  trainingBox.onchange = foodBox.onchange = syncSubmit;
   const submit = () => {
+    const choice = { training: trainingBox.checked, food: foodBox.checked };
+    if (!choice.training && !choice.food) return;
     if (input.value !== '0000'){
       alert('Falscher Code. Zurücksetzen abgebrochen.');
       close();
       return;
     }
     close();
-    onConfirm();
+    onConfirm(choice);
   };
   input.onkeydown = (ev) => {
     if (ev.key === 'Enter'){

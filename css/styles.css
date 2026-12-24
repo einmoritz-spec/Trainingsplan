@@ -3687,3 +3687,9 @@ img[src*="assets/exercises/"]{ background:#EEF0EF; }
 html[data-style="soft"] .theme-mode-seg{ background:var(--well) !important; box-shadow:var(--press-sm); border:none; padding:4px; }
 html[data-style="soft"] .theme-mode-btn{ transition: box-shadow .2s var(--soft-ease), color .2s ease; }
 html[data-style="soft"] .theme-mode-btn.active{ background:var(--bg) !important; box-shadow:var(--raise-sm); }
+
+/* Auswahl im Zurücksetzen-Popup (openResetConfirmPrompt(), 02-state-theme.js) */
+.reset-choice{ display:flex; align-items:center; gap:12px; padding:10px 0; cursor:pointer; }
+.reset-choice input{ width:20px; height:20px; flex-shrink:0; accent-color:var(--accent); }
+.reset-choice b, .reset-choice small{ display:block; }
+.reset-choice small{ color:var(--muted); font-size:12.5px; margin-top:2px; }

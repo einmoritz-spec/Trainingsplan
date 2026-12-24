@@ -1559,31 +1559,40 @@ function renderSettings(){
   };
 
   document.getElementById('btnReset').onclick = () => {
-    openResetConfirmPrompt(async () => {
-      clearInterval(timerHandle);
-      clearInterval(restInterval);
-      restState = null;
-      active = null;
-      releaseTrainingWakeLock();
-      clearActiveTrainingNotification(); // App-Reset ruft persistActiveSession() nicht auf
-      plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
-      sessions = [];
-      lastPerformance = {};
-      lastExportAt = null;
-      planSearchQuery = '';
-      planGroupOpen = new Set();
-      await saveJSON('plan', plan);
-      await saveAllSessionsBulk(sessions);
-      await saveJSON('lastPerformance', lastPerformance);
-      await deleteJSON('lastExportAt');
-      await saveJSON('activeSession', null);
+    openResetConfirmPrompt(async ({ training, food }) => {
+      if (food){
+        await ftEnsureLoaded();
+        await ftResetAllData();
+      }
+      if (training){
+        clearInterval(timerHandle);
+        clearInterval(restInterval);
+        restState = null;
+        active = null;
+        releaseTrainingWakeLock();
+        clearActiveTrainingNotification(); // App-Reset ruft persistActiveSession() nicht auf
+        // Bleiben die Essensdaten erhalten, bleibt auch der Essenstracker eingeschaltet.
+        const keepFoodTracker = !food && plan.foodTrackerEnabled;
+        plan = JSON.parse(JSON.stringify(DEFAULT_PLAN));
+        if (keepFoodTracker) plan.foodTrackerEnabled = true;
+        sessions = [];
+        lastPerformance = {};
+        lastExportAt = null;
+        planSearchQuery = '';
+        planGroupOpen = new Set();
+        await saveJSON('plan', plan);
+        await saveAllSessionsBulk(sessions);
+        await saveJSON('lastPerformance', lastPerformance);
+        await deleteJSON('lastExportAt');
+        await saveJSON('activeSession', null);
+      }
       // Ohne diesen Aufruf blieben --accent/Hell-Dunkel-Klasse auf dem alten, vor dem Reset
       // gewählten Stand stehen — die Einstellungen zeigten zwar korrekt "Dunkel"/"Gelb" als
       // ausgewählt an (da currentThemeMode()/currentAccentColor() ja brav auf die neuen
       // DEFAULT_PLAN-Werte zurückfallen), aber erst ein erneuter Klick auf einen Swatch hätte
       // das auch tatsächlich sichtbar gemacht.
       applyTheme();
-      alert('App wurde zurückgesetzt.');
+      alert(training && food ? 'App wurde zurückgesetzt.' : training ? 'Trainingsdaten wurden gelöscht.' : 'Essensdaten wurden gelöscht.');
       // Als eigene, neu eingereihte Aufgabe geplant (statt direkt aufgerufen): das Schließen
       // des Code-Bestätigungs-Popups vorhin hat bereits ein history.back() ausgelöst, dessen
       // "popstate"-Event noch aussteht und sonst — je nach Timing — NACH diesem Sprung zum

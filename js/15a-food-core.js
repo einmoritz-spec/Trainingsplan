@@ -1314,6 +1314,22 @@ async function ftApplyImportedData(food){
   await deleteJSON('food:days').catch(() => {}); // falls hier zufällig noch ein alter Legacy-Blob-Rest lag
 }
 
+// Löscht ALLE Essensdaten ("App zurücksetzen" mit Auswahl "Essen", 10-plan-settings.js) und lädt
+// danach den leeren Ausgangszustand neu, genau wie bei einer frischen Installation.
+async function ftResetAllData(){
+  await saveAllFoodDaysBulk({}); // löscht die Monats-Chunks, nicht nur deren Index
+  for (const key of ['days', 'favorites', 'customFoods', 'savedMeals', 'recent', 'offCache', 'lastAmounts',
+    'usageCount', 'goals', 'themeOverride', 'autoMeals', 'mealCollapse', 'supplements', 'microCustom',
+    'microSex', 'seedFlammkuchen']){
+    await deleteJSON('food:' + key);
+  }
+  ftSupps = []; ftSuppLog = {}; ftSuppLoaded = false;
+  ftMicroSex = 'm'; ftMicroCustom = {}; ftMicroSettingsLoaded = false;
+  ftMicroCacheClear();
+  foodTrackerLoaded = false;
+  await initFoodTracker();
+}
+
 function ftExportData(){
   const payload = {
     exportedAt: new Date().toISOString(),
