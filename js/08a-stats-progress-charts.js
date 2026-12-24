@@ -195,7 +195,7 @@ function renderStatsChart(metric){
   const bodyWeightPoints = (isTime || isDistance || !bodyWeightLog.length) ? [] : aggregateHistoryPoints(bodyWeightLog, statsPeriod)
     .map(e => ({ label: shortDate(e.date), value: e.weight, date: e.date }));
   const bodyWeightTrendHTML = (isTime || isDistance || !bodyWeightLog.length) ? '' : chartAccordionHTML(statsChartOpen, 'bodyweight', 'Körpergewicht', bodyWeightPoints, cssVar('--accent-3'), bodyWeightFormatter,
-    buildLineChart(bodyWeightPoints, cssVar('--accent-3'), bodyWeightFormatter));
+    buildLineChart(bodyWeightPoints, cssVar('--accent-3'), bodyWeightFormatter), '', true);
   // Konsistent mit der gefilterten Summe direkt daneben (totalLabel, aus dem oben bereits
   // gefilterten chartPoints/aggregateSessions() abgeleitet) — als "Anderes Gym"/"Verletzt"
   // markierte Einheiten zählen hier ebenfalls nicht mit, siehe sessionsForStats().
@@ -289,7 +289,7 @@ function renderBodyWeightChart(){
   const heroHTML = sdHeroHTML({
     label: bodyWeightChartPeriod === 'total' ? 'Aktuell' : `Aktuell · Veränderung im ${PERIOD_LABELS[bodyWeightChartPeriod]}`,
     value: current != null ? dashFmt(current, 1) : '–', unit: 'kg',
-    delta: bwDelta != null ? dashDeltaHTML(bwDelta, `${formatGermanNumber(Math.abs(bwDelta))} kg`) : '',
+    delta: bwDelta != null ? dashDeltaHTML(bwDelta, `${formatGermanNumber(Math.abs(bwDelta))} kg`, 'flat') : '',
     smalls: pv.length ? [
       { v: dashFmt(Math.min(...pv), 1), l: 'Tief' },
       { v: dashFmt(Math.max(...pv), 1), l: 'Hoch' },
@@ -659,14 +659,14 @@ function renderExerciseSessionDetail(sessionId, exerciseId){
 // selbst sind auf dem Handy schwer lesbar, diese Zeile macht den wichtigsten Wert auf einen
 // Blick erkennbar, ohne die Punktbeschriftungen deshalb zu entfernen. Zusätzlich ein kleines
 // Trend-Delta gegenüber dem VORHERIGEN Datenpunkt (z. B. "+2,5 kg"/"−0:15"), grün bei Anstieg,
-// in der Warnfarbe bei Rückgang — nutzt denselben Formatter wie der Hauptwert, daher passend
+// in der Warnfarbe bei Rückgang (neutralDelta: ohne Wertung, z. B. Körpergewicht) — nutzt denselben Formatter wie der Hauptwert, daher passend
 // zur jeweiligen Einheit (kg, Sekunden als mm:ss, reine Zahl). Bleibt aus, wenn es (noch) keinen
 // Vorgänger-Punkt gibt oder sich der Wert nicht verändert hat.
 // Kompaktes, zugeklapptes Akkordeon für ein einzelnes Diagramm — exakt dasselbe schmale
 // Kopfzeilen-Muster wie in den Einstellungen (settingsAccordionSection()): Titel links, der
 // hervorgehobene letzte Wert (in der Diagrammfarbe) + Pfeil rechts, auch im zugeklappten
 // Zustand sichtbar — Diagramme selbst nehmen so keinen Platz weg, bis man sie antippt.
-function chartAccordionHTML(openSet, key, title, points, color, formatter, chartSVG, sparkHTML){
+function chartAccordionHTML(openSet, key, title, points, color, formatter, chartSVG, sparkHTML, neutralDelta){
   const isOpen = openSet.has(key);
   const fmt = formatter || (v => v);
   const last = points.length ? points[points.length - 1].value : null;
@@ -675,7 +675,7 @@ function chartAccordionHTML(openSet, key, title, points, color, formatter, chart
   if (last !== null && prev !== null && last !== prev){
     const delta = last - prev;
     const sign = delta > 0 ? '+' : '−';
-    deltaHTML = `<span class="acc-delta ${delta > 0 ? 'up' : 'down'}">${sign}${fmt(Math.abs(delta))}</span>`;
+    deltaHTML = `<span class="acc-delta ${neutralDelta ? 'flat' : delta > 0 ? 'up' : 'down'}">${sign}${fmt(Math.abs(delta))}</span>`;
   }
   return `
     <div class="muscle-group" style="margin-top:10px;">

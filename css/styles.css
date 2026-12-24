@@ -3106,6 +3106,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .acc-delta{ font-family:'JetBrains Mono', monospace; font-size:11px; padding:2px 6px; border-radius:6px; margin-left:6px; }
 .acc-delta.up{ color:#8fbf78; background:rgba(127,176,105,.12); }
 .acc-delta.down{ color:#d58472; background:rgba(208,112,95,.12); }
+.acc-delta.flat{ color:var(--muted); background:var(--surface-2); }
 /* Übungsdetail: Kopf Variante A + Kennzahlen als eine gruppierte Karte */
 .ex-hero2-top{ display:flex; justify-content:space-between; align-items:center; gap:8px; }
 .ex-hero2-chip{ display:inline-flex; align-items:center; gap:7px; font-size:12px; color:var(--text); background:color-mix(in srgb, var(--c) 16%, transparent); padding:4px 10px; border-radius:20px; }
