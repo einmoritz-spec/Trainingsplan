@@ -448,7 +448,7 @@ function applyFontFamily(){
 // „Weich" sind Akzent- und Hintergrundfarbe fest (Orange auf Grau, hell oder dunkel), weil
 // Licht und Schatten genau auf diese Töne abgestimmt sind; die eigenen Farben bleiben
 // gespeichert und gelten wieder, sobald man zurück auf „Klassisch" stellt.
-const SOFT_STYLE_BG = { light: '#D5D9D6', dark: '#26282C' };
+const SOFT_STYLE_BG = { light: '#DEE2DE', dark: '#232529' }; // = --bg in css/soft.css
 function isSoftStyle(){ return !!(plan && plan.uiStyle === 'soft'); }
 // Setzt bzw. entfernt data-style auf <html> und liefert im Stil „Weich" die Hintergrundfarbe
 // für Status-/Navigationsleiste (gleiches Format wie currentBgColor()), sonst null.

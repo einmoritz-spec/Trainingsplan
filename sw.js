@@ -319,9 +319,10 @@
  *       Seitenkopf, lesbarer heller Modus.
  * v195: Android-Widget entfernt (kein Senden von Tageswerten mehr).
  * v196: Essenstracker: Essensliste (JSON) einfügen, neue Datei 15g-food-json.js.
+ * v197: Stil „Weich“ neu aufgebaut (css/soft.css): ein Material, vier Höhen, Orange als Füllstand.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v196';
+const CACHE_NAME = 'trainingsplan-cache-v197';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

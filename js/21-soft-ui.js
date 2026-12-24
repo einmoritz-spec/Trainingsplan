@@ -51,6 +51,44 @@ function softHomeHTML({ backupReminderHTML, foodOn }){
   `;
 }
 
+// Wochenleiste: Jeder Tag ist ein Kanal, der sich mit der Trainingsdauer füllt. Voll ist er bei
+// 90 Minuten; der Mindeststand sorgt dafür, dass die Tageszahl immer in der Flüssigkeit steht.
+// Eine eigene Kachelfarbe der Trainingsart färbt auch hier.
+const SOFT_WEEK_FULL_SEC = 90 * 60;
+function softWeekDaysHTML(monday){
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((label, i) => {
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + i);
+    const onDay = sessions.filter(s => new Date(s.date).toDateString() === d.toDateString());
+    const cls = ['week-strip-day'];
+    if (d.getTime() === today.getTime()) cls.push('week-strip-day-today');
+    if (d > today) cls.push('week-strip-day-future');
+    let fill = '', style = '';
+    if (onDay.length){
+      cls.push('week-strip-day-on');
+      const sec = onDay.reduce((sum, s) => sum + (s.durationSec || 0), 0);
+      const level = Math.max(46, Math.min(92, sec / SOFT_WEEK_FULL_SEC * 92));
+      const tile = currentTileColor(onDay[onDay.length - 1].mode);
+      if (tile) style = `--day:linear-gradient(${tile.hex},${tile.hex});--surf:color-mix(in srgb, ${tile.hex} 70%, white);--day-fg:${contrastTextColor(tile.hex)};`;
+      fill = `<i class="week-fill" style="height:${level.toFixed(0)}%"></i>`;
+    }
+    return `
+      <div class="${cls.join(' ')}" style="${style}">
+        <div class="week-strip-label">${label}</div>
+        <div class="week-cell">${fill}<span class="week-num">${d.getDate()}</span></div>
+      </div>`;
+  }).join('');
+}
+
+// Säulen der Statistik-Kacheln als schmale Kanäle (klassisch: dashBars() in 08d).
+function softBarsHTML(vals, h){
+  const max = Math.max(...vals) || 1;
+  return `<div class="soft-bars" style="height:${h}px" aria-hidden="true">${
+    vals.map(v => `<span><i style="height:${Math.max(6, v / max * 100).toFixed(1)}%"></i></span>`).join('')}</div>`;
+}
+
 // Kurze Dauer für Listen: „54 min" bzw. „1:05 h" statt Sekundengenauigkeit.
 function softDuration(sec){
   const m = Math.round((sec || 0) / 60);
@@ -76,20 +114,16 @@ function softRecentRowHTML(s){
 }
 
 /* ---------- Essenstracker (Tagesansicht) im Stil „Weich" ---------- */
-// Zifferblatt wie in den Mockups: vertiefte Scheibe, feiner Ring, orangener Bogen bis zum Ziel.
+// Kalorien als Ringkanal: eingelassener Ring, darin die Flüssigkeit bis zum Ziel, in der Mitte
+// eine erhabene Kappe mit der Zahl. Dasselbe Prinzip wie bei allen Füllständen (css/soft.css).
 function softDialHTML(size, frac, center, sub){
-  const c = size / 2, R = size * 0.36, f = Math.max(0, Math.min(1, frac || 0));
-  const pt = a => [c + R * Math.cos(a * Math.PI / 180), c + R * Math.sin(a * Math.PI / 180)];
-  const [x0, y0] = pt(-90), [x1, y1] = pt(-90 + 359.9 * f);
-  let ticks = '';
-  [0, 90, 180, 270].forEach(a => {
-    const q = r => [c + r * Math.cos(a * Math.PI / 180), c + r * Math.sin(a * Math.PI / 180)];
-    const [ax, ay] = q(R - 8), [bx, by] = q(R + 8);
-    ticks += `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="var(--muted)" stroke-width="1.3"/>`;
-  });
-  const arc = f > 0 ? `<path d="M${x0} ${y0} A${R} ${R} 0 ${f > 0.5 ? 1 : 0} 1 ${x1} ${y1}" fill="none" stroke="var(--accent)" stroke-width="2.8" stroke-linecap="round" class="soft-dial-arc" style="--len:${(2 * Math.PI * R * f).toFixed(1)}"/><circle cx="${x1}" cy="${y1}" r="4.5" fill="var(--accent)"/>` : '';
+  const c = size / 2, W = size * 0.085, R = size * 0.4225, f = Math.max(0, Math.min(1, frac || 0));
+  const len = 2 * Math.PI * R * f;
+  const ring = f > 0 ? `
+      <defs><linearGradient id="softDialGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E04A14"/><stop offset="1" stop-color="#FF9259"/></linearGradient></defs>
+      <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="url(#softDialGrad)" stroke-width="${W}" stroke-linecap="round" transform="rotate(-90 ${c} ${c})" class="soft-dial-arc" style="--len:${len.toFixed(1)}"/>` : '';
   return `<div class="soft-dial" style="width:${size}px;height:${size}px">
-    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--border)" stroke-width="1.2"/>${ticks}${arc}</svg>
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${ring}</svg>
     <div class="soft-dial-center"><div class="soft-dial-value">${center}</div><div class="soft-dial-sub">${sub}</div></div>
   </div>`;
 }
