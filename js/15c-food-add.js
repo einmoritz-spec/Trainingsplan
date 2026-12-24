@@ -114,7 +114,8 @@ function ftRenderDefaultResults(){
   const meal = ftAddSheetMeal;
   const favFoods = ftFavorites.map(ftGetFoodById).filter(Boolean);
   const recentIds = ftRecent[meal] || [];
-  const recentFoods = recentIds.map(ftGetFoodById).filter(Boolean);
+  // samt eingefügter Gerichte (15g-food-json.js)
+  const recentFoods = ftRecentWithDishes(meal, recentIds.map(ftGetFoodById).filter(Boolean));
   const customList = ftCustomFoods.filter(f => !f.recipe);
   const recipeList = ftCustomFoods.filter(f => f.recipe);
   let html = '';
@@ -172,7 +173,7 @@ function ftSavedMealsListHTML(){
   `).join('');
 }
 function ftSection(label, foods){
-  return `<div class="ft-section-label">${label}</div>` + foods.map(ftResultRowHTML).join('');
+  return `<div class="ft-section-label">${label}</div>` + foods.map(f => f.entry ? ftDishRowHTML(f) : ftResultRowHTML(f)).join('');
 }
 function ftResultRowHTML(food){
   const isFav = ftFavorites.includes(food.id);
@@ -218,6 +219,9 @@ function ftWireResultRows(box){
         ftOpenQuantityModal(food);
       }
     });
+  });
+  box.querySelectorAll('[data-dish-id]').forEach(row=>{
+    row.onclick = () => ftAddDishAgain(row.dataset.dishId);
   });
   box.querySelectorAll('[data-fav-id]').forEach(btn=>{
     btn.onclick = (ev)=>{
@@ -386,15 +390,17 @@ function ftRenderCurrentResults(){
 }
 
 function ftLocalResultsHTML(q){
-  const {recent, custom, saved, base} = ftSearchLocal(q);
+  const {recent: recentFoods, custom, saved, base} = ftSearchLocal(q);
+  const {recent, older} = ftSearchDishes(q, recentFoods);
   let html = '';
   if(recent.length) html += ftSection('Zuletzt gegessen', recent);
+  if(older.length) html += ftSection('Früher eingetragen', older);
   if(custom.length) html += ftSection('Eigene Lebensmittel', custom);
   // Bereits online gefundene/gescannte Produkte liegen dauerhaft auf dem Gerät und werden
   // hier ganz normal mitangezeigt — kein erneuter Online-Abruf nötig (siehe ftSearchLocal()).
   if(saved.length) html += ftSection('Bereits genutzt (offline)', saved);
   if(base.length) html += ftSection('Basisliste', base);
-  if(!recent.length && !custom.length && !saved.length && !base.length) html += `<div class="no-results">Keine Treffer in deiner Liste.</div>`;
+  if(!recent.length && !older.length && !custom.length && !saved.length && !base.length) html += `<div class="no-results">Keine Treffer in deiner Liste.</div>`;
   return html;
 }
 function ftShowLocalResultsOnly(q){
