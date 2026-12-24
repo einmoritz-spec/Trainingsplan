@@ -178,3 +178,81 @@ function ftOpenFoodListSheet(initialText){
   };
   if (initialText) show(initialText);
 }
+
+/* ============ Eingefügte Gerichte erneut eintragen ============
+   Einträge mit Gesamtwerten (kind:'manual', aus einer Essensliste oder von Hand) haben kein
+   Lebensmittel pro 100 g dahinter und fehlten deshalb unter „Zuletzt“ und in der Suche. Sie
+   werden direkt aus dem Tagebuch abgeleitet (kein eigener Speicher): Das gilt damit auch
+   rückwirkend, und gelöschte Einträge verschwinden von selbst.
+   Ein Tipp trägt dieselben Werte noch einmal ein; ändern lassen sie sich danach am Eintrag. */
+const FT_DISH_RECENT_MAX = 5;
+
+// Neueste zuerst, je Name nur einmal (mit den zuletzt eingetragenen Werten).
+// meal optional: nur Einträge dieser Mahlzeit.
+function ftManualDishes(days, meal){
+  const all = [];
+  Object.keys(days).forEach(iso => (meal ? [meal] : ['breakfast', 'lunch', 'dinner', 'snacks']).forEach(m => {
+    (days[iso][m] || []).forEach(e => {
+      if (e.kind === 'manual' && e.name) all.push({ name: e.name, entry: e, iso, t: e.ts || new Date(iso + 'T00:00').getTime() });
+    });
+  }));
+  all.sort((a, b) => b.t - a.t || b.iso.localeCompare(a.iso));
+  const seen = new Set();
+  return all.filter(d => {
+    const key = d.name.trim().toLowerCase();
+    return !seen.has(key) && seen.add(key);
+  });
+}
+// Gerichte nach Zeitpunkt zwischen die Lebensmittel einsortieren, deren eigene Reihenfolge
+// unverändert bleibt. lastUsed: food.id -> Zeitstempel (ftRecentUsageMap()).
+function ftMergeByTime(foods, dishes, lastUsed){
+  const rest = dishes.slice();
+  const out = [];
+  foods.forEach(f => {
+    while (rest.length && rest[0].t > (lastUsed[f.id] || 0)) out.push(rest.shift());
+    out.push(f);
+  });
+  return out.concat(rest);
+}
+// Beim Zusammenstellen einer Auto-Mahlzeit gibt es keine Gerichte: Vorlagen brauchen Lebensmittel.
+function ftRecentWithDishes(meal, foods){
+  if (ftAutoMealBuilder) return foods;
+  return ftMergeByTime(foods, ftManualDishes(ftDays, meal).slice(0, FT_DISH_RECENT_MAX), ftRecentUsageMap());
+}
+// Suche: Treffer der letzten FT_RECENT_DAYS Tage kommen zu „Zuletzt gegessen“, ältere darunter.
+function ftSearchDishes(q, recentFoods){
+  if (ftAutoMealBuilder) return { recent: recentFoods, older: [] };
+  const hits = ftManualDishes(ftDays).filter(d => ftFoodMatchScore(d, q) > 0);
+  const cutoff = ftParseISO(ftAddDays(ftTodayISO(), -FT_RECENT_DAYS)).getTime();
+  return {
+    recent: ftMergeByTime(recentFoods, hits.filter(d => d.t >= cutoff), ftRecentUsageMap()),
+    older: hits.filter(d => d.t < cutoff).slice(0, 20),
+  };
+}
+function ftDishRowHTML(dish){
+  const e = dish.entry;
+  return `
+    <div class="result-row" data-dish-id="${ftEscapeHTML(e.id)}">
+      <div class="result-main"><div class="result-name">${ftEscapeHTML(e.name)}</div><div class="result-sub">${e.amountG ? `ca. ${e.amountG} g · ` : ''}${Math.round(e.kcal)} kcal</div></div>
+      <button class="result-star" type="button" aria-label="${ftEscapeHTML(e.name)} eintragen">${ftIconPlus()}</button>
+    </div>`;
+}
+async function ftAddDishAgain(entryId){
+  const dish = ftManualDishes(ftDays).find(d => d.entry.id === entryId)
+    || ftManualDishes(ftDays, ftAddSheetMeal).find(d => d.entry.id === entryId);
+  if (!dish) return;
+  const iso = ftCurrentDate, meal = ftAddSheetMeal;
+  const entry = { ...dish.entry, id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), ts: Date.now() };
+  ftGetDay(iso)[meal].push(entry);
+  const input = document.getElementById('ftFoodSearchInput');
+  if (input) input.value = '';
+  ftRenderDefaultResults();
+  await ftSaveDays(iso);
+  ftToastWithUndo('Hinzugefügt', async () => {
+    const day = ftGetDay(iso);
+    day[meal] = day[meal].filter(e => e.id !== entry.id);
+    await ftSaveDays(iso);
+    if (document.getElementById('ftSearchResults')) ftRenderCurrentResults();
+    else if (document.getElementById('ftFoodListBtn')) renderFoodTracker();
+  });
+}
