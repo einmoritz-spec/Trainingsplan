@@ -14,6 +14,7 @@ const WEEK_STRIP_PAST_WEEKS = 7;
 // Baut die 7 Tageszellen EINER Woche (identisches Markup wie zuvor) — ausgelagert, damit
 // weekStripHTML() dieselbe Zell-Logik für mehrere Wochen wiederverwenden kann.
 function weekStripDaysHTML(monday){
+  if (isSoftStyle()) return softWeekDaysHTML(monday); // Stil „Weich": Füllstände, siehe 21-soft-ui.js
   const WEEKDAY_LABELS = ['Mo','Di','Mi','Do','Fr','Sa','So'];
   const today = new Date();
   today.setHours(0,0,0,0);

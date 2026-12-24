@@ -72,6 +72,7 @@ function dashSparkline(values, color, h = 44){
 function dashBars(values, color, h = 44){
   const vals = values.filter(v => typeof v === 'number' && isFinite(v));
   if (vals.length < 2) return '<div class="dash-chart-empty">Noch zu wenig Daten</div>';
+  if (isSoftStyle()) return softBarsHTML(vals, h);
   const w = 150, mx = Math.max(...vals) || 1, bw = w / vals.length;
   return `<svg class="dash-spark" width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${
     vals.map((v, i) => {
@@ -199,7 +200,7 @@ function dashboardTiles(){
       id: 'cardBodyWeight', title: 'Körpergewicht', sub: 'aktuell',
       value: dashFmt(latest.weight, 1), unit: 'kg',
       delta: ref === latest ? '' : dashDeltaHTML(bwDiff, `${formatGermanNumber(Math.abs(bwDiff))} kg`),
-      chart: dashSparkline(bwLog.slice(-10).map(e => e.weight), muscleGroupColor('Schultern')),
+      chart: dashSparkline(bwLog.slice(-10).map(e => e.weight), isSoftStyle() ? cssVar('--accent') : muscleGroupColor('Schultern')),
       go: () => goBodyWeightChart()
     });
   }
