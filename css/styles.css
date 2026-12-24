@@ -356,12 +356,13 @@ html[data-theme="light"] .week-strip-arrow-inline img{ filter:none; }
    Zeile, DARÜBER liegen aber bereits die Vormonate (siehe prependPastMonthsOfYear(),
    05-calendar.js). Bei transparentem Hintergrund schimmerte deren unteres Ende (z.B. der
    "August Bericht"-Button) durch die Leiste hindurch. padding-bottom übernimmt hier den
-   früheren margin-bottom der .back-row, damit auch der Abstand darunter mit abgedeckt wird —
+   früheren margin-bottom des Seitenkopfs, damit auch der Abstand darunter mit abgedeckt wird —
    ein reiner Margin wäre durchsichtig geblieben. */
 .month-overview-back-sticky{
   position:sticky; top:0; z-index:20; background:var(--bg); border:none; box-shadow:none;
-  margin-bottom:0; padding-bottom:18px;
+  margin:-10px 0 0; padding:10px 0 18px;
 }
+.month-overview-back-sticky .sd-head{ margin:0; }
 .month-overview-block{ padding:22px 20px 6px; }
 .month-overview-title{ font-size:26px; font-weight:800; margin:0 0 4px; }
 .month-overview-subtitle{ font-size:14px; color:var(--muted); margin:0 0 18px; }
@@ -395,7 +396,6 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
 .month-overview-btn-row .month-overview-report-btn{ margin-top:0; }
 .month-overview-pdf-btn{ flex:none; width:auto; padding-left:22px; padding-right:22px; }
 .month-overview-sentinel{ height:1px; }
-.month-report-title{ font-size:24px; font-weight:800; margin:8px 0 18px; }
 /* ---------- Monatsbericht: einheitliches Card-Layout für alle Abschnitte ---------- */
 .month-report-card{
   background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
@@ -2862,7 +2862,6 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
    Übungen: Gesamtübersicht (Statistik → Alle Übungen) und Übungsdetail
    ========================================================================= */
 .ex-all{ margin-top:6px; }
-.ex-all-head h2{ font-size:26px; font-weight:700; letter-spacing:-.01em; margin:0; color:var(--text); }
 .ex-all-sub{ font-size:13px; color:var(--muted); margin:2px 0 14px; }
 .ex-search{
   width:100%; background:var(--surface); border:1px solid var(--border); border-radius:12px;
@@ -3484,7 +3483,6 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .centered-overlay .add-exercise-modal-body .btn-ghost{ background:var(--surface-2); color:var(--text); margin-top:6px; }
 .plan-add-link{ display:block; width:100%; margin-top:10px; padding:12px; background:none; border:none; color:var(--accent-ink, var(--accent)); font-size:14px; font-weight:600; cursor:pointer; text-align:center; }
 .plan-add-link:active{ opacity:.7; }
-.plan-all .ex-all-head{ margin-bottom:12px; }
 /* Übungsliste (Plan) Variante A */
 .pl-search{ display:flex; align-items:center; gap:10px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:0 6px 0 14px; color:var(--muted); transition:border-color .15s; }
 .pl-search:focus-within{ border-color:var(--accent); }
@@ -3573,7 +3571,6 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .rp-preview span{ font-size:11px; color:var(--muted); }
 
 /* ---------- Einstellungen: gruppierte Listen ---------- */
-.set-title{ font-size:26px; font-weight:750; letter-spacing:-.3px; margin:6px 0 16px; color:var(--text); }
 .set-group{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
 .set-group > *{ margin:0 !important; border:none !important; border-radius:0 !important; background:none !important; position:relative; }
 .set-group > * + *::before{ content:''; position:absolute; left:16px; right:0; top:0; height:1px; background:var(--border); z-index:1; pointer-events:none; }

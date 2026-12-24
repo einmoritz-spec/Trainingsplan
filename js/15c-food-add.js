@@ -68,10 +68,7 @@ function renderFtAddFood(meal){
   ftAddSheetMeal = meal;
   const building = ftAutoMealBuilder && ftAutoMealBuilder.meal === meal;
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="ftAddBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
-    <div class="brand" style="margin-bottom:14px;"><h1 style="font-size:22px;">${building ? `Auto-Mahlzeit · ${FT_MEAL_LABELS[meal]}` : FT_MEAL_LABELS[meal]}</h1></div>
+    ${sdHeaderHTML(building ? `Auto-Mahlzeit · ${FT_MEAL_LABELS[meal]}` : FT_MEAL_LABELS[meal], 'ftAddBackBtn')}
     ${building ? `<div id="ftAmbWrap">${ftAutoMealBuilderBarHTML()}</div>` : ''}
     <div class="search-wrap">
       <input class="search-input" id="ftFoodSearchInput" placeholder="Lebensmittel suchen …" autocomplete="off" enterkeyhint="search" inputmode="search">

@@ -625,9 +625,7 @@ function renderMonthOverview(){
   const yearAccordionsHTML = pastYearsWithSessions.map(yearAccordionHTML).join('');
 
   app.innerHTML = `
-    <div class="back-row month-overview-back-sticky" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    <div class="month-overview-back-sticky">${sdHeaderHTML('Kalender')}</div>
     ${yearAccordionsHTML}
     <div id="monthOverviewList"></div>
     <div class="month-overview-sentinel" id="monthOverviewSentinel"></div>
@@ -1023,11 +1021,7 @@ function renderMonthReport(year, month){
   }).join('');
 
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
-    <h2 class="month-report-title">${MONTH_NAMES_DE[month]}${titleYear} Bericht</h2>
-
+    ${sdHeaderHTML(`Bericht ${MONTH_NAMES_DE[month]}${titleYear}`)}
     <div class="month-report-card">
       <div class="month-report-stat-grid">
         <div class="month-report-stat-cell">

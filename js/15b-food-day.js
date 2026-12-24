@@ -941,9 +941,7 @@ function renderFtMonthOverview(){
   if (ftMonthOverviewObserver){ ftMonthOverviewObserver.disconnect(); ftMonthOverviewObserver = null; }
 
   app.innerHTML = `
-    <div class="back-row month-overview-back-sticky" style="margin-top:0;">
-      <button class="back-btn-icon" id="ftCalBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    <div class="month-overview-back-sticky">${sdHeaderHTML('Kalender', 'ftCalBackBtn')}</div>
     <div id="ftMonthOverviewList"></div>
     <div class="month-overview-sentinel" id="ftMonthOverviewSentinel"></div>
   `;

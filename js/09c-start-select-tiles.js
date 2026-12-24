@@ -415,12 +415,7 @@ function renderModeEdit(mode, startTab){
   const label = modeDisplayLabelHTML(mode);
 
   app.innerHTML = `
-    <div class="brand">
-      <h1>${label} bearbeiten</h1>
-    </div>
-    <div class="back-row">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    ${sdHeaderHTML(`${label} bearbeiten`)}
     ${collapsed ? '' : `
     <div class="period-row" id="modeEditTabs">
       <button class="period-btn ${modeEditTab === 'A' ? 'active' : ''}" data-tab="A">Split A</button>
@@ -710,12 +705,7 @@ function renderFreeSelect(){
   let freeGroupOrder = MUSCLE_GROUP_ORDER.slice();
 
   app.innerHTML = `
-    <div class="brand">
-      <h1>Übungen wählen</h1>
-    </div>
-    <div class="back-row">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    ${sdHeaderHTML('Übungen wählen')}
     <input type="text" id="freeSearch" class="plan-search" placeholder="Übung oder Muskel suchen…" style="margin-bottom:14px;">
     <div id="freeRows"></div>
     <button class="btn btn-primary" id="btnGo" style="margin-top:8px;">Los geht's</button>

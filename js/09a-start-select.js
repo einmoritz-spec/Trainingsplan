@@ -365,9 +365,7 @@ function renderStartSelect(){
 
   app.innerHTML = `
     <div class="start-select-wrap">
-      <div class="back-row" style="margin-top:0;">
-        <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-      </div>
+      ${sdHeaderHTML('Training starten')}
       <div class="start-grid ${gridClass}" id="startGrid" style="margin-top:18px;">
         ${cellsHTML}
         ${freiHTML}

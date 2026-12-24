@@ -640,8 +640,7 @@ function renderExerciseSessionDetail(sessionId, exerciseId){
   }
 
   app.innerHTML = `
-    <div class="brand"><h1>Übungsdetail</h1></div>
-    <div class="back-row"><button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button></div>
+    ${sdHeaderHTML('Übungsdetail')}
     <div class="metric-card-header">
       ${img ? `<img class="metric-card-thumb" src="${img}" alt="">` : `<span class="metric-card-thumb-fallback">${initials(name)}</span>`}
       <div>

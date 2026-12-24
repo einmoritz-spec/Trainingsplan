@@ -85,11 +85,9 @@ function progressExerciseGroups(){
 function renderProgressAll(){
   const { groups, ordered, total } = progressExerciseGroups();
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
+    ${sdHeaderHTML('Alle Übungen')}
     <div class="ex-all">
-      <div class="ex-all-head"><h2>Alle Übungen</h2><div class="ex-all-sub">${total} ${total === 1 ? 'Übung' : 'Übungen'} mit Verlauf · ${ordered.length} ${ordered.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'}</div></div>
+      <div class="ex-all-head"><div class="ex-all-sub">${total} ${total === 1 ? 'Übung' : 'Übungen'} mit Verlauf · ${ordered.length} ${ordered.length === 1 ? 'Muskelgruppe' : 'Muskelgruppen'}</div></div>
       <input type="search" id="exAllSearch" class="ex-search" placeholder="Übung suchen" value="${escapeHtmlAttr(progressAllQuery)}" autocomplete="off">
       <div id="exAllBody"></div>
     </div>`;
@@ -130,10 +128,8 @@ function renderProgressList(){
   const dashTiles = dashboardTiles();
   const recentNames = dashRecentExerciseNames(3);
   app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-    </div>
-    <div class="dash" style="margin-top:14px;">
+    ${sdHeaderHTML('Statistik')}
+    <div class="dash">
       ${dashboardHeroHTML()}
       <div class="dash-label">Kategorien</div>
       ${dashboardGridHTML(dashTiles)}

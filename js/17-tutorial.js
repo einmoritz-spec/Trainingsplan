@@ -157,7 +157,7 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'monthReport', view: 'monthReport', detect: '.month-report-title', optional: true,
+    id: 'monthReport', view: 'monthReport', detect: '.month-report-stat-grid', optional: true,
     steps: [
       { sel: '.month-report-stat-grid', title: 'Dein Monat', text: 'Einheiten, Trainingszeit und bewegtes Gewicht im Vergleich zum Vormonat.' },
       { sel: '.month-report-gains', title: 'Steigerungen', text: 'Bei welchen Übungen du diesen Monat am meisten zugelegt hast.' },
