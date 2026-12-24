@@ -314,9 +314,12 @@
  * an der Größengrenze für vollständige Datei-Downloads und wurden je in drei
  * Teildateien gesplittet (08a/08b/08c, 09a/09b/09c, 11a/11b/11c) — inhaltlich
  * unverändert, nur andere Dateinamen/mehr Dateien in der Precache-Liste.
+ * v194: Durchsicht Dez. 2026 (18 Punkte, je ein Commit): laufendes Training geschützt, ISO-Wochen,
+ *       Körpergewicht im Volumen, Zurücksetzen mit Auswahl, Widget nur mit Schlüssel, einheitlicher
+ *       Seitenkopf, lesbarer heller Modus.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v193';
+const CACHE_NAME = 'trainingsplan-cache-v194';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
