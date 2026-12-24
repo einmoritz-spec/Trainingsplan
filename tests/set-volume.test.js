@@ -51,3 +51,25 @@ test('setVolumeKg: kein planEx (undefined) verdoppelt nicht und crasht nicht', (
     assert.equal(setVolumeKg(null, 10, 60), 600);
   });
 });
+
+test('setVolumeKg: Eigenkörpergewicht zählt auch ohne Zusatzgewicht', () => {
+  withBodyWeight(80, () => {
+    const pushup = { bodyweightExercise: true, bodyWeightFactor: 0.5 };
+    assert.equal(setVolumeKg(pushup, 10, null), 400);
+    assert.equal(setVolumeKg(pushup, 10, 0), 400);
+    assert.equal(setVolumeKg(pushup, 10, 5), 450);
+  });
+});
+
+test('setVolumeKg: unterstützte Übung — 0 heißt ohne Unterstützung, leer heißt nicht erfasst', () => {
+  withBodyWeight(80, () => {
+    assert.equal(setVolumeKg({ assisted: true }, 10, 0), 800);
+    assert.equal(setVolumeKg({ assisted: true }, 10, null), 0);
+  });
+});
+
+test('setVolumeKg: ohne hinterlegtes Körpergewicht bleibt es bei 0', () => {
+  withBodyWeight(null, () => {
+    assert.equal(setVolumeKg({ bodyweightExercise: true }, 10, null), 0);
+  });
+});

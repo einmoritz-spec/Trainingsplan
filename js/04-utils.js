@@ -387,9 +387,13 @@ function effectiveSetWeight(planEx, setWeight){
 // effectiveSetWeight() direkt auf und bleiben unverdoppelt, weil sie die Kraftfähigkeit bzw.
 // das tatsächlich gehobene Gewicht auf EINER Seite beschreiben, nicht die Gesamtarbeit.
 function setVolumeKg(planEx, reps, weight){
-  const r = reps || 0, w = weight || 0;
-  if (!r || !w) return 0;
-  const vol = r * effectiveSetWeight(planEx, w);
+  const r = reps || 0;
+  if (!r) return 0;
+  // Leeres Gewichtsfeld: bei Eigenkörpergewicht-Übungen heißt das "ohne Zusatzgewicht" (Körper-
+  // gewicht zählt), bei allen anderen "nicht erfasst". Eine eingetragene 0 an unterstützten
+  // Geräten (Klimmzugmaschine) heißt "ohne Unterstützung", also volles Körpergewicht.
+  if ((weight === null || weight === undefined || weight === '') && !(planEx && planEx.bodyweightExercise)) return 0;
+  const vol = r * effectiveSetWeight(planEx, weight || 0);
   return (planEx && planEx.unilateral) ? vol * 2 : vol;
 }
 

@@ -101,18 +101,13 @@ function aggregateSessions(getValue, period){
 // "0 kg"-Punkt in den Beine-Verlauf einfließen. Ein solcher Nullpunkt sieht in der Line-Chart
 // wie ein Einbruch aus (und verfälscht das Delta in chartAccordionHTML, z. B. "-8.983 kg",
 // obwohl die Gruppe einfach nicht trainiert wurde) statt korrekt als "keine Daten" behandelt zu
-// werden. Maßgeblich ist, ob die Muskelgruppe in der Session mit einem Satz vorkam, der
-// TATSÄCHLICH Gewicht bewegt hat (reps UND weight gesetzt) — reine Körpergewichtsübungen ohne
-// Gewichtseingabe (z. B. Rückenstrecker an einem sonst reinen Beintag) zählen bewusst NICHT als
-// "Gruppe trainiert", sonst erzeugt genau so ein Satz einen echten 0-kg-Punkt im Verlauf der
-// Gruppe, der wie ein Trainingseinbruch aussieht, obwohl an dem Tag schlicht kein Gewicht für
-// diese Gruppe bewegt wurde. Solche Sessions werden stattdessen ganz aus dem Verlauf dieser
-// Gruppe ausgeklammert.
+// werden. Maßgeblich ist, ob mindestens ein Satz der Gruppe tatsächlich Gewicht bewegt hat
+// (setVolumeKg() > 0, inkl. Körpergewicht).
 function sessionTrainsGroup(s, group){
   return s.entries.some(e => {
     const planEx = plan.exercises.find(x => x.id === e.exerciseId);
     if (!exerciseMuscleGroups(planEx).includes(group)) return false;
-    return (e.sets || []).some(st => st.reps && st.weight);
+    return (e.sets || []).some(st => setVolumeKg(planEx, st.reps, st.weight) > 0);
   });
 }
 function aggregateSessionsForGroup(group, getValue, period){
@@ -405,7 +400,7 @@ function estimate10RM(weight, reps){
 // abhängig vom aktuell gewählten Anzeige-Modus (activeSetMetricMode) — Volumen dieses
 // Satzes, oder das aus Wdh+Gewicht dieses Satzes geschätzte 1RM/10RM.
 function setMetricValue(reps, weight, planEx, mode){
-  if (!reps || !weight) return null;
+  if (!setVolumeKg(planEx, reps, weight)) return null;
   const effWeight = effectiveSetWeight(planEx, weight);
   if (mode === '1rm') return Math.round(estimate1RM(effWeight, reps));
   if (mode === '10rm') return Math.round(estimate10RM(effWeight, reps));
