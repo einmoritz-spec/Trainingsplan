@@ -317,9 +317,10 @@
  * v194: Durchsicht Dez. 2026 (18 Punkte, je ein Commit): laufendes Training geschützt, ISO-Wochen,
  *       Körpergewicht im Volumen, Zurücksetzen mit Auswahl, Widget nur mit Schlüssel, einheitlicher
  *       Seitenkopf, lesbarer heller Modus.
+ * v195: Android-Widget entfernt (kein Senden von Tageswerten mehr).
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v194';
+const CACHE_NAME = 'trainingsplan-cache-v195';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
