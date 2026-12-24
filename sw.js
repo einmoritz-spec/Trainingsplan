@@ -322,10 +322,11 @@
  * v197: Stil „Weich“ neu aufgebaut (css/soft.css): ein Material, vier Höhen, Orange als Füllstand.
  * v198: Essenstracker: Tageswechsel als durchgehende Bewegung, Nachbartag beim Wischen schon sichtbar.
  * v199: Rot/Grün bei Kalorien richtet sich nach dem Tagesziel, Körpergewicht ohne Wertung.
- * v200: Essenstracker: Der laufende Tag zählt erst ab dem nächsten Tag in Durchschnitten mit.
+ * v200: Essenstracker: eingefügte Gerichte stehen unter „Zuletzt“ und in der Suche, ein Tipp trägt sie erneut ein.
+ * v201: Essenstracker: Der laufende Tag zählt erst ab dem nächsten Tag in Durchschnitten mit.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v200';
+const CACHE_NAME = 'trainingsplan-cache-v201';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
