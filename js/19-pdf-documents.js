@@ -382,10 +382,11 @@ function rpMealTable(ctx, iso, day){
 function rpBuildFoodPeriodPdf(from, to, rangeLabel, isoDays){
   const ctx = rpNewDoc();
   const { doc, mx, cw } = ctx;
-  const tracked = isoDays.map(iso => ({ iso, t: ftDayTotalsForISO(iso) })).filter(d => d.t);
-  const n = tracked.length || 1;
+  const tracked = isoDays.map(iso => ({ iso, date: iso, t: ftDayTotalsForISO(iso) })).filter(d => d.t);
+  const avgDays = ftDaysForAverage(tracked);
+  const n = avgDays.length || 1;
   const avg = { kcal: 0, p: 0, c: 0, f: 0 };
-  tracked.forEach(d => { avg.kcal += d.t.kcal / n; avg.p += d.t.p / n; avg.c += d.t.c / n; avg.f += d.t.f / n; });
+  avgDays.forEach(d => { avg.kcal += d.t.kcal / n; avg.p += d.t.p / n; avg.c += d.t.c / n; avg.f += d.t.f / n; });
   rpCover(ctx, { kicker: 'Ernährungsprotokoll', title: rangeLabel, sub: `${rpFmtDate(from, false)} – ${rpFmtDate(to)}`, big: `${tracked.length}`, bigLabel: `von ${isoDays.filter(x => x <= rpISO(new Date())).length} Tagen erfasst`, bigSize: 36 });
   if (!tracked.length){
     rpPanel(doc, mx, ctx.y, cw, 14);
@@ -405,7 +406,7 @@ function rpBuildFoodPeriodPdf(from, to, rangeLabel, isoDays){
   ctx.y += 52 + 12;
   // Höchster / niedrigster Tag
   if (tracked.length > 1){
-    const hi = tracked.reduce((a, d) => d.t.kcal > a.t.kcal ? d : a), lo = tracked.reduce((a, d) => d.t.kcal < a.t.kcal ? d : a);
+    const hi = tracked.reduce((a, d) => d.t.kcal > a.t.kcal ? d : a), lo = avgDays.reduce((a, d) => d.t.kcal < a.t.kcal ? d : a);
     const onGoal = g.kcal ? tracked.filter(d => Math.abs(d.t.kcal - g.kcal) <= g.kcal * 0.1).length : null;
     const pGoal = g.p ? tracked.filter(d => d.t.p >= g.p).length : null;
     const ex = [

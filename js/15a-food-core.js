@@ -1198,6 +1198,15 @@ function ftAllDayTotals(){
   }).filter(Boolean)
     .sort((a,b) => a.date.localeCompare(b.date));
 }
+// Tage, die in Durchschnitte einfließen: Der laufende Tag ist noch nicht fertig eingetragen und
+// würde jeden Schnitt drücken, sobald er über 1000 kcal liegt — er zählt deshalb erst ab morgen
+// mit. Ist er der einzige Tag der Liste, bleibt er drin (sonst wäre die Statistik am ersten Tag
+// leer). Serien, Kalender, Tagesbalken und "Tage protokolliert" zählen ihn weiterhin sofort.
+function ftDaysForAverage(days){
+  const today = ftTodayISO();
+  const done = days.filter(d => d.date < today);
+  return done.length ? done : days;
+}
 // Food-Pendant zu computeMonthReportData()/renderMonthReport() (05-calendar.js) — deutlich
 // schlanker, da hier keine Übungen/Sätze/Rekorde existieren: Tage protokolliert, Ø kcal/Makros
 // pro geloggtem Tag, höchster/niedrigster Tag, Delta zum Vormonat (Ø kcal).
@@ -1207,9 +1216,10 @@ function ftComputeMonthStats(year, month){
     return dt.getFullYear() === year && dt.getMonth() === month;
   });
   const count = monthDays.length;
-  const avg = key => count ? Math.round(monthDays.reduce((a,d) => a + d[key], 0) / count) : 0;
+  const avgDays = ftDaysForAverage(monthDays);
+  const avg = key => count ? Math.round(avgDays.reduce((a,d) => a + d[key], 0) / avgDays.length) : 0;
   const highest = count ? monthDays.reduce((a,d) => d.kcal > a.kcal ? d : a) : null;
-  const lowest = count ? monthDays.reduce((a,d) => d.kcal < a.kcal ? d : a) : null;
+  const lowest = count ? avgDays.reduce((a,d) => d.kcal < a.kcal ? d : a) : null;
 
   let prevYear = year, prevMonth = month - 1;
   if (prevMonth < 0){ prevMonth = 11; prevYear -= 1; }
