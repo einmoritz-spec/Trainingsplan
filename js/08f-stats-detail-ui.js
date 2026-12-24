@@ -98,3 +98,74 @@ const SD_PREV_LABEL = { 7: 'zur Vorwoche', 30: 'zum Vormonat', 90: 'zum Vorquart
 function sdLineChart(points, color, fmt, yMin){
   return buildLineChart(points, color, fmt, yMin, { fit: true });
 }
+
+// "Bewegtes Gewicht": Ober- und Unterkörper als zwei Linien auf einer gemeinsamen Skala, je mit
+// gestrichelter Trendlinie in der eigenen Farbe. Legende mit dem jeweils letzten Wert darüber.
+// Antippen einer Einheit zeigt Datum und beide Werte — die Tap-Fläche ist die ganze Spalte und
+// nutzt dieselben Klassen wie buildLineChart(), damit wireLineCharts() unverändert greift.
+function sdVolumeSplitChart(sessionList){
+  const all = sessionList.slice().sort((a, b) => new Date(a.date) - new Date(b.date)).map(volumeSplitPoint);
+  const rows = all.filter(r => r.upper != null || r.lower != null);
+  if (rows.length < 2) return buildLineChart(rows.map(r => ({ label: '', value: 0 })), '');
+
+  const kg = v => Math.round(v).toLocaleString('de-DE') + ' kg';
+  const h = 176, padL = 10, padR = 10, padT = 14, padB = 24;
+  const baseW = Math.max(280, Math.min(CHART_BASE_W, (app.clientWidth || 360) - 58));
+  const wideW = padL + padR + WIDE_POINT_GAP * baseW / CHART_BASE_W * (rows.length - 1);
+  const isWide = wideW > baseW, w = isWide ? wideW : baseW;
+  const innerW = w - padL - padR, innerH = h - padT - padB, step = innerW / (rows.length - 1);
+
+  const series = volumeHalfSeries()
+    .map(s => ({ ...s, pts: rows.map((r, i) => ({ i, v: r[s.key], deload: r.deload })).filter(p => p.v != null) }))
+    .filter(s => s.pts.length);
+  const vals = series.flatMap(s => s.pts.map(p => p.v));
+  const minV = Math.min(...vals) * 0.85, range = (Math.max(...vals) - minV) || 1;
+  const X = i => padL + step * i, Y = v => padT + innerH - (v - minV) / range * innerH;
+
+  const trend = s => {
+    const n = s.pts.length;
+    if (n < 3) return '';
+    const mx = s.pts.reduce((a, p) => a + p.i, 0) / n, my = s.pts.reduce((a, p) => a + p.v, 0) / n;
+    const m = s.pts.reduce((a, p) => a + (p.i - mx) * (p.v - my), 0) / s.pts.reduce((a, p) => a + (p.i - mx) ** 2, 0);
+    const a = s.pts[0].i, b = s.pts[n - 1].i;
+    return `<line class="chart-trend" style="stroke:${s.color};" x1="${X(a).toFixed(1)}" y1="${Y(my + m * (a - mx)).toFixed(1)}" x2="${X(b).toFixed(1)}" y2="${Y(my + m * (b - mx)).toFixed(1)}"/>`;
+  };
+  const lines = series.map(s => trend(s)
+    + `<path d="M${s.pts.map(p => `${X(p.i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' L')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`
+    + s.pts.map(p => `<circle cx="${X(p.i).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="3.5" ${p.deload ? `fill="var(--surface)" stroke="${s.color}" stroke-width="1.8"` : `fill="${s.color}"`}/>`).join('')).join('');
+
+  const hits = rows.map((r, i) =>
+    `<rect class="chart-dot" data-dot="${i}" x="${Math.max(0, X(i) - step / 2).toFixed(1)}" y="0" width="${step.toFixed(1)}" height="${h}" fill="transparent"/>`).join('');
+  const tips = rows.map((r, i) => {
+    const lns = volumeHalfSeries().filter(s => r.raw[s.key] > 0);
+    const boxW = 168, boxH = 21 + lns.length * 14;
+    // Neben die Spalte statt darüber, damit die Punkte selbst sichtbar bleiben.
+    const bx = X(i) + 10 + boxW <= w - 2 ? X(i) + 10 : Math.max(2, X(i) - 10 - boxW);
+    const date = new Date(r.date).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) + (r.deload ? ' · Deload' : '');
+    return `<g class="chart-tt" data-tt="${i}" style="display:none; pointer-events:none;">
+      <line class="chart-axis" x1="${X(i).toFixed(1)}" y1="${padT}" x2="${X(i).toFixed(1)}" y2="${padT + innerH}"/>
+      <rect x="${bx.toFixed(1)}" y="2" width="${boxW}" height="${boxH}" rx="6" class="chart-tt-bg"/>
+      <text x="${(bx + 9).toFixed(1)}" y="15" class="chart-tt-date">${date}</text>
+      ${lns.map((s, k) => `<line x1="${(bx + 9).toFixed(1)}" x2="${(bx + 17).toFixed(1)}" y1="${26 + k * 14}" y2="${26 + k * 14}" stroke="${s.color}" stroke-width="2.5"/>
+      <text x="${(bx + 22).toFixed(1)}" y="${29 + k * 14}" class="chart-tt-date">${s.name}</text>
+      <text x="${(bx + boxW - 9).toFixed(1)}" y="${29.5 + k * 14}" text-anchor="end" class="chart-tt-value" style="fill:var(--text);">${kg(r.raw[s.key])}</text>`).join('')}
+    </g>`;
+  }).join('');
+
+  const last = rows.length - 1, everyN = Math.max(1, Math.ceil(rows.length / (isWide ? 10 : 6)));
+  const labels = rows.map((r, i) => (i === last || (i % everyN === 0 && X(last) - X(i) >= 64))
+    ? `<text class="chart-label" x="${X(i).toFixed(1)}" y="${h - 6}" text-anchor="${i === 0 ? 'start' : i === last ? 'end' : 'middle'}">${shortDate(r.date)}</text>` : '').join('');
+  const grid = [0.33, 0.66].map(f => `<line class="chart-grid" x1="${padL}" y1="${(padT + innerH * f).toFixed(1)}" x2="${w - padR}" y2="${(padT + innerH * f).toFixed(1)}"/>`).join('');
+
+  const svg = `<svg viewBox="0 0 ${w} ${h}" width="${isWide ? w : '100%'}" height="${h}" role="img" aria-label="Verlauf von ${series.map(s => s.name).join(' und ')}, Einheit antippen für Details" data-wide="${isWide ? '1' : '0'}">
+    ${grid}<line class="chart-axis" x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}"/>
+    ${lines}${labels}${hits}${tips}
+  </svg>`;
+  const legend = `<div class="sd-split-legend">${series.map(s =>
+    `<div><span class="sd-split-name"><i style="background:${s.color}"></i>${s.name}</span><b>${kg(s.pts[s.pts.length - 1].v)}</b></div>`).join('')}</div>`;
+  const notes = [];
+  if (all.some(r => ['upper', 'lower'].some(k => r.raw[k] > 0 && r[k] == null))) notes.push('Körperhälften mit weniger als 20 % Anteil an einer Einheit haben keinen eigenen Punkt.');
+  if (all.some(r => r.raw.other > 0)) notes.push('Übungen ohne Muskelgruppe fehlen in den Linien.');
+  return legend + (isWide ? `<div class="line-chart-scroll">${svg}</div>` : svg)
+    + (notes.length ? `<div class="sd-split-note">${notes.join(' ')}</div>` : '');
+}

@@ -28,6 +28,7 @@ html[data-style="soft"]{
   --improve:#226B41; --gain:#226B41; --gain-soft:#226B41; --loss:#A32B3A; --loss-soft:#A32B3A; --danger:#A32B3A;
   --protein:#E8531A; --carbs:#FF9A66; --fat:#69736E;
   --mg-1:#E8531A; --mg-2:#FF8A50; --mg-3:#FFB894; --mg-4:#4E5853; --mg-5:#87918B; --mg-6:#B2BAB4;
+  --vol-upper:var(--mg-4); --vol-lower:var(--mg-1);
 
   --face:linear-gradient(160deg,#E4E8E4 0%,#DBDFDB 100%);
   --dip:linear-gradient(160deg,#CED4CE 0%,#DADFDA 100%);
