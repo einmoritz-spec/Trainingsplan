@@ -124,7 +124,7 @@ function dashFoodMacroHTML(){
   const total = segs.reduce((a, s) => a + s.value, 0);
   if (!total) return '';
   const rows = segs.map(s => `
-    <div class="dash-legend-row"><span class="dash-dot" style="background:${s.color}"></span><span class="dash-legend-name">${s.label}</span><span class="dash-food-g">${dashFmt(s.grams)} g</span><span class="dash-legend-pct">${Math.round(s.value / total * 100)} %</span></div>`).join('');
+    <div class="dash-legend-row"><span class="dash-dot" style="background:${s.color}"></span><span class="dash-legend-name">${s.key === 'c' ? 'Kohlenhydr.' : s.label}</span><span class="dash-food-g">${dashFmt(s.grams)} g</span><span class="dash-legend-pct">${Math.round(s.value / total * 100)} %</span></div>`).join('');
   return `<div class="dash-tile dash-wide dash-muscle" id="cardFoodMacros" role="button" tabindex="0">
     ${DASH_CHEVRON}
     <div class="dash-title">Makroverteilung<span class="dash-sub">Ø pro Tag · letzte 30 Tage</span></div>

@@ -13,6 +13,8 @@
   --improve: #8fbf78;
   /* Schriftfarben für Plus/Minus-Angaben, im hellen Modus dunkler */
   --gain: #7cc576; --gain-soft: #8fbf78; --loss-soft: #d58472;
+  /* Intensitätsstufen (RPE_BANDS, 04-utils.js), als Schrift und Balken; im hellen Modus dunkler */
+  --rpe-1: #7cc576; --rpe-2: #d9c74a; --rpe-3: #e0883a;
   --accent-2: #b3453a;
   --accent-3: #6f9bd1;
   /* Bewegtes Gewicht: Ober-/Unterkörper, fest und unabhängig von der Akzentfarbe */
@@ -35,6 +37,7 @@
 html[data-theme="light"]{
   --vol-upper: #a8740a; --vol-lower: #3f74b5;
   --record: #857000;
+  --rpe-1: #2c662b; --rpe-2: #6d5700; --rpe-3: #a03f00;
   --improve: #38782a;
   --gain: #38782a; --gain-soft: #38782a; --loss-soft: #a8402c;
   color-scheme: light;
@@ -3141,7 +3144,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-ring-c span{ font:10.5px 'JetBrains Mono', monospace; color:var(--muted); }
 .ft-hero-bars{ flex:1; min-width:0; }
 .ft-mbar{ margin-bottom:10px; } .ft-mbar:last-child{ margin-bottom:0; }
-.ft-mbar-top{ display:flex; justify-content:space-between; gap:6px; font-size:12.5px; color:var(--text); margin-bottom:4px; }
+.ft-mbar-top{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:12.5px; color:var(--text); margin-bottom:4px; }
 .ft-mbar-top span{ font:11.5px 'JetBrains Mono', monospace; color:var(--muted); white-space:nowrap; }
 .ft-mtrack{ height:7px; border-radius:4px; background:var(--surface-2); overflow:hidden; }
 .ft-mtrack i{ display:block; height:100%; border-radius:4px; }
@@ -3153,6 +3156,19 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
   .ft-macro-donut, .ft-macro-donut svg{ width:104px !important; height:auto !important; }
   .ft-leg-row{ padding:8px 2px; gap:5px; }
   .ft-leg-row em{ width:30px; }
+  #cardFoodMacros .dash-muscle-body{ gap:12px; }
+  #cardFoodMacros .dash-legend-row{ gap:5px; }
+  #cardFoodMacros .dash-food-g{ margin-right:3px; }
+  #cardFoodMacros .dash-donut{ width:100px; height:auto; }
+}
+@media (max-width:374px){
+  .ft-hero-body{ gap:12px !important; }
+  .ft-macro-donut, .ft-macro-donut svg{ width:80px !important; }
+  .ft-leg-row{ gap:4px !important; padding:8px 0 !important; }
+  .ft-leg-row em{ width:26px !important; }
+  #cardFoodMacros .dash-donut{ width:84px; }
+  .ft-leg-row, #cardFoodMacros .dash-legend-row{ font-size:12px !important; }
+  .ft-leg-row b, .ft-leg-row em, #cardFoodMacros :is(.dash-food-g, .dash-legend-pct){ font-size:11px !important; }
 }
 .ft-leg{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
 .ft-leg-row{ display:flex; align-items:center; gap:6px; padding:8px 6px; border-radius:10px; border:none; background:none; color:var(--text); font-size:13px; cursor:pointer; text-align:left; transition:background .2s, box-shadow .2s; }
