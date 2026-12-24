@@ -16,9 +16,19 @@
 
 /* ============ Rendering: Hauptseite ============ */
 let ftSoftShownDate = null;
-function renderFoodTracker(navDirection){
-  ftApplyTheme();
-  if (!ftCurrentDate) ftCurrentDate = ftTodayISO();
+// Inhalt eines Tages (alles unter der Datumszeile) als HTML. Beim Wischen liegt der Nachbartag
+// schon neben dem aktuellen (siehe Tageswechsel unten), deshalb für jedes Datum aufrufbar: Die
+// Bausteine lesen ftCurrentDate, das hier nur für die Dauer des Aufbaus umgestellt wird.
+function ftDayPanelHTML(iso){
+  const shown = ftCurrentDate, known = !!ftDays[iso];
+  ftCurrentDate = iso;
+  try { return ftDayContentHTML(); }
+  finally {
+    ftCurrentDate = shown;
+    if (!known && iso !== shown) delete ftDays[iso]; // bloßes Anschauen legt keinen leeren Tag an
+  }
+}
+function ftDayContentHTML(){
   const day = ftGetDay(ftCurrentDate);
   const totals = ftComputeTotals(ftCurrentDate);
   const isEmptyDay = FT_MEAL_KEYS.every(k => day[k].length === 0);
@@ -47,14 +57,7 @@ function renderFoodTracker(navDirection){
       </div>
     </div>
   ` : '';
-  const soft = typeof isSoftStyle === 'function' && isSoftStyle();
-  // Säulen/Kreis nur animieren, wenn der Tag neu auf dem Schirm erscheint (Öffnen, Tageswechsel),
-  // nicht bei jedem Neuaufbau desselben Tags (Mahlzeit auf-/zuklappen, Eintrag ändern …)
-  const softAnim = !(app.querySelector('.soft-food-head') && ftSoftShownDate === ftCurrentDate);
-  ftSoftShownDate = ftCurrentDate;
-  if (soft) app.innerHTML = `
-    ${softFoodHeaderHTML()}
-    <div class="ft-day-content${softAnim ? ' soft-anim' : ''}${navDirection === 'next' ? ' ft-slide-next' : navDirection === 'prev' ? ' ft-slide-prev' : ''}">
+  if (typeof isSoftStyle === 'function' && isSoftStyle()) return `
       ${softFoodSummaryHTML(totals)}
       ${copyPrevBtnHTML}
       <div class="soft-card soft-meals">${FT_MEAL_KEYS.map(ftMealHTML).join('')}</div>
@@ -63,19 +66,8 @@ function renderFoodTracker(navDirection){
       ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
       ${extraNutrientsHTML}
       ${softFoodCtaHTML()}
-    </div>
   `;
-  else app.innerHTML = `
-    <div class="back-row" style="margin-top:0;">
-      <button class="back-btn-icon" id="ftBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-      <button class="gear settings-btn" id="settingsBtn" aria-label="Einstellungen">⚙</button>
-    </div>
-    <div class="date-row">
-      <button class="date-arrow" id="dArrowBack">${ftIconChevron('left')}</button>
-      <button class="date-label" id="dLabel">${ftDateLabel(ftCurrentDate)}</button>
-      <button class="date-arrow" id="dArrowFwd">${ftIconChevron('right')}</button>
-    </div>
-    <div class="ft-day-content${navDirection === 'next' ? ' ft-slide-next' : navDirection === 'prev' ? ' ft-slide-prev' : ''}">
+  return `
       <div class="summary-card">
         <button class="kcal-summary-btn" id="ftStatsBtn" type="button" aria-label="Statistiken">
           <div class="kcal-value">${totals.kcal}${ftGoals.kcal ? `<span class="ft-goal-of"> / ${ftGoals.kcal}</span>` : ''}</div>
@@ -93,14 +85,41 @@ function renderFoodTracker(navDirection){
       ${ftFoodListButtonHTML()}
       ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
       ${extraNutrientsHTML}
+  `;
+}
+function renderFoodTracker(){
+  ftApplyTheme();
+  ftPagerReset();
+  if (!ftCurrentDate) ftCurrentDate = ftTodayISO();
+  const soft = typeof isSoftStyle === 'function' && isSoftStyle();
+  // Säulen/Kreis nur animieren, wenn der Tag neu auf dem Schirm erscheint (Öffnen, Tageswechsel),
+  // nicht bei jedem Neuaufbau desselben Tags (Mahlzeit auf-/zuklappen, Eintrag ändern …)
+  const softAnim = soft && !(app.querySelector('.soft-food-head') && ftSoftShownDate === ftCurrentDate);
+  ftSoftShownDate = ftCurrentDate;
+  app.innerHTML = `
+    ${soft ? softFoodHeaderHTML() : `
+    <div class="back-row" style="margin-top:0;">
+      <button class="back-btn-icon" id="ftBackBtn" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
+      <button class="gear settings-btn" id="settingsBtn" aria-label="Einstellungen">⚙</button>
     </div>
+    <div class="date-row">
+      <button class="date-arrow" id="dArrowBack">${ftIconChevron('left')}</button>
+      <button class="date-label" id="dLabel">${ftDateLabel(ftCurrentDate)}</button>
+      <button class="date-arrow" id="dArrowFwd">${ftIconChevron('right')}</button>
+    </div>`}
+    <div class="ft-day-stage"><div class="ft-day-content${softAnim ? ' soft-anim' : ''}">${ftDayContentHTML()}</div></div>
   `;
   document.getElementById('ftBackBtn').onclick = () => history.back();
-  document.getElementById('ftStatsBtn').onclick = () => goFoodStats();
-  document.getElementById('dArrowBack').onclick = ()=>{ ftCurrentDate = ftAddDays(ftCurrentDate,-1); renderFoodTracker('prev'); };
-  document.getElementById('dArrowFwd').onclick = ()=>{ ftCurrentDate = ftAddDays(ftCurrentDate,1); renderFoodTracker('next'); };
+  document.getElementById('dArrowBack').onclick = () => ftPagerGo(-1);
+  document.getElementById('dArrowFwd').onclick = () => ftPagerGo(1);
   document.getElementById('dLabel').onclick = () => goFoodCalendar();
   document.getElementById('settingsBtn').onclick = ftOpenSettingsSheet;
+  ftWireDayContent();
+  ftWireDateSwipe();
+}
+// Knöpfe und Zeilen des angezeigten Tages verdrahten, nach jedem Aufbau und nach jedem Tageswechsel.
+function ftWireDayContent(){
+  document.getElementById('ftStatsBtn').onclick = () => goFoodStats();
   const copyPrevBtn = document.getElementById('ftCopyPrevBtn');
   if (copyPrevBtn) copyPrevBtn.onclick = ftOpenCopyPrevDayPrompt;
   document.getElementById('ftFoodListBtn').onclick = () => ftOpenFoodListSheet();
@@ -124,81 +143,211 @@ function renderFoodTracker(navDirection){
   document.querySelectorAll('[data-split-undo]').forEach(btn=>{
     btn.onclick = (ev)=>{ ev.stopPropagation(); ftUndoSplitMeal(btn.dataset.splitUndo); };
   });
-  if (soft) softWireFoodExtras();
-  if (navDirection){
-    const lbl = document.getElementById('dLabel');
-    if (lbl) lbl.classList.add(navDirection === 'next' ? 'ft-lbl-next' : 'ft-lbl-prev');
-  }
-  ftWireDateSwipe();
+  if (typeof isSoftStyle === 'function' && isSoftStyle()) softWireFoodExtras();
 }
 
-// Wischen nach links/rechts wechselt den Tag — dieselbe Aktion wie die Pfeil-Buttons neben
-// dem Datum. An .app statt an ein spezielles Wrapper-Element gehängt, da renderFoodTracker()
-// jedesmal komplett neu rendert (app.innerHTML=...) und .app selbst als Element bestehen
-// bleibt — Listener müssen also nur EINMAL sitzen und nicht bei jedem Rendern neu vergeben
-// werden (removeEventListener davor verhindert, dass sich bei wiederholtem Aufruf mehrere
-// Listener stapeln). Bewusst rein additiv (kein preventDefault, passive:true) — normales
-// vertikales Scrollen/Antippen von Buttons bleibt dadurch unangetastet, nur ein eindeutig
-// horizontaler Wisch löst zusätzlich den Tageswechsel aus. Der history.state-Check verhindert,
-// dass ein Wisch auf einer GANZ ANDEREN Seite (z. B. Startseite) versehentlich den
-// Essenstracker-Tag im Hintergrund verändert, obwohl der Listener global an .app hängt.
-// Der Inhalt folgt beim Wischen dem Finger (nur waagerecht, senkrechtes Scrollen bleibt frei),
-// beim Loslassen entscheidet Weg ODER Tempo: weit genug bzw. schnell genug → Tag gleitet raus,
-// der neue Tag gleitet von der Gegenseite rein; sonst federt der Inhalt zurück.
+/* ============ Tageswechsel: Wischen und Pfeile ============
+   Die Tage liegen wie Blätter nebeneinander. Beim Wischen folgt der aktuelle Tag dem Finger und
+   der Nachbartag kommt direkt daneben mit herein, das Datum wandert im selben Takt. Beim
+   Loslassen entscheiden Weg ODER Tempo; eine Feder übernimmt die Geschwindigkeit des Fingers.
+   Die Pfeile lösen dieselbe Bewegung aus.
+
+   x ist die Verschiebung des AKTUELLEN Tages in px, die Ruhelage ist immer 0. Ein Wechsel tauscht
+   nur die Rollen (Nachbar wird aktuell, x springt um eine Breite, auf dem Schirm bewegt sich
+   dabei nichts), danach läuft x zurück auf 0. Dadurch kann man jederzeit neu zugreifen, auch
+   mitten in der Bewegung, und schnell durch mehrere Tage wischen. */
+const FT_PAGE_GAP = 24;       // Abstand zwischen zwei Tagen
+const FT_PAGE_SPRING = 0.015; // Federhärte (1/ms), kritisch gedämpft: läuft aus, ohne zu wippen
+let ftPager = null;
+function ftSwipeReduced(){ return !!window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+function ftPagerOpen(){
+  if (ftPager && ftPager.cur.isConnected) return ftPager;
+  ftPagerReset();
+  const stage = app.querySelector('.ft-day-stage');
+  const cur = stage && stage.querySelector('.ft-day-content');
+  if (!cur) return null;
+  ftPager = { stage, cur, w: cur.offsetWidth + FT_PAGE_GAP, x: 0, sides: {}, raf: 0, headY: 0, lbl: null, lblSide: 0, lblW: {} };
+  stage.classList.add('ft-paging');
+  return ftPager;
+}
+// Aufräumen: nur der aktuelle Tag bleibt, ohne jede Verschiebung.
+function ftPagerReset(){
+  const p = ftPager; ftPager = null;
+  if (!p) return;
+  cancelAnimationFrame(p.raf);
+  Object.values(p.sides).forEach(s => s.el.remove());
+  p.stage.classList.remove('ft-paging');
+  p.cur.style.cssText = '';
+  ftPagerHead(p, 0);
+  const lbl = document.getElementById('dLabel');
+  if (lbl && p.lbl){ lbl.classList.remove('ft-lbl-paging'); lbl.style.width = ''; lbl.textContent = ftDateLabel(ftCurrentDate); }
+}
+// Nur der aktuelle Tag trägt echte ids, sonst fände getElementById() womöglich den Nachbartag.
+function ftPagerIds(el, active){
+  const from = active ? 'data-page-id' : 'id', to = active ? 'id' : 'data-page-id';
+  el.querySelectorAll(`[${from}]`).forEach(n => {
+    if (n.closest('defs')) return; // Farbverläufe sind in allen Tagen gleich
+    n.setAttribute(to, n.getAttribute(from)); n.removeAttribute(from);
+  });
+  el.inert = !active;
+  el.classList.toggle('ft-day-side', !active);
+}
+// Nachbartag in Richtung dir (-1 Vortag, 1 Folgetag), beim ersten Bedarf aufgebaut.
+function ftPagerSide(p, dir){
+  if (p.sides[dir]) return p.sides[dir];
+  const el = document.createElement('div');
+  el.className = 'ft-day-content' + (typeof isSoftStyle === 'function' && isSoftStyle() ? ' soft-anim' : '');
+  el.innerHTML = ftDayPanelHTML(ftAddDays(ftCurrentDate, dir));
+  ftPagerIds(el, false);
+  p.stage.appendChild(el);
+  // Ist der Nachbartag kürzer und man steht weit unten, kann die Seite dort nicht so weit
+  // gescrollt bleiben. Um dieses Stück (drop) sitzt er tiefer, dann springt beim Wechsel nichts.
+  const maxY = document.documentElement.scrollHeight - window.innerHeight + Math.min(0, el.offsetHeight - p.cur.offsetHeight);
+  const drop = Math.max(0, Math.round(window.scrollY - Math.max(0, maxY)));
+  el.style.top = drop + 'px';
+  return p.sides[dir] = { el, drop };
+}
+function ftPagerHead(p, y){
+  for (let n = p.stage.previousElementSibling; n; n = n.previousElementSibling) n.style.transform = y ? `translate3d(0,${y}px,0)` : '';
+}
+// Alles auf die Verschiebung x stellen.
+function ftPagerDraw(p, x){
+  p.x = x;
+  const dir = x < 0 ? 1 : x > 0 ? -1 : 0, t = Math.min(1, Math.abs(x) / p.w);
+  const calm = ftSwipeReduced();
+  const place = (el, px, away) => {
+    // Was zur Seite geht, tritt leicht zurück; Drehpunkt ist die Mitte des sichtbaren Ausschnitts.
+    const midY = window.innerHeight / 2 - p.stage.getBoundingClientRect().top - (parseFloat(el.style.top) || 0);
+    el.style.transformOrigin = `50% ${Math.round(midY)}px`;
+    el.style.transform = `translate3d(${px.toFixed(2)}px,0,0)` + (calm ? '' : ` scale(${(1 - 0.05 * away).toFixed(4)})`);
+    el.style.opacity = (1 - 0.45 * away).toFixed(3);
+  };
+  if (dir) ftPagerSide(p, dir);
+  place(p.cur, x, t);
+  for (const k of [-1, 1]){
+    const s = p.sides[k]; if (!s) continue;
+    s.el.style.visibility = k === dir ? '' : 'hidden';
+    if (k === dir) place(s.el, x + k * p.w, 1 - t);
+  }
+  if (p.headY) ftPagerHead(p, p.headY * t);
+  ftPagerLabel(p, dir, t);
+}
+function ftPagerLabel(p, dir, t){
+  const lbl = document.getElementById('dLabel');
+  if (!lbl || !dir) return;
+  if (!p.lbl || p.lblSide !== dir){
+    const now = ftDateLabel(ftCurrentDate), side = ftDateLabel(ftAddDays(ftCurrentDate, dir));
+    lbl.classList.remove('ft-lbl-paging'); lbl.style.width = '';
+    // Breite beider Beschriftungen, damit das Datumsfeld fließend mitwächst
+    lbl.textContent = side; const wSide = lbl.offsetWidth;
+    lbl.textContent = now; const wNow = lbl.offsetWidth;
+    lbl.textContent = '';
+    p.lbl = [now, side].map(txt => { const el = document.createElement('span'); el.textContent = txt; lbl.appendChild(el); return el; });
+    p.lblSide = dir; p.lblW = { now: wNow, side: wSide };
+    lbl.classList.add('ft-lbl-paging');
+  }
+  const [a, b] = p.lbl, run = 46;
+  lbl.style.width = (p.lblW.now + (p.lblW.side - p.lblW.now) * t).toFixed(1) + 'px';
+  a.style.transform = `translate3d(${(-dir * run * t).toFixed(2)}px,0,0)`;
+  b.style.transform = `translate3d(${(dir * run * (1 - t)).toFixed(2)}px,0,0)`;
+  a.style.opacity = Math.max(0, 1 - t * 1.6).toFixed(3);
+  b.style.opacity = Math.max(0, 1 - (1 - t) * 1.6).toFixed(3);
+}
+// Nachbartag wird zum aktuellen Tag. Er ist sofort bedienbar, die Bewegung läuft nur noch aus.
+function ftPagerCommit(p, dir){
+  const next = ftPagerSide(p, dir), old = p.cur;
+  const y = window.scrollY - next.drop; // vor dem Umbau lesen, danach hat der Browser evtl. schon gekürzt
+  const other = p.sides[-dir]; if (other) other.el.remove();
+  ftCurrentDate = ftSoftShownDate = ftAddDays(ftCurrentDate, dir);
+  ftPagerIds(old, false);
+  ftPagerIds(next.el, true);
+  next.el.style.top = next.el.style.visibility = '';
+  old.style.top = -next.drop + 'px';
+  // Ein längerer alter Tag darf die Seite nicht verlängern; abgeschnitten wird nur unterhalb des Sichtbaren
+  old.style.height = Math.min(old.offsetHeight, next.el.offsetHeight + next.drop + 60) + 'px';
+  old.style.overflowY = 'clip';
+  p.cur = next.el;
+  p.sides = { [-dir]: { el: old, drop: 0 } };
+  p.lbl = null;
+  p.headY = -next.drop;
+  if (next.drop) window.scrollTo(0, y);
+  ftPagerDraw(p, p.x + dir * p.w);
+  ftWireDayContent();
+}
+// Feder von der jetzigen Lage und Geschwindigkeit (px/ms) in die Ruhelage.
+function ftPagerSettle(p, v){
+  cancelAnimationFrame(p.raf);
+  const x0 = p.x, b = v + FT_PAGE_SPRING * x0, t0 = performance.now();
+  if (ftSwipeReduced() || Math.abs(x0) < 0.5){ ftPagerReset(); return; }
+  const step = () => {
+    if (ftPager !== p) return;
+    if (!p.cur.isConnected){ ftPagerReset(); return; } // Seite wurde inzwischen verlassen
+    const t = performance.now() - t0;
+    const x = (x0 + b * t) * Math.exp(-FT_PAGE_SPRING * t);
+    if (Math.abs(x) < 0.4 || x * x0 < 0){ ftPagerReset(); return; }
+    ftPagerDraw(p, x);
+    p.raf = requestAnimationFrame(step);
+  };
+  p.raf = requestAnimationFrame(step);
+}
+// Einen Tag weiter (1) oder zurück (-1), ausgelöst durch die Pfeile.
+function ftPagerGo(dir){
+  const p = ftPagerOpen(); if (!p) return;
+  cancelAnimationFrame(p.raf);
+  ftPagerCommit(p, dir);
+  ftPagerSettle(p, 0);
+}
+
+// Die Listener hängen an .app, weil renderFoodTracker() den Inhalt jedesmal neu aufbaut, .app
+// selbst aber bestehen bleibt; removeEventListener verhindert, dass sie sich stapeln. Alles passiv:
+// Scrollen und Antippen bleiben unberührt, nur ein eindeutig waagerechter Wisch bewegt die Tage.
+// Der history.state-Check verhindert, dass ein Wisch auf einer anderen Seite den Tag ändert.
 let ftSwipe = null;
 let ftSwipeHandlers = null;
-function ftSwipeReduced(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 function ftWireDateSwipe(){
   if (ftSwipeHandlers) for (const [ev, fn] of ftSwipeHandlers) app.removeEventListener(ev, fn);
   const onStart = (ev) => {
+    if (ftSwipe && ftSwipe.p) { onEnd(ev); return; } // zweiter Finger beendet den Wisch
     ftSwipe = null;
     if (ev.touches.length !== 1) return;
     if (!history.state || history.state.view !== 'foodTracker') return;
     if (ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
-    const el = app.querySelector('.ft-day-content');
-    if (!el || el.dataset.leaving) return;
     const t = ev.touches[0];
-    ftSwipe = { el, x0: t.clientX, y0: t.clientY, dx: 0, lock: null, lastX: t.clientX, lastT: performance.now(), v: 0 };
+    ftSwipe = { x0: t.clientX, y0: t.clientY, base: 0, p: null, pts: [] };
   };
   const onMove = (ev) => {
     const s = ftSwipe; if (!s) return;
     const t = ev.touches[0];
-    const dx = t.clientX - s.x0, dy = t.clientY - s.y0;
-    if (s.lock === null){
+    if (!s.p){
+      const dx = t.clientX - s.x0, dy = t.clientY - s.y0;
       if (Math.abs(dx) < 9 && Math.abs(dy) < 9) return;
-      s.lock = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'h' : 'v';
-      if (s.lock === 'h'){ s.el.style.transition = 'none'; s.el.style.willChange = 'transform, opacity'; }
+      if (Math.abs(dx) <= Math.abs(dy) * 1.2 || !(s.p = ftPagerOpen())){ ftSwipe = null; return; }
+      cancelAnimationFrame(s.p.raf);
+      s.x0 = t.clientX; s.base = s.p.x; // ab hier zählt der Weg, ohne Sprung um die Schwelle
     }
-    if (s.lock !== 'h') return;
-    const now = performance.now(), dt = Math.max(1, now - s.lastT);
-    s.v = s.v * 0.6 + ((t.clientX - s.lastX) / dt) * 0.4;
-    s.lastX = t.clientX; s.lastT = now; s.dx = dx;
-    const w = s.el.offsetWidth || 360;
-    s.el.style.transform = `translate3d(${dx}px,0,0)`;
-    s.el.style.opacity = String(1 - Math.min(Math.abs(dx) / w, 1) * 0.55);
+    if (ftPager !== s.p){ ftSwipe = null; return; } // Tag wurde währenddessen neu aufgebaut
+    s.pts.push([performance.now(), t.clientX]);
+    if (s.pts.length > 6) s.pts.shift();
+    const lim = s.p.w;
+    ftPagerDraw(s.p, Math.max(-lim, Math.min(lim, s.base + t.clientX - s.x0)));
   };
-  const onEnd = () => {
+  const onEnd = (ev) => {
     const s = ftSwipe; ftSwipe = null;
-    if (!s || s.lock !== 'h') return;
-    const el = s.el, dx = s.dx, w = el.offsetWidth || 360;
-    const fast = Math.abs(s.v) > 0.35 && Math.abs(dx) > 28 && Math.sign(s.v) === Math.sign(dx);
-    if (Math.abs(dx) > w * 0.22 || fast){
-      const dir = dx < 0 ? 'next' : 'prev';
-      el.dataset.leaving = '1';
-      el.style.transition = 'transform .17s cubic-bezier(.4,0,1,1), opacity .17s linear';
-      el.style.transform = `translate3d(${dx < 0 ? -w * 0.45 : w * 0.45}px,0,0)`;
-      el.style.opacity = '0';
+    if (!s || !s.p || ftPager !== s.p) return;
+    const p = s.p, now = performance.now();
+    // Tempo aus den letzten 100 ms; wer vor dem Loslassen stehen bleibt, hat keins mehr
+    const pts = s.pts.filter(a => now - a[0] < 100);
+    const first = pts[0], last = pts[pts.length - 1];
+    let v = pts.length > 1 && last[0] > first[0] ? (last[1] - first[1]) / (last[0] - first[0]) : 0;
+    v = Math.max(-4, Math.min(4, v));
+    const dir = p.x < 0 ? 1 : -1, toward = -v * dir; // > 0: Finger bewegt sich zum neuen Tag hin
+    const go = ev.type !== 'touchcancel' && (toward > 0.35 ? Math.abs(p.x) > 12 : toward > -0.2 && Math.abs(p.x) > p.w * 0.3);
+    if (go){
       if (navigator.vibrate && typeof isSoftStyle === 'function' && isSoftStyle()) navigator.vibrate(6);
-      setTimeout(() => {
-        ftCurrentDate = ftAddDays(ftCurrentDate, dir === 'next' ? 1 : -1);
-        renderFoodTracker(dir);
-      }, ftSwipeReduced() ? 0 : 160);
-    } else {
-      el.style.transition = 'transform .38s cubic-bezier(.22,1,.36,1), opacity .25s ease';
-      el.style.transform = '';
-      el.style.opacity = '';
-      setTimeout(() => { el.style.willChange = ''; el.style.transition = ''; }, 400);
+      ftPagerCommit(p, dir);
     }
+    ftPagerSettle(p, v);
   };
   ftSwipeHandlers = [['touchstart', onStart], ['touchmove', onMove], ['touchend', onEnd], ['touchcancel', onEnd]];
   for (const [ev, fn] of ftSwipeHandlers) app.addEventListener(ev, fn, { passive: true });

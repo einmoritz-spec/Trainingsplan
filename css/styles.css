@@ -2332,26 +2332,19 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
 }
 .date-label:active{background:var(--surface-2);}
 
-/* Beim Tageswechsel per Wisch oder Pfeil-Buttons (siehe navDirection-Parameter von
-   renderFoodTracker(), 15b-food-day.js) rutscht der neu aufgebaute Inhalt sanft aus der
-   Richtung ein, aus der man "gedanklich kommt" — nach vorn gewischt/geblättert (nächster Tag)
-   kommt er von rechts, nach hinten (voriger Tag) von links. Selbe Distanz/Dauer/Timing wie der
-   bestehende Undo-Toast (siehe undoToastIn), nur horizontal statt vertikal, damit sich das
-   Tempo konsistent zum Rest der App anfühlt. Bei jedem anderen Rendern OHNE navDirection (z. B.
-   nach dem Hinzufügen eines Lebensmittels) bleibt es bewusst animationslos wie bisher.*/
-@keyframes ftDaySlideNext{ from{ opacity:0; transform:translate3d(44px,0,0); } to{ opacity:1; transform:none; } }
-@keyframes ftDaySlidePrev{ from{ opacity:0; transform:translate3d(-44px,0,0); } to{ opacity:1; transform:none; } }
-@keyframes ftLblNext{ from{ opacity:0; transform:translate3d(14px,0,0); } to{ opacity:1; transform:none; } }
-@keyframes ftLblPrev{ from{ opacity:0; transform:translate3d(-14px,0,0); } to{ opacity:1; transform:none; } }
-/* Waagerecht wertet das Wischen JS aus (Inhalt folgt dem Finger), senkrecht scrollt der Browser */
-.ft-day-content{ touch-action: pan-y; }
-.ft-day-content.ft-slide-next{ animation: ftDaySlideNext .34s cubic-bezier(.22,1,.36,1) both; }
-.ft-day-content.ft-slide-prev{ animation: ftDaySlidePrev .34s cubic-bezier(.22,1,.36,1) both; }
-#dLabel.ft-lbl-next{ animation: ftLblNext .3s cubic-bezier(.22,1,.36,1) both; }
-#dLabel.ft-lbl-prev{ animation: ftLblPrev .3s cubic-bezier(.22,1,.36,1) both; }
-@media (prefers-reduced-motion: reduce){
-  .ft-day-content.ft-slide-next, .ft-day-content.ft-slide-prev, #dLabel.ft-lbl-next, #dLabel.ft-lbl-prev{ animation:none; }
-}
+/* Tageswechsel (ftPager in 15b-food-day.js): Der Nachbartag liegt schon neben dem aktuellen und
+   beide bewegen sich zusammen, mit dem Finger oder über die Pfeile. Die Bühne reicht bis an den
+   Bildschirmrand und schneidet nur waagerecht ab, damit nichts zur Seite scrollbar wird.
+   Waagerecht wertet JS aus, senkrecht scrollt der Browser. */
+.ft-day-stage{ --ft-gutter:16px; position:relative; margin:0 calc(var(--ft-gutter) * -1); padding:0 var(--ft-gutter); overflow-x:clip; touch-action:pan-y; }
+html[data-style="soft"] .ft-day-stage{ --ft-gutter:18px; }
+.ft-day-content{ display:flow-root; }
+.ft-day-content.ft-day-side{ position:absolute; left:var(--ft-gutter); right:var(--ft-gutter); top:0; pointer-events:none; }
+.ft-paging .ft-day-content{ will-change:transform, opacity; }
+/* Das Datum wandert im selben Takt mit: altes und neues liegen übereinander */
+#dLabel.ft-lbl-paging{ position:relative; overflow:hidden; white-space:nowrap; box-sizing:border-box; }
+#dLabel.ft-lbl-paging > span{ display:inline-block; }
+#dLabel.ft-lbl-paging > span + span{ position:absolute; left:0; right:0; }
 
 /* ---- Kopf: kcal + Makros ---- */
 .summary-card{
