@@ -159,13 +159,19 @@ function softFoodMicroHTML(){
     if (typeof ftMicroDayTotals !== 'function') return '';
     const t = ftMicroDayTotals(ftCurrentDate);
     if (!t || !t.kcal) return '';
+    const head = sub => `<button class="soft-mic-head" type="button" data-soft-micro-all><div><div class="soft-row-title">Vitamine &amp; Mineralstoffe</div><div class="soft-row-sub">${sub}</div></div>${softIcon('right', 16)}</button>`;
+    // Zu wenig Nährstoffdaten: keine Lücken behaupten
+    if (!ftMicroDayKnown(t)){
+      const cov = Math.round(t.kcalCovered / t.kcal * 100);
+      return `<div class="soft-card soft-mic-day">${head(cov ? `nur ${cov} % der Kalorien erfasst` : 'nicht erfasst')}</div>`;
+    }
     const vals = typeof ftMicroInclSupp !== 'undefined' && ftMicroInclSupp ? t.vals : t.food;
     const rows = FT_MICRO_DEFS.filter(d => d.kind !== 'limit')
       .map(d => ({ d, st: ftMicroStatus(d, vals[FT_MICRO_IDX[d.k]]) }))
       .sort((a, b) => a.st.pct - b.st.pct).slice(0, 4);
     return `
       <div class="soft-card soft-mic-day">
-        <button class="soft-mic-head" type="button" data-soft-micro-all><div><div class="soft-row-title">Vitamine &amp; Mineralstoffe</div><div class="soft-row-sub">heute · größte Lücken</div></div>${softIcon('right', 16)}</button>
+        ${head('heute · größte Lücken')}
         <div class="soft-mic-grid">
           ${rows.map(({ d, st }) => `<button class="soft-mic-item" type="button" data-micro="${d.k}">
             <span class="soft-mic-top"><span>${d.name}</span><b class="${st.pct < 60 ? 'soft-low' : ''}">${Math.round(st.pct)} %</b></span>
