@@ -317,15 +317,6 @@ function computeHardestExercises(sessionList, minSets){
     .map(([name, b]) => ({ name, avg: Math.round((b.sum / b.count) * 10) / 10, count: b.count }))
     .sort((a, b) => b.avg - a.avg);
 }
-// Bewegtes Gewicht (kg) einer Session, unabhängig von Rekorden/Anzeigefiltern — reiner
-// Rohwert Wdh × Gewicht über alle Sätze, Basis für den Effizienz-Trend unten.
-function sessionVolumeKgRaw(session){
-  let vol = 0;
-  (session.entries || []).forEach(e => (e.sets || []).forEach(st => {
-    if (typeof st.reps === 'number' && typeof st.weight === 'number') vol += st.reps * st.weight;
-  }));
-  return vol;
-}
 // Effizienz-Trend: bewegtes Gewicht PRO RPE-Punkt, je Einheit — steigt dieser Wert über die
 // Zeit, bewegt man bei gleicher empfundener Anstrengung mehr Gewicht (echter Fortschritt,
 // unabhängig von reiner Zunahme der Trainingshärte). Nur Einheiten mit sowohl Volumen als auch
@@ -336,7 +327,7 @@ function computeEfficiencyPoints(sessionList){
     .sort((a, b) => new Date(a.date) - new Date(b.date))
     .map(s => {
       const avg = avgRpeForSessions([s]);
-      const vol = sessionVolumeKgRaw(s);
+      const vol = sessionVolumeKg(s);
       if (avg == null || !vol) return null;
       return { label: shortDate(s.date), value: Math.round(vol / avg), date: s.date };
     })

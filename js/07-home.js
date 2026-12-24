@@ -313,7 +313,7 @@ function openSessionComparePrompt(a, b){
     `;
   };
 
-  const volA = sessionVolumeKgRaw(a), volB = sessionVolumeKgRaw(b);
+  const volA = sessionVolumeKg(a), volB = sessionVolumeKg(b);
   const kcalA = estimateSessionKcal(a), kcalB = estimateSessionKcal(b);
   const rpeA = rpeEnabled() ? avgRpeForSessions([a]) : null;
   const rpeB = rpeEnabled() ? avgRpeForSessions([b]) : null;
