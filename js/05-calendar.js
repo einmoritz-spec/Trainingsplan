@@ -854,8 +854,14 @@ function computeMonthReportData(year, month){
   // anzeigen, um keine irreführenden "+3"-Sprünge ab dem allerersten Monat zu zeigen).
   let prevYear = year, prevMonth = month - 1;
   if (prevMonth < 0){ prevMonth = 11; prevYear -= 1; }
+  // Laufender Monat: nur mit demselben Zeitraum des Vormonats vergleichen (z. B. 1.–12.), sonst
+  // stünde bis Monatsende fast immer ein Minus da. Am letzten Tag zählt der ganze Vormonat.
+  const today = new Date();
+  const isRunningMonth = year === today.getFullYear() && month === today.getMonth()
+    && today.getDate() < new Date(year, month + 1, 0).getDate();
   const prevMonthSessionsAll = sessions.filter(s => {
     const sd = new Date(s.date);
+    if (isRunningMonth && sd.getDate() > today.getDate()) return false;
     return sd.getFullYear() === prevYear && sd.getMonth() === prevMonth;
   });
   const prevMonthSessions = sessionsForStats(prevMonthSessionsAll);
