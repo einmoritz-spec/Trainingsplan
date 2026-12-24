@@ -81,7 +81,10 @@ function renderSessionDetail(id){
     return m && m !== s.mode ? esc(m + v) : 'Trainingseinheit';
   })();
   const sdVol = sessionVolumeKg(s);
-  const sdPrev = sessionsForStats().filter(x => x.id !== s.id && new Date(x.date) < new Date(s.date))
+  // Nur mit der letzten Einheit DERSELBEN Art vergleichen (Oberkörper A mit Oberkörper A) —
+  // freie Trainings haben keine vergleichbare Vorgängerin, dort entfällt die Angabe.
+  const sdPrev = (!s.mode || s.mode === 'frei') ? null : sessionsForRecords().filter(x => x.id !== s.id
+      && x.mode === s.mode && (x.modeVariant || null) === (s.modeVariant || null) && new Date(x.date) < new Date(s.date))
     .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
   const sdPd = (sdPrev && !s.deloadUsed) ? dashPctDelta(sdVol, sessionVolumeKg(sdPrev)) : { diff: null, label: null };
   const sdRecords = exerciseHighlights.reduce((a, h) => a + (h.records || 0), 0);
