@@ -71,7 +71,7 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
         </button>
       </div>
       `}
-      ${rpeShown ? (isSuggestSet ? '<span></span>' : `<input type="number" inputmode="decimal" enterkeyhint="done" placeholder="RPE" step="${RPE_STEP}" min="${RPE_MIN}" max="${RPE_MAX}" value="${fmtRpe(set.rpe)}" data-field="rpe" data-si="${si}" class="rpe-input" aria-label="RPE (Anstrengung) Satz ${si+1}">`) : ''}
+      ${rpeShown ? (isSuggestSet ? '<span></span>' : `<input type="number" inputmode="decimal" enterkeyhint="done" placeholder="RPE" step="${RPE_STEP}" min="${RPE_MIN}" max="${RPE_MAX}" value="${set.rpe ?? ''}" data-field="rpe" data-si="${si}" class="rpe-input" aria-label="RPE (Anstrengung) Satz ${si+1}">`) : ''}
       ${isSuggestSet ? `
       <button class="perf-suggest-row-confirm" id="perfSuggestConfirm" type="button" aria-label="Vorschlag übernehmen">✓</button>
       <button class="perf-suggest-row-reject" id="perfSuggestReject" type="button" aria-label="Vorschlag ablehnen">✕</button>
@@ -97,7 +97,7 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
       <input type="number" inputmode="decimal" enterkeyhint="done" placeholder="${currentPlanEx && currentPlanEx.bodyweightExercise ? '+kg' : 'kg'}" step="0.5" value="${isSuggestSet ? perfSuggestion.weight : (currentPlanEx && currentPlanEx.noWeight ? '' : (set.weight ?? ''))}" ${isSuggestSet ? 'id="perfSuggestWeight"' : `data-field="weight" data-si="${si}"`} class="${currentPlanEx && currentPlanEx.bodyweightExercise && !isSuggestSet ? 'weight-input-optional' : ''}" ${currentPlanEx && currentPlanEx.noWeight && !isSuggestSet ? 'disabled' : ''}>
       <input type="number" inputmode="numeric" enterkeyhint="done" placeholder="Wdh" value="${isSuggestSet ? perfSuggestion.reps : (set.reps ?? '')}" ${isSuggestSet ? 'id="perfSuggestReps"' : `data-field="reps" data-si="${si}"`}>
       <span class="set-vol">${isSuggestSet ? '' : ((currentPlanEx && currentPlanEx.noWeight) ? '–' : (setMetricValue(set.reps, set.weight, currentPlanEx, activeSetMetricMode) ?? '–'))}</span>
-      ${rpeShown ? (isSuggestSet ? '<span></span>' : `<input type="number" inputmode="decimal" enterkeyhint="done" placeholder="RPE" step="${RPE_STEP}" min="${RPE_MIN}" max="${RPE_MAX}" value="${fmtRpe(set.rpe)}" data-field="rpe" data-si="${si}" class="rpe-input" aria-label="RPE (Anstrengung) Satz ${si+1}">`) : ''}
+      ${rpeShown ? (isSuggestSet ? '<span></span>' : `<input type="number" inputmode="decimal" enterkeyhint="done" placeholder="RPE" step="${RPE_STEP}" min="${RPE_MIN}" max="${RPE_MAX}" value="${set.rpe ?? ''}" data-field="rpe" data-si="${si}" class="rpe-input" aria-label="RPE (Anstrengung) Satz ${si+1}">`) : ''}
       ${isSuggestSet ? `
       <button class="perf-suggest-row-confirm" id="perfSuggestConfirm" type="button" aria-label="Vorschlag übernehmen">✓</button>
       <button class="perf-suggest-row-reject" id="perfSuggestReject" type="button" aria-label="Vorschlag ablehnen">✕</button>

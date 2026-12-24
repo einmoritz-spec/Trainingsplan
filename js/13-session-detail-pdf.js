@@ -56,7 +56,7 @@ function renderSessionDetail(id){
   const highlightsHTML = exerciseHighlights.map(h => {
     const planEx = plan.exercises.find(x => x.id === h.exerciseId);
     const img = planEx && planEx.imageData;
-    const setsLine = h.isTime ? h.sets.map(s2 => fmtSec(s2.seconds)).join(' · ') : h.sets.map(s2 => `${s2.reps}×${s2.weight ?? 0}kg${typeof s2.distance === 'number' ? ' · ' + s2.distance + ' m' : ''}`).join(' · ');
+    const setsLine = h.isTime ? h.sets.map(s2 => fmtSec(s2.seconds)).join(' · ') : h.sets.map(s2 => `${s2.reps}×${formatGermanNumber(s2.weight ?? 0)}kg${typeof s2.distance === 'number' ? ' · ' + s2.distance + ' m' : ''}`).join(' · ');
     return `
       <div class="summary-row" data-exerciseid="${h.exerciseId}" role="button" tabindex="0">
         <div class="summary-row-media">

@@ -46,7 +46,7 @@ function formatSetsLine(entry, planEx){
     if (isBodyweightType && !s.weight){
       return `${s.reps} Wdh`;
     }
-    return `${s.reps}×${s.weight ?? 0}kg`;
+    return `${s.reps}×${formatGermanNumber(s.weight ?? 0)}kg`;
   }).join(' · ');
 }
 
@@ -578,8 +578,7 @@ function fmtMetricValue(key, value){
   // rundet dabei automatisch auf ganze Sekunden).
   if (key === 'secondsMax' || key === 'secondsAvg') return fmtSec(Math.round(value));
   const rounded = Math.round(value * 10) / 10;
-  const shown = Number.isInteger(rounded) ? rounded : rounded.toFixed(1);
-  return `${shown} ${METRIC_UNITS[key]}`;
+  return `${formatGermanNumber(rounded)} ${METRIC_UNITS[key]}`;
 }
 
 // Hat diese Übung in dieser Session mindestens einen Allzeitrekord aufgestellt? Zählt echte

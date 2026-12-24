@@ -610,7 +610,7 @@ const RPE_HIGH_THRESHOLD = 9;
 const RPE_NEUTRAL = (RPE_MIN + RPE_MAX) / 2;
 function fmtRpe(rpe){
   if (rpe === null || rpe === undefined || isNaN(rpe)) return '';
-  return Number.isInteger(rpe) ? String(rpe) : rpe.toFixed(1);
+  return Number.isInteger(rpe) ? String(rpe) : formatGermanNumber(rpe.toFixed(1));
 }
 
 /* ---------------------------------------------------
