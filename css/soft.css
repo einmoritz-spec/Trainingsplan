@@ -447,6 +447,7 @@ html[data-style="soft"]{
   .dash-unit{ font-size:13.5px; font-weight:500; margin-left:5px; }
   .sd-hero .dash-hero-nums{ column-gap:18px; row-gap:14px; }
   .dash-hero-top .dash-title{ min-width:0; }
+  .dash-tile .dash-title{ font-size:14.5px; letter-spacing:-.025em; padding-right:12px; }
   .dash-hero-top{ align-items:flex-start; }
   .dash-hero-top .dash-delta{ flex:none; }
   .dash-hero-small{ padding:0; gap:3px; }
@@ -834,6 +835,7 @@ html[data-style="soft"]{
   /* Diese Fotos haben einen weißen Hintergrund statt Transparenz: im Dunkeln als matte graue Platte statt grellem Weiß */
   &[data-theme="dark"] img:is([src$="/e16.webp"], [src$="/e20.webp"], [src$="/e28.webp"], [src$="/e30.webp"], [src$="/e35.webp"], [src$="/e41.webp"], [src$="/e45.webp"], [src$="/e47.webp"], [src$="/e52.webp"], [src$="/e53.webp"], [src$="/e54.webp"], [src$="/e61.webp"], [src$="/e62.webp"], [src$="/e66.webp"], [src$="/e69.webp"], [src$="/e71.webp"], [src$="/e73.webp"], [src$="/e76.webp"], [src$="/e79.webp"], [src$="/e80.webp"], [src$="/e81.webp"], [src$="/e82.webp"], [src$="/e86.webp"], [src$="/e88.webp"], [src$="/e91.webp"], [src$="/e93.webp"], [src$="/e94.webp"], [src$="/e95.webp"], [src$="/e96.webp"], [src$="/e97.webp"], [src$="/e100.webp"]){ filter:brightness(.78); background:#fff; box-shadow:none; }
   &[data-theme="dark"] :is(.plan-row-media, .free-row-media, .summary-row-media):has(> img:is([src$="/e16.webp"], [src$="/e20.webp"], [src$="/e28.webp"], [src$="/e30.webp"], [src$="/e35.webp"], [src$="/e41.webp"], [src$="/e45.webp"], [src$="/e47.webp"], [src$="/e52.webp"], [src$="/e53.webp"], [src$="/e54.webp"], [src$="/e61.webp"], [src$="/e62.webp"], [src$="/e66.webp"], [src$="/e69.webp"], [src$="/e71.webp"], [src$="/e73.webp"], [src$="/e76.webp"], [src$="/e79.webp"], [src$="/e80.webp"], [src$="/e81.webp"], [src$="/e82.webp"], [src$="/e86.webp"], [src$="/e88.webp"], [src$="/e91.webp"], [src$="/e93.webp"], [src$="/e94.webp"], [src$="/e95.webp"], [src$="/e96.webp"], [src$="/e97.webp"], [src$="/e100.webp"])){ background:#C6C6C6; }
+  &[data-theme="dark"] .sdx-thumb[src*="assets/exercises/"]{ padding:0; }
   .exercise-detail-img, .ex-session-img{ border-radius:20px; }
 
   /* ---------- Schmale Handys ---------- */
@@ -844,7 +846,7 @@ html[data-style="soft"]{
     .sdx-ico{ width:31px; height:31px; }
     .dash-hero-value{ font-size:33px; }
     .dash-hero-nums{ gap:14px; }
-    .dash-tile .dash-title{ font-size:14px; padding-right:14px; letter-spacing:-.02em; }
+    .dash-tile .dash-title{ font-size:13.5px; padding-right:12px; }
     .dash-tile .dash-chev{ right:13px; }
     .soft-tube-lbl{ font-size:9.5px; letter-spacing:-.04em; }
   }
