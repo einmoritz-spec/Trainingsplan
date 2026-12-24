@@ -925,7 +925,6 @@ function renderMonthReport(year, month){
   } = computeMonthReportData(year, month);
   const now = new Date();
   const titleYear = year !== now.getFullYear() ? ` ${year}` : '';
-  const accent = cssVar('--accent');
 
   // Essenstracker-Monatswerte für DENSELBEN Monat — nutzt ftComputeMonthStats() 1:1 aus
   // 15-food-tracker.js (dieselbe Berechnung wie auf der Essenstracker-Statistikseite), damit
@@ -937,10 +936,10 @@ function renderMonthReport(year, month){
   const foodCardHTML = (foodStats && foodStats.count) ? `
     <div class="month-report-card">
       <div class="month-report-card-title">Ernährung Ø/Tag</div>
-      <div class="macro-row" style="margin-top:4px; gap:16px; flex-wrap:wrap;">
-        <div class="macro"><div><span class="macro-val">${foodStats.avgKcal}</span></div><div class="macro-label">kcal</div></div>
+      <div class="macro-row month-report-macros">
+        <div class="macro"><div><span class="macro-val">${foodStats.avgKcal.toLocaleString('de-DE')}</span></div><div class="macro-label">kcal</div></div>
         <div class="macro"><div><span class="macro-dot" style="background:var(--protein)"></span><span class="macro-val">${foodStats.avgP} g</span></div><div class="macro-label">Protein</div></div>
-        <div class="macro"><div><span class="macro-dot" style="background:var(--carbs)"></span><span class="macro-val">${foodStats.avgC} g</span></div><div class="macro-label">Kohlenhydrate</div></div>
+        <div class="macro"><div><span class="macro-dot" style="background:var(--carbs)"></span><span class="macro-val">${foodStats.avgC} g</span></div><div class="macro-label">Kohlenhydr.</div></div>
         <div class="macro"><div><span class="macro-dot" style="background:var(--fat)"></span><span class="macro-val">${foodStats.avgF} g</span></div><div class="macro-label">Fett</div></div>
       </div>
     </div>
@@ -1044,7 +1043,7 @@ function renderMonthReport(year, month){
           <div class="month-report-stat-label">Gesamtvolumen</div>
         </div>
         <div class="month-report-stat-cell">
-          <div class="month-report-stat-value"${recordCount ? ' style="color:#d9c74a;"' : ''}>${recordCount}</div>
+          <div class="month-report-stat-value"${recordCount ? ' style="color:var(--record);"' : ''}>${recordCount}</div>
           <div class="month-report-stat-label">Neue Rekorde</div>
         </div>
       </div>
@@ -1052,7 +1051,7 @@ function renderMonthReport(year, month){
 
     <div class="month-report-card">
       <div class="month-report-card-title">Wochenverlauf</div>
-      <div class="month-report-chart">${buildBarChart(weeklyPoints, accent, true, 64)}</div>
+      <div class="month-report-chart">${sdBarsHTML(weeklyPoints, 'var(--accent)')}</div>
     </div>
 
     ${foodCardHTML}

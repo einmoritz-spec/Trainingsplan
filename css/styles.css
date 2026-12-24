@@ -480,6 +480,11 @@ button.month-overview-day-num{ cursor:pointer; -webkit-tap-highlight-color:trans
   text-overflow:ellipsis; white-space:nowrap;
 }
 .month-report-muscle-legend-pct{ font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--muted); flex-shrink:0; }
+/* Monatsbericht: alle Wochen gleich gewichtet (kein "aktueller" Balken), Makros in einer Reihe */
+.month-report-chart .sd-bar{ opacity:1 !important; }
+.month-report-chart .sd-bar-val{ color:var(--text); }
+.month-report-macros{ display:grid; grid-template-columns:repeat(4, auto); justify-content:space-between; gap:8px; margin-top:4px; }
+.month-report-macros .macro-label{ font-size:.66rem; letter-spacing:.02em; }
 /* Trainingstag-Popup (openDayTrainingPopup): bewusst schmalerer, dezenterer Look als die
    Standard-.add-exercise-modal-Hülle — kleinerer Schließen-Button ohne Rahmen, kein Bebas-
    Neue-Titel, engere Abstände/kleinere Zahlen. Scoped auf dieses eine Popup, andere Dialoge
