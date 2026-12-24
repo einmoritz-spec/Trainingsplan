@@ -1080,6 +1080,17 @@ function ftSettingsBodyHTML(){
       </div>
     `, ftMicroHasCustom() ? `${Object.keys(ftMicroCustom).length} eigene` : (ftMicroSex === 'w' ? 'Frauen' : 'Männer')) : ''}
 
+    ${ftSettingsAccordionSection('widget', 'Widget', `
+      <div style="padding:14px 16px;">
+        <div style="font-size:13px; color:var(--muted); margin-bottom:12px;">Schickt deine Tagessummen (kcal, Makros, Ziel) an das Widget auf dem Startbildschirm. Einzelne Lebensmittel werden nie gesendet. Abrufen kann sie nur, wer deinen Schlüssel hat.</div>
+        <div class="wizard-choice-list">
+          <button class="wizard-choice ${ftWidget.on ? 'selected' : ''}" data-ft-widget="1">An</button>
+          <button class="wizard-choice ${ftWidget.on ? '' : 'selected'}" data-ft-widget="">Aus</button>
+        </div>
+        ${ftWidget.on ? `<button class="ft-btn-ghost" id="ftWidgetKeyCopy" style="margin-top:12px;">Schlüssel kopieren</button>` : ''}
+      </div>
+    `, ftWidget.on ? 'An' : 'Aus')}
+
     ${ftSettingsAccordionSection('design', 'Design', `
       <div style="padding:14px 16px;">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Farbmodus</label>
@@ -1197,6 +1208,19 @@ function ftWireSettingsBody(){
       refresh();
     };
   });
+  wrap.querySelectorAll('[data-ft-widget]').forEach(btn => {
+    btn.onclick = async () => {
+      const on = !!btn.dataset.ftWidget;
+      if (on === ftWidget.on) return;
+      await ftWidgetSetOn(on);
+      refresh();
+    };
+  });
+  const widgetKeyBtn = document.getElementById('ftWidgetKeyCopy');
+  if (widgetKeyBtn) widgetKeyBtn.onclick = async () => {
+    try { await navigator.clipboard.writeText(ftWidget.key); ftToast('Schlüssel kopiert'); }
+    catch(e){ prompt('Schlüssel zum Kopieren:', ftWidget.key); }
+  };
   const snapshotBtn = document.getElementById('ftSnapshotBtn');
   if(snapshotBtn) snapshotBtn.onclick = ftExportDaySnapshotPdf;
   const goalSaveBtn = document.getElementById('ftGoalSaveBtn');

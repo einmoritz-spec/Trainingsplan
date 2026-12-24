@@ -113,10 +113,38 @@ async function ftSaveDays(iso){ await saveFoodDayChunk(iso, ftDays); ftWidgetSyn
 // ftDayTotalsForISO() — das Widget soll schon nach dem Frühstück zeigen, was gegessen wurde.
 // Gesendet werden nur diese Zahlen, keine einzelnen Lebensmittel. Zusammengefasst (1,5 s) und
 // still: Offline oder bei Fehlern passiert nichts, der nächste Eintrag sendet erneut.
+// Gesendet wird nur, wenn Essenstracker UND Widget eingeschaltet sind. Der zufällige Schlüssel
+// dieses Geräts trennt die Zahlen von denen anderer Geräte, und nur mit ihm lassen sie sich
+// abrufen. Er steht im Body statt in einem Header, damit auch ältere Worker-Stände ihn annehmen.
 const FT_WIDGET_URL = 'https://trainingsplan-widget.einmoritz.workers.dev/sync';
 let ftWidgetTimer = null;
+let ftWidget = { on: false, key: null }; // 'food:widget'
+function ftNewWidgetKey(){
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+}
+// Beim ersten Laden: Wer den Essenstracker schon benutzt hat, hat das Widget womöglich im
+// Einsatz und behält es. Alle anderen schalten es bewusst selbst ein.
+async function ftWidgetLoad(){
+  const saved = await loadJSON('food:widget', null);
+  if (saved){ ftWidget = saved; return; }
+  const hasEntries = Object.values(ftDays).some(day => FT_MEAL_KEYS.some(k => (day[k] || []).length));
+  ftWidget = { on: hasEntries, key: hasEntries ? ftNewWidgetKey() : null };
+  await ftSave('widget', ftWidget);
+}
+async function ftWidgetSetOn(on){
+  if (!on && ftWidget.key) ftWidgetPost({ key: ftWidget.key, off: true }); // Worker löscht die Zahlen
+  ftWidget = { on, key: ftWidget.key || ftNewWidgetKey() };
+  await ftSave('widget', ftWidget);
+  ftWidgetSync();
+}
+function ftWidgetPost(data){
+  fetch(FT_WIDGET_URL, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true, body: JSON.stringify(data),
+  }).catch(() => {});
+}
 function ftWidgetSync(){
   clearTimeout(ftWidgetTimer);
+  if (!isFoodTrackerEnabled() || !ftWidget.on) return;
   ftWidgetTimer = setTimeout(() => {
     try {
       const iso = ftTodayISO(), day = ftDays[iso];
@@ -125,10 +153,7 @@ function ftWidgetSync(){
         kcal += e.kcal || 0; p += e.p || 0; c += e.c || 0; f += e.f || 0;
       }));
       const goal = ftGoals && ftGoals.kcal ? ftGoals.kcal : null;
-      fetch(FT_WIDGET_URL, {
-        method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
-        body: JSON.stringify({ date: iso, kcal, p, c, f, goal }),
-      }).catch(() => {});
+      ftWidgetPost({ key: ftWidget.key, date: iso, kcal, p, c, f, goal });
     } catch (e){ /* Widget ist reiner Komfort — darf nie etwas blockieren */ }
   }, 1500);
 }
@@ -157,6 +182,7 @@ async function initFoodTracker(){
   ftOffMemCache = {};
   if (typeof ftMicroLoadSettings === 'function') await ftMicroLoadSettings();
   if (typeof ftSuppLoad === 'function') await ftSuppLoad();
+  await ftWidgetLoad();
   foodTrackerLoaded = true;
   if (typeof ftSeedRecipesOnce === 'function') await ftSeedRecipesOnce().catch(() => {});
   // Erst NACHDEM alles geladen ist (braucht ftSavedMeals, um eine Auto-Mahlzeits-ID aufzulösen)
@@ -1317,10 +1343,11 @@ async function ftApplyImportedData(food){
 // Löscht ALLE Essensdaten ("App zurücksetzen" mit Auswahl "Essen", 10-plan-settings.js) und lädt
 // danach den leeren Ausgangszustand neu, genau wie bei einer frischen Installation.
 async function ftResetAllData(){
+  if (ftWidget.on) await ftWidgetSetOn(false);
   await saveAllFoodDaysBulk({}); // löscht die Monats-Chunks, nicht nur deren Index
   for (const key of ['days', 'favorites', 'customFoods', 'savedMeals', 'recent', 'offCache', 'lastAmounts',
     'usageCount', 'goals', 'themeOverride', 'autoMeals', 'mealCollapse', 'supplements', 'microCustom',
-    'microSex', 'seedFlammkuchen']){
+    'microSex', 'seedFlammkuchen', 'widget']){
     await deleteJSON('food:' + key);
   }
   ftSupps = []; ftSuppLog = {}; ftSuppLoaded = false;
