@@ -80,6 +80,17 @@ function dashSparkline(values, color, h = 44){
     <path d="${d}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
+// Mini-Linien für mehrere Reihen auf gemeinsamer Skala. rows = [{ [key]: Zahl|null }]; fehlt eine
+// Reihe in einer Einheit, läuft ihre Linie zum nächsten vorhandenen Punkt weiter.
+function dashSplitSparkline(rows, series, h = 44){
+  const lines = series.map(s => ({ ...s, pts: rows.map((r, i) => [i, r[s.key]]).filter(p => p[1] != null) })).filter(s => s.pts.length >= 2);
+  if (!lines.length) return '<div class="dash-chart-empty">Noch zu wenig Daten</div>';
+  const w = 150, all = lines.flatMap(s => s.pts.map(p => p[1]));
+  const mn = Math.min(...all), r = (Math.max(...all) - mn) || 1;
+  return `<svg class="dash-spark" width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${
+    lines.map(s => `<path d="M${s.pts.map(([i, v]) => `${(i * w / (rows.length - 1)).toFixed(1)},${(h - 4 - (v - mn) / r * (h - 8)).toFixed(1)}`).join(' L')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`).join('')
+  }</svg>`;
+}
 // Säulen: letzte Säule (= letztes Training) voll, die übrigen gedämpft.
 function dashBars(values, color, h = 44){
   const vals = values.filter(v => typeof v === 'number' && isFinite(v));
@@ -155,7 +166,8 @@ function dashboardTiles(){
   const sorted = dashSortedSessions();
   const tiles = [];
 
-  // Bewegtes Gewicht: Ø pro Einheit (letzte 30 Tage), Verlauf der letzten 12 Einheiten
+  // Bewegtes Gewicht: Ø pro Einheit (letzte 30 Tage), Verlauf der letzten 12 Einheiten mit
+  // Ober- und Unterkörper als getrennten Linien (siehe volumeSplitPoint() in 08a)
   const volCur = dashAvg(last30, s => sessionVolumeKg(s));
   const volPrev = dashAvg(prev30, s => sessionVolumeKg(s));
   const vd = dashPctDelta(volCur, volPrev);
@@ -163,7 +175,7 @@ function dashboardTiles(){
     id: 'cardWeightStats', title: 'Bewegtes Gewicht', sub: 'Ø / Einheit',
     value: dashFmt(volCur == null ? null : Math.round(volCur)), unit: 'kg',
     delta: dashDeltaHTML(vd.diff, vd.label),
-    chart: dashSparkline(sorted.map(s => sessionVolumeKg(s)).filter(v => v > 0).slice(-12), cssVar('--accent-3')),
+    chart: dashSplitSparkline(sorted.map(volumeSplitPoint).filter(p => p.upper != null || p.lower != null).slice(-12), volumeHalfSeries()),
     go: () => goStatsChart('weight')
   });
 

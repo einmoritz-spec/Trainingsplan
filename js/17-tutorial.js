@@ -248,7 +248,7 @@ const TUTORIAL_CHAPTERS = [
   {
     id: 'foodStats', view: 'foodStats', detect: '[data-ft-period]', optional: true, when: () => isFoodTrackerEnabled(),
     steps: [
-      { sel: '[data-ft-period]', title: 'Zeitraum', text: 'Woche, Monat oder Jahr – Tage unter 1000 kcal zählen dabei nicht mit.' },
+      { sel: '[data-ft-period]', title: 'Zeitraum', text: 'Woche, Monat oder Jahr – Tage unter 1000 kcal und der laufende Tag zählen dabei nicht mit.' },
       { sel: '.ft-hero', title: 'Überblick', text: 'Ø Kalorien im Verhältnis zum Ziel, daneben Protein, Kohlenhydrate und Fett.' },
       { sel: '.ft-macro-card', title: 'Makros', text: 'Wie sich deine Kalorien auf Protein, Kohlenhydrate und Fett verteilen.' },
       { sel: '#ftMainLegend', title: 'Aufschlüsseln', text: 'Makro antippen zeigt, welche Lebensmittel am meisten beitragen.' }

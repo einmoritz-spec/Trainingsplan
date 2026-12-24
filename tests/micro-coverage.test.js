@@ -12,7 +12,8 @@ Object.assign(globalThis, {
   ftMicroProfile: id => id ? { arr: [50, 0, 0], src: 'db' } : null,
   ftTodayISO: () => '2026-12-24', ftAddDays: (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10),
   ftAllDayTotals: () => Object.keys(globalThis.ftDays).sort().map(date => ({ date })),
-  ftDayTotalsInPeriod: () => globalThis.ftDays['2026-12-24'] ? [{ date: '2026-12-24' }] : [],
+  // wie in der App: "Tag" = heute, längere Zeiträume nur abgeschlossene Tage
+  ftDayTotalsInPeriod: n => Object.keys(globalThis.ftDays).sort().filter(d => n === 1 ? d === '2026-12-24' : d < '2026-12-24').map(date => ({ date })),
 });
 const F = loadFunctions('15e-food-micros.js', ['ftMicroForEachItem', 'ftMicroDaySig', 'ftMicroDayTotals', 'ftMicroDayKnown',
   'ftMicroCountedDays', 'ftMicroPeriod', 'ftMicroDgeRef', 'ftMicroRef', 'ftMicroMax', 'ftMicroStatus']);
@@ -35,7 +36,7 @@ test('geänderte Salzangabe wird neu gerechnet', () => {
   assert.ok(Math.abs(F.ftMicroPeriod(1).avg[2] - 2 * 393.4) < 0.01);
 });
 test('Tage ohne ausreichende Daten drücken den Schnitt nicht', () => {
-  days({ '2026-12-22': { lunch: [known] }, '2026-12-23': { lunch: [pasted] }, '2026-12-24': { lunch: [known, pasted] } });
+  days({ '2026-12-21': { lunch: [known] }, '2026-12-22': { lunch: [pasted] }, '2026-12-23': { lunch: [known, pasted] } });
   const per = F.ftMicroPeriod(7);
   assert.deepEqual([per.known, per.count, per.skipped, per.avg[0]], [true, 1, 2, 100]);
 });

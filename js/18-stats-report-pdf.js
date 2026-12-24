@@ -669,7 +669,8 @@ function buildStatsReportPdf(R){
     const fd = ftAllDayTotals().filter(x => x.date >= fIso && x.date <= tIso);
     if (fd.length){
       need(92);
-      const avg = k => fd.reduce((a, x) => a + x[k], 0) / fd.length;
+      const avgDays = ftDaysForAverage(fd);
+      const avg = k => avgDays.reduce((a, x) => a + x[k], 0) / avgDays.length;
       const goals = (typeof ftGoals !== 'undefined' && ftGoals) || {};
       rpSectionTitle(ctx, 'Ernährung', `${fd.length} ${fd.length === 1 ? 'Tag' : 'Tage'} erfasst`);
       const fk = [
@@ -692,7 +693,7 @@ function buildStatsReportPdf(R){
       const fb = rpBuckets(ftParseISO(fd[0].date) > R.from ? ftParseISO(fd[0].date) : R.from, R.toEff);
       const fItems = fb.list.map(b => {
         const a = rpISO(b.from), z = rpISO(b.to);
-        const ds = fd.filter(x => x.date >= a && x.date <= z);
+        const ds = ftDaysForAverage(fd.filter(x => x.date >= a && x.date <= z));
         return { label: b.label, value: ds.length ? ds.reduce((s, x) => s + x.kcal, 0) / ds.length : 0 };
       });
       rpText(doc, `Ø kcal je ${fb.unit}`, mx + 4, ctx.y + 6, { size: 7.5, bold: true, color: RP_SUB });

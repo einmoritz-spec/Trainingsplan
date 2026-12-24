@@ -281,7 +281,7 @@ function ftMicroPeriod(periodDays, offsetDays){
   const to = ftAddDays(today, -(offsetDays || 0));
   const from = ftAddDays(to, -(periodDays - 1));
   // "Tag" (ohne Versatz) zeigt heute auch unter 1000 kcal, siehe ftDayTotalsInPeriod()
-  const { days, known, skipped } = ftMicroCountedDays(periodDays === 1 && !offsetDays ? ftDayTotalsInPeriod(1) : ftAllDayTotals().filter(d => d.date >= from && d.date <= to));
+  const { days, known, skipped } = ftMicroCountedDays(!offsetDays ? ftDayTotalsInPeriod(periodDays) : ftAllDayTotals().filter(d => d.date >= from && d.date <= to));
   const sum = new Array(FT_MICRO_N).fill(0), suppSum = new Array(FT_MICRO_N).fill(0);
   let kcal = 0, kcalCovered = 0;
   const perDay = [];
@@ -329,11 +329,9 @@ function ftMicroValText(st, txt, val){ return st.level !== 'part' ? txt : val > 
 // ähnliche Produkte zusammengefasst (gleiche Logik wie bei der Makro-Aufschlüsselung).
 function ftMicroSources(key, periodDays){
   const idx = FT_MICRO_IDX[key];
-  const today = ftTodayISO();
-  const from = ftAddDays(today, -(periodDays - 1));
-  const map = {};
-  const { days } = ftMicroCountedDays((periodDays === 1 ? ftDayTotalsInPeriod(1) : ftAllDayTotals()).filter(d => d.date >= from && d.date <= today));
+  const { days } = ftMicroCountedDays(ftDayTotalsInPeriod(periodDays)); // dieselben Tage wie in ftMicroPeriod()
   const n = days.length;
+  const map = {};
   days.forEach(d => {
     ftMicroForEachItem(ftDays[d.date], (i, g, por) => {
       let v;

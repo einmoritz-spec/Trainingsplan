@@ -25,8 +25,9 @@ function dashFoodHeroHTML(){
   const from7 = ftAddDays(today, -6), fromPrev = ftAddDays(today, -13), toPrev = ftAddDays(today, -7);
   const week = all.filter(d => d.date >= from7 && d.date <= today);
   if (!week.length) return '';
-  const avgKcal = week.reduce((a, d) => a + d.kcal, 0) / week.length;
-  const avgP = week.reduce((a, d) => a + d.p, 0) / week.length;
+  const avgDays = ftDaysForAverage(week);
+  const avgKcal = avgDays.reduce((a, d) => a + d.kcal, 0) / avgDays.length;
+  const avgP = avgDays.reduce((a, d) => a + d.p, 0) / avgDays.length;
   const prevKcal = dashFoodAvg('kcal', fromPrev, toPrev);
   const { diff, label } = dashPctDelta(avgKcal, prevKcal);
   const goal = ftGoals && ftGoals.kcal ? ftGoals.kcal : null;
@@ -60,7 +61,8 @@ function dashFoodTiles(){
 
   // Protein
   if (last30.length){
-    const pCur = last30.reduce((a, d) => a + d.p, 0) / last30.length;
+    const pDays = ftDaysForAverage(last30);
+    const pCur = pDays.reduce((a, d) => a + d.p, 0) / pDays.length;
     const pPrev = dashFoodAvg('p', fromPrev, toPrev);
     const goalP = ftGoals && ftGoals.p ? ftGoals.p : null;
     const pd = dashPctDelta(pCur, pPrev);
