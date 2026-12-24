@@ -141,7 +141,7 @@ function renderSessionDetail(id){
     <div class="sd-head no-print" style="justify-content:space-between;">
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <button class="back-btn-icon" id="btnBack" aria-label="Zurück"><img src="${ICON_BACK_ARROW}" alt=""></button>
-        <h2 class="sd-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${sdTitle}</h2>
+        <h2 class="sd-title sd-title-wrap">${sdTitle}</h2>
       </div>
       <div class="sdx-icons">
         <button class="sdx-ico" id="btnShare" type="button" aria-label="Teilen" title="Teilen">${ICO.share}</button>

@@ -2357,10 +2357,12 @@ html[data-theme="dark"] .active-back-btn img{ filter:invert(1); }
    unverändert aussieht wie zuvor, nur jetzt eben antippbar. */
 .kcal-summary-btn{ background:none; border:none; padding:0; width:100%; color:inherit; font-family:inherit; cursor:pointer; }
 .kcal-summary-btn:active{ opacity:0.75; }
-.macro-row{display:flex; justify-content:center; gap:22px; margin-top:18px;}
+.macro-row{display:flex; justify-content:center; gap:clamp(10px, 4vw, 22px); margin-top:18px;}
 .macro{text-align:center;}
 .macro-dot{width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:5px;}
-.macro-val{font-weight:700; font-size:1.05rem;}
+.macro-val{font-weight:700; font-size:1.05rem; white-space:nowrap;}
+.macro:has(.ft-goal-of) .macro-val{ font-size:.95rem; }
+.macro .ft-goal-of{ font-size:.75rem !important; }
 .macro-label{font-size:0.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.04em; margin-top:2px;}
 
 /* Ziel-Fortschritt (siehe ftGoals/ftGoalBarHTML(), 15-food-tracker.js) — nur sichtbar, wenn
@@ -3056,11 +3058,13 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 /* Statistik-Detailseiten (08f-stats-detail-ui.js) */
 .sd-head{ display:flex; align-items:center; gap:10px; margin:0 0 14px; }
 .sd-head .back-btn-icon{ flex-shrink:0; }
+.sd-title-wrap{ font-size:19px !important; line-height:1.15; overflow-wrap:anywhere; }
 .sd-title{ margin:0; font-size:22px; font-weight:700; letter-spacing:-.4px; color:var(--text); }
 .sd-hero .dash-hero-nums{ flex-wrap:wrap; row-gap:8px; }
 .sd-hero-chip{ margin-top:10px; }
 .sd-seg{ display:flex; gap:3px; padding:3px; margin:12px 0; background:var(--surface); border:1px solid var(--border); border-radius:12px; }
 .sd-seg .sd-seg-btn{ flex:1; margin:0; padding:8px 2px; min-width:0; border:none; border-radius:9px; background:none; color:var(--muted); font-size:12.5px; font-weight:600; box-shadow:none; }
+.sd-seg:has(> :nth-child(5)) .sd-seg-btn{ flex:1 1 auto; padding:8px 3px; font-size:11.5px; white-space:nowrap; }
 .sd-seg .sd-seg-btn.active{ background:var(--surface-2); color:var(--accent); border:none; }
 .sd-card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; margin-top:10px; }
 .sd-card-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:10px; }
@@ -3124,8 +3128,15 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ft-mtrack i{ display:block; height:100%; border-radius:4px; }
 .ft-macro-body{ display:flex; align-items:center; gap:14px; }
 .ft-macro-donut{ margin:0; flex-shrink:0; }
+/* Schmale Handys: Platz für "Kohlenhydr." in der Legende der Makroverteilung */
+@media (max-width:400px){
+  .ft-macro-body{ gap:8px !important; }
+  .ft-macro-donut, .ft-macro-donut svg{ width:104px !important; height:auto !important; }
+  .ft-leg-row{ padding:8px 2px; gap:5px; }
+  .ft-leg-row em{ width:30px; }
+}
 .ft-leg{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
-.ft-leg-row{ display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:10px; border:none; background:none; color:var(--text); font-size:13px; cursor:pointer; text-align:left; transition:background .2s, box-shadow .2s; }
+.ft-leg-row{ display:flex; align-items:center; gap:6px; padding:8px 6px; border-radius:10px; border:none; background:none; color:var(--text); font-size:13px; cursor:pointer; text-align:left; transition:background .2s, box-shadow .2s; }
 .ft-leg-row.on{ background:var(--surface-2); box-shadow:inset 0 0 0 1.5px var(--mc); }
 .ft-leg-name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .ft-leg-row b{ font:12px 'JetBrains Mono', monospace; font-weight:500; }
