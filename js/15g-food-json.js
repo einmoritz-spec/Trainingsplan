@@ -80,7 +80,7 @@ function ftListPreviewHTML(items){
         <div class="ft-list-row${i.duplicate ? ' is-duplicate' : ''}">
           <div>
             <div class="ft-list-name">${ftEscapeHTML(i.name)}</div>
-            <div class="result-sub">${i.duplicate ? 'Schon eingetragen, wird übersprungen' : `${i.amountG ? `ca. ${i.amountG} g · ` : ''}${Math.round(i.p)} g P · ${Math.round(i.c)} g K · ${Math.round(i.f)} g F`}</div>
+            <div class="result-sub">${i.duplicate ? 'Schon eingetragen, wird übersprungen' : `${i.amountG ? `ca. ${formatGermanNumber(i.amountG)} g · ` : ''}${Math.round(i.p)} g P · ${Math.round(i.c)} g K · ${Math.round(i.f)} g F`}</div>
           </div>
           <div class="ft-list-kcal">${Math.round(i.kcal)} kcal</div>
         </div>`).join('')}`;
