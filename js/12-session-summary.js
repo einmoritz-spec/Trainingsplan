@@ -60,8 +60,8 @@ function computeSessionTrends(session){
 }
 
 // Ermittelt pro Übung dieser Session (inkl. Zeit-Übungen wie Plank, siehe computeExerciseMetrics),
-// wie viele Kennzahlen einen neuen Allzeitrekord (records) bzw. eine Steigerung zum letzten
-// Mal (improved) darstellen (siehe computeExerciseMetricComparison). Eine Übung gilt als
+// ob sie einen neuen Allzeitrekord (records, 0/1) bzw. eine Steigerung zum letzten
+// Mal (improved, 0/1) enthält (siehe computeExerciseMetricComparison). Eine Übung gilt als
 // Highlight, sobald records > 0 oder improved > 0 ist — unabhängig davon, ob sie zum ersten
 // Mal protokolliert wurde.
 function computeExerciseHighlights(session){
@@ -73,11 +73,9 @@ function computeExerciseHighlights(session){
   session.entries.forEach(e => {
     const result = computeExerciseMetricComparison(session, e.exerciseId);
     if (result && result.current.hasData){
-      const records = countAllTimeRecords(result.comparison);
-      // Eine Kennzahl zählt nur dann als "verbessert" (grün), wenn sie NICHT bereits
-      // ein Allzeitrekord ist (gelb) — ein Allzeitrekord ist per Definition immer auch
-      // eine Verbesserung, soll aber nicht doppelt gezählt/angezeigt werden.
-      const improved = Object.values(result.comparison).filter(m => m.lastPct !== null && m.allTimePct === null && !m.isNewAllTime).length;
+      const records = hasAllTimeRecord(result.comparison) ? 1 : 0;
+      // "Verbessert" (gegenüber dem letzten Mal) nur, wenn die Übung nicht schon als Rekord zählt.
+      const improved = !records && Object.values(result.comparison).some(m => m.lastPct !== null) ? 1 : 0;
       // isNew: Übung wurde noch nie zuvor protokolliert (keine der Kennzahlen hat einen
       // "echten" Allzeitrekord-Prozentwert, aber es gibt trotzdem Rekorde durch isNewAllTime).
       const isNew = !result.hasHistory && records > 0;
@@ -126,8 +124,8 @@ function renderSessionSummary(session){
         <div class="summary-row-mid">
           <div class="summary-row-name">${exerciseNameHTML(h.name)}</div>
           <div class="summary-row-meta">${h.sets.length} Sätze
-            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">${h.records}</span>` : ''}
-            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">${h.improved}</span>` : ''}
+            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">Rekord</span>` : ''}
+            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">Verbessert</span>` : ''}
           </div>
           <div class="summary-row-sets">${setsLine || '—'}</div>
         </div>

@@ -582,13 +582,13 @@ function fmtMetricValue(key, value){
   return `${shown} ${METRIC_UNITS[key]}`;
 }
 
-// Zählt, wie viele Kennzahlen bei dieser Session neue Allzeitrekorde waren — das ist
-// der "Stern"-Wert, der in der Zusammenfassung pro Übung bzw. Session angezeigt wird.
-// Zählt sowohl echte Steigerungen gegenüber einem bisherigen Bestwert (allTimePct !== null)
-// als auch Kennzahlen einer Übung, die noch nie zuvor protokolliert wurde (isNewAllTime) —
-// auch ein erstmalig protokollierter Wert ist per Definition der aktuelle Allzeitrekord.
-function countAllTimeRecords(comparison){
-  return Object.values(comparison).filter(m => m.allTimePct !== null || m.isNewAllTime).length;
+// Hat diese Übung in dieser Session mindestens einen Allzeitrekord aufgestellt? Zählt echte
+// Steigerungen gegenüber einem bisherigen Bestwert (allTimePct !== null) und erstmals
+// protokollierte Übungen (isNewAllTime). Bewusst höchstens 1 Rekord PRO ÜBUNG: ein schwererer
+// Satz hebt meist mehrere Kennzahlen zugleich (Gewicht, Volumen, 10RM …), das ist trotzdem nur
+// ein Rekord. Welche Kennzahlen es waren, zeigt die Detailseite der Übung.
+function hasAllTimeRecord(comparison){
+  return Object.values(comparison).some(m => m.allTimePct !== null || m.isNewAllTime);
 }
 
 function renderExerciseSessionDetail(sessionId, exerciseId){

@@ -65,8 +65,8 @@ function renderSessionDetail(id){
         <div class="summary-row-mid">
           <div class="summary-row-name">${exerciseNameHTML(h.name)}</div>
           <div class="summary-row-meta">${h.sets.length} Sätze
-            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">${h.records}</span>` : ''}
-            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">${h.improved}</span>` : ''}
+            ${h.records > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_RECORD}" alt="">Rekord</span>` : ''}
+            ${h.improved > 0 ? `<span class="summary-row-stat"><img class="summary-row-stat-icon" src="${ICON_IMPROVEMENT}" alt="">Verbessert</span>` : ''}
           </div>
           <div class="summary-row-sets">${setsLine || '—'}</div>
         </div>
