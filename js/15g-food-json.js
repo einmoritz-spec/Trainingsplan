@@ -8,13 +8,26 @@
    Format (Werte jeweils für die gegessene Menge, NICHT pro 100 g):
      { "type": "essensliste", "version": 1, "entries": [
        { "date": "2026-12-24", "meal": "lunch", "name": "Pizza Margherita", "amountG": 350,
-         "kcal": 850, "p": 34, "c": 105, "f": 31, "fiber": 6, "sugar": 9, "salt": 4.2 } ] }
+         "kcal": 850, "p": 34, "c": 105, "f": 31, "fiber": 6, "sugar": 9, "salt": 4.2,
+         "micros": { "vitA_ug": 250, "vitC_mg": 12, ... } } ] }
    Pflicht: meal (breakfast/lunch/dinner/snacks), name, kcal. Fehlt date, gilt der angezeigte Tag.
+   micros ist optional, alle Schlüssel stehen in FT_LIST_MICRO_KEYS. Die Einheit steckt im Namen,
+   damit die KI mg und µg nicht verwechselt. Natrium kommt aus "salt". Fehlt micros oder ein
+   einzelner Wert, gilt das Essen bei den Vitaminen als nicht erfasst (15e-food-micros.js).
 
    Die Liste heißt absichtlich "entries" und nicht "days": "days" ist das Kennzeichen eines
    Essenstracker-Backups, das beim Import ALLE vorhandenen Daten ersetzt (ftImportData()).
 --------------------------------------------------- */
 const FT_LIST_TYPE = 'essensliste';
+// Schlüssel im JSON -> interner Nährstoffschlüssel (FT_MICRO_KEYS, gleiche Einheit)
+const FT_LIST_MICRO_KEYS = {
+  vitA_ug:'a', vitD_ug:'d', vitE_mg:'e', vitK_ug:'k', vitB1_mg:'b1', vitB2_mg:'b2', niacin_mg:'b3', vitB5_mg:'b5',
+  vitB6_mg:'b6', folat_ug:'fol', vitB12_ug:'b12', vitC_mg:'vc', calcium_mg:'ca', magnesium_mg:'mg', kalium_mg:'kal',
+  phosphor_mg:'ph', eisen_mg:'fe', zink_mg:'zn', jod_ug:'jod', selen_ug:'se', kupfer_mg:'cu', mangan_mg:'mn',
+};
+// Mehr als das Hundertfache des Tagesbedarfs in einem Eintrag ist ein Einheitenfehler (mg statt µg).
+// Selbst Leber oder Paranüsse bleiben darunter.
+const FT_LIST_MICRO_MAX_FACTOR = 100;
 
 function ftListNumber(v){
   if (typeof v === 'number') return Number.isFinite(v) ? v : null;
@@ -26,6 +39,20 @@ function ftListValidDate(iso){
   if (!m) return false;
   const d = new Date(+m[1], m[2] - 1, +m[3]);
   return d.getMonth() === m[2] - 1 && d.getDate() === +m[3];
+}
+// Vitamine und Mineralstoffe eines Eintrags. Rückgabe { micro } (undefined ohne Angaben) oder { error }.
+function ftListMicros(raw){
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== 'object' || Array.isArray(raw)) return { error: 'Die Vitamine sind nicht lesbar.' };
+  const micro = {};
+  for (const key of Object.keys(FT_LIST_MICRO_KEYS)){
+    if (raw[key] === undefined || raw[key] === null) continue;
+    const n = ftListNumber(raw[key]), def = FT_MICRO_DEF[FT_LIST_MICRO_KEYS[key]];
+    if (n === null || n < 0) return { error: `Der Wert „${key}“ ist keine gültige Zahl.` };
+    if (n > def.ref.m * FT_LIST_MICRO_MAX_FACTOR) return { error: `${def.name} ist mit ${n.toLocaleString('de-DE')} ${def.unit} unrealistisch hoch. Lass den Wert prüfen.` };
+    micro[def.k] = n;
+  }
+  return Object.keys(micro).length ? { micro } : {};
 }
 // Prüft den eingefügten Text. Rückgabe { items } oder { error } — ein einzelner fehlerhafter
 // Eintrag verwirft die ganze Liste, damit nie unbemerkt etwas fehlt.
@@ -57,6 +84,9 @@ function ftParseFoodList(text, defaultDate){
       if (n === null || n < 0) return { error: where + `Der Wert „${key}“ ist keine gültige Zahl.` };
       item[key] = key === 'amountG' ? Math.round(n) : n;
     }
+    const { micro, error } = ftListMicros(e.micros);
+    if (error) return { error: where + error };
+    if (micro) item.micro = micro;
     items.push(item);
   }
   return { items };
@@ -65,6 +95,15 @@ function ftParseFoodList(text, defaultDate){
 function ftListIsDuplicate(item, days){
   const existing = (days[item.date] || {})[item.meal] || [];
   return existing.some(e => e.name.toLowerCase() === item.name.toLowerCase() && Math.round(e.kcal) === Math.round(item.kcal));
+}
+
+// Sagt vor dem Eintragen, ob die Liste bei den Vitaminen mitzählt.
+function ftListMicroNote(items){
+  const missing = items.filter(i => !ftMicroEntryComplete(i));
+  if (!items.length) return '';
+  if (!missing.length) return 'Vitamine und Mineralstoffe sind dabei. Die Werte sind geschätzt.';
+  if (missing.length === items.length && !items.some(i => i.micro)) return 'Ohne Vitamine und Mineralstoffe. Sie gelten für dieses Essen als nicht erfasst.';
+  return `Vitamine und Mineralstoffe fehlen ganz oder teilweise bei: ${missing.map(i => i.name).join(', ')}.`;
 }
 
 function ftListPreviewHTML(items){
@@ -146,6 +185,7 @@ function ftOpenFoodListSheet(initialText){
     byId('ftListInput').style.display = 'none';
     byId('ftListPreview').innerHTML = `
       ${ftListPreviewHTML(items)}
+      ${fresh.length ? `<div class="ft-list-note" id="ftListMicroNote" style="margin:14px 2px 0">${ftEscapeHTML(ftListMicroNote(fresh))}</div>` : ''}
       <button class="ft-btn-primary" id="ftListSave" style="margin-top:18px"${fresh.length ? '' : ' disabled'}>${fresh.length ? `Eintragen · ${kcal.toLocaleString('de-DE')} kcal` : 'Alles schon eingetragen'}</button>
       <button class="ft-btn-ghost" id="ftListBack">Andere Liste</button>`;
     byId('ftListSave').onclick = () => { byId('ftListSave').disabled = true; ftAddFoodList(fresh); };
