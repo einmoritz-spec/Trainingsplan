@@ -53,7 +53,7 @@ bewusst nicht Teil dieses leichtgewichtigen Setups.
 
 | Datei | Testet | Aus |
 |---|---|---|
-| `food-list.test.js` | Essensliste prüfen (auch Vitamine), Dubletten, eingefügte Gerichte unter „Zuletzt“ | `js/15g-food-json.js` |
+| `food-list.test.js` | Essensliste prüfen (auch Vitamine), Dubletten, Zuordnung zum echten Lebensmittel | `js/15g-food-json.js` |
 | `weight-grid.test.js` | `weightStepFor`, `weightBaseFor`, `roundToWeightGrid` — inkl. Regressionstest für den dokumentierten Beinpresse-Rundungsbug | `js/02-state-theme.js` |
 | `estimates.test.js` | `estimate1RM`, `estimate10RM` (Epley-Formel) | `js/08a-stats-progress-charts.js` |
 | `effective-set-weight.test.js` | `effectiveSetWeight` — unterstützte/Eigenkörpergewicht-Übungen, inkl. Kniebeugen (volles Körpergewicht) und Multipresse-Gerätegewicht | `js/04-utils.js` |

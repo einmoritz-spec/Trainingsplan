@@ -114,13 +114,13 @@ function ftRenderDefaultResults(){
   const meal = ftAddSheetMeal;
   const favFoods = ftFavorites.map(ftGetFoodById).filter(Boolean);
   const recentIds = ftRecent[meal] || [];
-  // samt eingefügter Gerichte (15g-food-json.js)
-  const recentFoods = ftRecentWithDishes(meal, recentIds.map(ftGetFoodById).filter(Boolean));
+  // samt Lebensmitteln, die über eine Essensliste eingetragen wurden (15g-food-json.js)
+  const recentFoods = ftMergeMatchedRecent(recentIds.map(ftGetFoodById).filter(Boolean), ftMatchedManualUsage(meal), ftRecentUsageMap());
   const customList = ftCustomFoods.filter(f => !f.recipe);
   const recipeList = ftCustomFoods.filter(f => f.recipe);
   let html = '';
   if(favFoods.length) html += ftSection('Favoriten', favFoods);
-  if(recentFoods.length) html += ftSection('Zuletzt in ' + FT_MEAL_LABELS[meal].toLowerCase(), recentFoods);
+  if(recentFoods.length) html += ftRecentSection('Zuletzt in ' + FT_MEAL_LABELS[meal].toLowerCase(), recentFoods);
   if(recipeList.length) html += ftAccordionSection('recipes', 'Eigene Gerichte', recipeList.map(ftResultRowHTML).join(''), recipeList.length);
   if(customList.length) html += ftAccordionSection('custom', 'Eigene Lebensmittel', customList.map(ftResultRowHTML).join(''), customList.length);
   if(!ftAutoMealBuilder) html += ftAccordionSection('saved', 'Gespeicherte Mahlzeiten', ftSavedMealsListHTML(), ftSavedMeals.length);
@@ -173,16 +173,24 @@ function ftSavedMealsListHTML(){
   `).join('');
 }
 function ftSection(label, foods){
-  return `<div class="ft-section-label">${label}</div>` + foods.map(f => f.entry ? ftDishRowHTML(f) : ftResultRowHTML(f)).join('');
+  return `<div class="ft-section-label">${label}</div>` + foods.map(f => ftResultRowHTML(f)).join('');
 }
-function ftResultRowHTML(food){
+// Wie ftSection(), zusätzlich mit der zuletzt gegessenen Menge (damit ist der Dialog vorbelegt).
+function ftRecentSection(label, foods){
+  const matched = ftMatchedManualUsage(), lastUsed = ftRecentUsageMap();
+  return `<div class="ft-section-label">${label}</div>` + foods.map(f => {
+    const a = ftLastAmountFor(f.id, matched, lastUsed);
+    return ftResultRowHTML(f, a && a.amountG ? `zuletzt ${formatGermanNumber(a.amountG)} g` : '');
+  }).join('');
+}
+function ftResultRowHTML(food, amountText){
   const isFav = ftFavorites.includes(food.id);
   const isCustom = food.id.startsWith('c_');
   let context = '';
   if(food.brand) context = food.brand;
   else if(food.cat && FOOD_CATEGORIES[food.cat]) context = FOOD_CATEGORIES[food.cat];
   if(food.recipe) context = 'Gericht';
-  const sub = context ? `${context} · ${food.kcal} kcal/100g` : `${food.kcal} kcal/100g`;
+  const sub = [context, `${food.kcal} kcal/100g`, amountText].filter(Boolean).join(' · ');
   return `
     <div class="result-row" data-food-id="${food.id}">
       <div class="result-main"><div class="result-name">${ftEscapeHTML(food.name)}</div><div class="result-sub">${sub}</div></div>
@@ -219,9 +227,6 @@ function ftWireResultRows(box){
         ftOpenQuantityModal(food);
       }
     });
-  });
-  box.querySelectorAll('[data-dish-id]').forEach(row=>{
-    row.onclick = () => ftAddDishAgain(row.dataset.dishId);
   });
   box.querySelectorAll('[data-fav-id]').forEach(btn=>{
     btn.onclick = (ev)=>{
@@ -390,17 +395,15 @@ function ftRenderCurrentResults(){
 }
 
 function ftLocalResultsHTML(q){
-  const {recent: recentFoods, custom, saved, base} = ftSearchLocal(q);
-  const {recent, older} = ftSearchDishes(q, recentFoods);
+  const {recent, custom, saved, base} = ftSearchLocal(q);
   let html = '';
-  if(recent.length) html += ftSection('Zuletzt gegessen', recent);
-  if(older.length) html += ftSection('Früher eingetragen', older);
+  if(recent.length) html += ftRecentSection('Zuletzt gegessen', recent);
   if(custom.length) html += ftSection('Eigene Lebensmittel', custom);
   // Bereits online gefundene/gescannte Produkte liegen dauerhaft auf dem Gerät und werden
   // hier ganz normal mitangezeigt — kein erneuter Online-Abruf nötig (siehe ftSearchLocal()).
   if(saved.length) html += ftSection('Bereits genutzt (offline)', saved);
   if(base.length) html += ftSection('Basisliste', base);
-  if(!recent.length && !older.length && !custom.length && !saved.length && !base.length) html += `<div class="no-results">Keine Treffer in deiner Liste.</div>`;
+  if(!recent.length && !custom.length && !saved.length && !base.length) html += `<div class="no-results">Keine Treffer in deiner Liste.</div>`;
   return html;
 }
 function ftShowLocalResultsOnly(q){
@@ -513,9 +516,9 @@ function ftOpenQuantityModal(food, editCtx, opts){
   const isEdit = !!editCtx;
   // Vorbelegung: beim Bearbeiten eines bestehenden Eintrags dessen Menge, sonst — falls
   // dieses Lebensmittel schon einmal hinzugefügt wurde — die zuletzt dafür verwendete Menge
-  // (ftLastAmounts, siehe ftRememberAmount()) statt starr 100 g/1 Stück. "piece" nur
+  // (ftLastAmountFor(), 15g-food-json.js) statt starr 100 g/1 Stück. "piece" nur
   // übernehmen, wenn dieses Lebensmittel überhaupt eine Stück-Option hat.
-  const remembered = !isEdit ? ftLastAmounts[food.id] : null;
+  const remembered = !isEdit ? ftLastAmountFor(food.id, ftMatchedManualUsage(), ftRecentUsageMap()) : null;
   const rememberedMode = remembered && remembered.unitMode === 'piece' && hasPiece ? 'piece' : (remembered ? 'g' : null);
   const startMode = isEdit ? (editCtx.unitMode === 'piece' ? 'piece' : 'g') : (rememberedMode || 'g');
   const startG = isEdit ? (editCtx.unitMode === 'g' ? editCtx.amountG : 100)

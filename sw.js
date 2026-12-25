@@ -329,9 +329,10 @@
  * v204: Eigene Dialoge im App-Design statt der Browser-Fenster (js/06b-dialog.js).
  * v205: Essenstracker: Essenslisten können Vitamine und Mineralstoffe mitbringen.
  * v206: Laufendes Training: Verschieben der Übungen mit spürbarer Vibration, Zielmulde und weichem Ablegen.
+ * v207: Essenstracker: eingefügte Einträge stehen nicht mehr in „Zuletzt“ und Suche, stattdessen das passende Lebensmittel mit Menge.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v206';
+const CACHE_NAME = 'trainingsplan-cache-v207';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
