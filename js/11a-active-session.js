@@ -877,6 +877,44 @@ function moveThumbUnitTo(units, fromUnitIdx, toUnitIdx){
   return moved;
 }
 
+// Fühlbare Rückmeldung beim Verschieben: Anheben deutlich, jeder übersprungene Platz ein kurzer
+// Tick, Ablegen wieder etwas kräftiger. Unter ca. 12 ms läuft der Motor vieler Handys gar nicht
+// erst richtig an, deshalb sind die Werte höher als beim bloßen Antippen von Tasten.
+const THUMB_HAPTICS = { lift: 28, tick: 15, drop: 22, link: [25, 45, 35] };
+function thumbHaptic(kind){
+  if (!navigator.vibrate) return; // z. B. Safari auf dem iPhone kennt keine Vibration
+  try{ navigator.vibrate(THUMB_HAPTICS[kind]); }catch(err){}
+}
+
+// Einfügestelle beim Ziehen. `slotCenters[k]` ist die Mitte des Platzes, auf dem die gezogene
+// Kachel an Position k läge. Der Platz wechselt in beide Richtungen erst, wenn der Anteil
+// `switchAt` des Wegs zum Nachbarplatz geschafft ist. Weil der Wert über 0,5 liegt, muss man zum
+// Zurückwechseln ein Stück zurückziehen: ein zitternder Finger löst keine Tick-Serie aus.
+function thumbInsertIndex(slotCenters, center, current, switchAt){
+  let k = current;
+  while (k + 1 < slotCenters.length && center > slotCenters[k] + (slotCenters[k + 1] - slotCenters[k]) * switchAt) k++;
+  if (k !== current) return k;
+  while (k > 0 && center < slotCenters[k] - (slotCenters[k] - slotCenters[k - 1]) * switchAt) k--;
+  return k;
+}
+
+// Lässt die gerade abgelegte Kachel von der Fingerposition weich in ihren Platz gleiten, statt
+// dorthin zu springen. `fromRect` ist ihre Position unmittelbar vor dem Neuaufbau der Leiste.
+function settleDroppedThumb(entryIndex, fromRect){
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const thumb = app.querySelector(`.thumb[data-thumb="${entryIndex}"]`);
+  const el = thumb ? (thumb.closest('.thumb-superset-group') || thumb) : null;
+  if (!el || !el.animate) return;
+  const to = el.getBoundingClientRect();
+  const dx = (fromRect.left + fromRect.width / 2) - (to.left + to.width / 2);
+  const dy = (fromRect.top + fromRect.height / 2) - (to.top + to.height / 2);
+  el.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(1.1)`, zIndex: 5 },
+    { transform: 'scale(.96)', zIndex: 5, offset: .7 },
+    { transform: 'none', zIndex: 5 }
+  ], { duration: 240, easing: 'cubic-bezier(.3,.7,.2,1)' });
+}
+
 function wireThumbDrag(){
   const strip = app.querySelector('.thumb-strip');
   const units = computeThumbUnits();
@@ -888,7 +926,8 @@ function wireThumbDrag(){
     if (u.startIndex === u.endIndex) return firstThumb;
     return firstThumb ? firstThumb.closest('.thumb-superset-group') : null;
   });
-  const GAP_PX = 10; // Abstand zwischen den Kacheln (siehe .thumb-strip{gap:10px} in styles.css)
+  // Abstand zwischen den Kacheln, gemessen statt fest: je nach Stil unterschiedlich (10 bzw. 14 px).
+  const GAP_PX = (strip && parseFloat(getComputedStyle(strip).columnGap)) || 10;
   const LONG_PRESS_MS = 350;
   const MOVE_CANCEL_PX = 8;
   const SUPERSET_HOLD_MS = 900; // "eine Weile halten" = 0,9 Sekunden (vorher 0,7s — bewusst
@@ -933,6 +972,7 @@ function wireThumbDrag(){
         let unitMetrics = null;
         let initialScrollLeft = strip ? strip.scrollLeft : 0;
         let autoScrollFrameId = null;
+        let slotEl = null; // Mulde an der Stelle, an der die Kachel beim Loslassen landet (Stil „Weich")
 
         // Supersatz-Erkennung während des Ziehens: separat von der Reihenfolge-Vorschau.
         let hoverTarget = null;
@@ -973,22 +1013,27 @@ function wireThumbDrag(){
           try{ grabEl.setPointerCapture(e.pointerId); }catch(err){}
           rootEl.style.transition = 'transform .1s ease';
           rootEl.style.transform = 'scale(1.08)';
-          if (navigator.vibrate) navigator.vibrate(10);
+          rootEl.classList.add('thumb-lifted');
+          thumbHaptic('lift');
         }, LONG_PRESS_MS);
 
         // Vermisst Position und Breite jeder Einheit EINMALIG beim Start des eigentlichen
         // Drags — bewusst in INHALTS-Koordinaten der Leiste (also inklusive scrollLeft), damit
         // die Werte auch dann gültig bleiben, wenn die Leiste während des Ziehens automatisch
         // weiterscrollt (siehe autoScrollLoop()).
-        const measureUnits = () => {
-          const stripLeft = strip ? strip.getBoundingClientRect().left : 0;
-          const stripScroll = strip ? strip.scrollLeft : 0;
-          return unitEls.map(el => {
-            if (!el) return null;
-            const r = el.getBoundingClientRect();
-            const left = r.left - stripLeft + stripScroll;
-            return { left, width: r.width, center: left + r.width / 2 };
-          });
+        // offsetLeft/offsetWidth statt getBoundingClientRect(), weil die angehobene Kachel hier
+        // schon vergrößert ist und sonst zu breit gemessen würde.
+        const measureUnits = () => unitEls.map(el => {
+          if (!el) return null;
+          const left = el.offsetLeft - (strip && el.offsetParent !== strip ? strip.offsetLeft : 0);
+          return { left, width: el.offsetWidth, center: left + el.offsetWidth / 2 };
+        });
+
+        // Linke Kante der Lücke, die an der Einfügestelle offen steht.
+        const slotLeft = (insertIdx) => {
+          const m = unitMetrics[insertIdx];
+          if (!m) return unitMetrics[fromUnitIdx].left;
+          return insertIdx > fromUnitIdx ? m.left + m.width - unitMetrics[fromUnitIdx].width : m.left;
         };
 
         const beginDrag = () => {
@@ -999,6 +1044,16 @@ function wireThumbDrag(){
           rootEl.style.transition = 'none';
           rootEl.style.zIndex = 5;
           unitEls.forEach(t => { if (t && t !== rootEl) t.style.transition = 'transform .18s ease'; });
+          if (strip && isSoftStyle() && unitMetrics[fromUnitIdx]){
+            slotEl = document.createElement('span');
+            slotEl.className = 'thumb-slot';
+            slotEl.setAttribute('aria-hidden', 'true');
+            slotEl.style.width = `${rootEl.offsetWidth}px`;
+            slotEl.style.height = `${rootEl.offsetHeight}px`;
+            slotEl.style.top = `${rootEl.offsetTop}px`;
+            slotEl.style.left = `${slotLeft(fromUnitIdx)}px`;
+            strip.appendChild(slotEl);
+          }
           autoScrollFrameId = requestAnimationFrame(autoScrollLoop);
         };
 
@@ -1028,13 +1083,10 @@ function wireThumbDrag(){
         };
 
         // Kernstück des Umsortierens ("Lücke aufziehen"):
-        // Gedanklich wird die gezogene Einheit aus der Reihe HERAUSGENOMMEN — die verbleibenden
-        // Einheiten rücken dadurch um deren Breite zusammen (compactedCenter unten). Aus dieser
-        // gedachten, während des gesamten Ziehens UNVERÄNDERLICHEN Anordnung ergibt sich die
-        // Einfügestelle schlicht als "wie viele der übrigen Einheiten liegen links von der
-        // gezogenen Kachel". Weil die Bezugswerte dabei fix sind (und nicht selbst mitwandern,
-        // wie es beim vorherigen "nächstes Zentrum"-Ansatz der Fall war), springt die Vorschau
-        // nicht mehr zwischen zwei Positionen hin und her — genau das war das Hackelige.
+        // Aus den beim Start vermessenen, während des gesamten Ziehens UNVERÄNDERLICHEN
+        // Positionen ergibt sich für jede mögliche Einfügestelle ein fester Platz (slotLeft()).
+        // Die gezogene Kachel gehört zu dem Platz, an dem sie liegt; gewechselt wird nach rechts
+        // und links nach demselben Weg (siehe thumbInsertIndex()).
         // Anschließend rücken ALLE Einheiten zwischen alter und neuer Position beiseite,
         // inklusive der Einheit an der Zielstelle selbst: dadurch entsteht an der Einfügestelle
         // eine echte, exakt passend breite Lücke, in der die gezogene Kachel sichtbar liegt.
@@ -1050,7 +1102,8 @@ function wireThumbDrag(){
           // damit die gezogene Kachel optisch exakt am Finger bleibt, egal wie viel im
           // Hintergrund schon gescrollt wurde.
           rootEl.style.transform = `translateX(${dx + scrollDelta}px) translateY(-6px) scale(1.1)`;
-          rootEl.style.boxShadow = '0 10px 18px rgba(0,0,0,0.45)';
+          // Im Stil „Weich" kommt der Schatten aus .thumb-lifted (css/soft.css).
+          if (!isSoftStyle()) rootEl.style.boxShadow = '0 10px 18px rgba(0,0,0,0.45)';
 
           // Breite, die die gezogene Einheit in der Reihe belegt (inkl. des Abstands zur
           // nächsten Kachel) — exakt um diesen Betrag rücken die anderen beiseite.
@@ -1058,13 +1111,13 @@ function wireThumbDrag(){
           // Position der gezogenen Kachel in Inhalts-Koordinaten der Leiste.
           const draggedCenter = fromMetric.center + dx + scrollDelta;
 
-          // Zentren der übrigen Einheiten in der gedachten "ohne die gezogene Einheit"-Reihe.
-          const compactedCenter = (i) => unitMetrics[i].center - (i > fromUnitIdx ? draggedWidth : 0);
-
-          let insertIdx = 0; // Position innerhalb der übrigen Einheiten, vor die eingefügt wird
-          for (let i = 0; i < unitMetrics.length; i++){
-            if (i === fromUnitIdx || !unitMetrics[i]) continue;
-            if (compactedCenter(i) < draggedCenter) insertIdx++;
+          // Kann verknüpft werden, bleibt der Nachbar länger liegen, damit man ihn überhaupt
+          // treffen und auf ihm halten kann. Sonst weicht er schon kurz nach der Hälfte aus.
+          const slotCenters = unitMetrics.map((m, k) => slotLeft(k) + fromMetric.width / 2);
+          const insertIdx = thumbInsertIndex(slotCenters, draggedCenter, targetUnitIdx, canCreateSuperset ? 0.75 : 0.6);
+          if (insertIdx !== targetUnitIdx){
+            thumbHaptic('tick');
+            if (slotEl) slotEl.style.left = `${slotLeft(insertIdx)}px`;
           }
           targetUnitIdx = insertIdx;
 
@@ -1105,8 +1158,9 @@ function wireThumbDrag(){
               const left = unitMetrics[i].left + shift;
               const right = left + unitMetrics[i].width;
               const overlap = Math.min(draggedRight, right) - Math.max(draggedLeft, left);
-              // Mindestens die halbe Kachelbreite muss überdeckt sein, damit es als "draufgezogen" zählt.
-              if (overlap > bestOverlap && overlap >= unitMetrics[i].width * 0.5){
+              // Mindestens 40 % der schmaleren von beiden müssen überdeckt sein, damit es als
+              // "draufgezogen" zählt (eine Gruppe ist breiter als die gezogene Kachel).
+              if (overlap > bestOverlap && overlap >= Math.min(unitMetrics[i].width, fromMetric.width) * 0.4){
                 bestOverlap = overlap;
                 bestUnitIdx = i;
               }
@@ -1124,7 +1178,7 @@ function wireThumbDrag(){
                   highlightEl.classList.add('thumb-superset-armed');
                 }
                 supersetArmed = true;
-                if (navigator.vibrate) navigator.vibrate(15);
+                thumbHaptic('link');
               }, SUPERSET_HOLD_MS);
             }
           } else if (hoverTarget !== null){
@@ -1172,6 +1226,8 @@ function wireThumbDrag(){
           clearTimeout(unlinkTimer);
           clearSupersetHover();
           if (autoScrollFrameId){ cancelAnimationFrame(autoScrollFrameId); autoScrollFrameId = null; }
+          if (slotEl){ slotEl.remove(); slotEl = null; }
+          rootEl.classList.remove('thumb-lifted');
           grabEl.removeEventListener('pointermove', onMove);
           grabEl.removeEventListener('pointerup', onUp);
           grabEl.removeEventListener('pointercancel', onCancel);
@@ -1189,6 +1245,7 @@ function wireThumbDrag(){
           // Einfügeposition der Umsortier-Vorschau — beides ist seit der Lücken-Darstellung
           // bewusst getrennt, siehe updateDragTarget().
           const finalSupersetUnitIdx = hoverTarget;
+          const dropRect = rootEl.getBoundingClientRect(); // vor finish(), das den Transform zurücksetzt
           finish();
           if (finalMode === 'dragging'){
             if (canCreateSuperset && finalSupersetArmed && finalSupersetUnitIdx !== null && finalSupersetUnitIdx !== fromUnitIdx){
@@ -1202,8 +1259,12 @@ function wireThumbDrag(){
               const movedEntries = moveThumbUnitTo(units, fromUnitIdx, finalTargetUnitIdx);
               active.currentIndex = active.entries.indexOf(movedEntries[0]);
               renderActive();
+              thumbHaptic('drop');
+              settleDroppedThumb(active.currentIndex, dropRect);
             } else {
               renderActive();
+              thumbHaptic('drop');
+              settleDroppedThumb(unit.startIndex, dropRect);
             }
           } else if (finalMode === 'scrolling'){
             applyScrollMomentum(finalAxis, finalVelocity, strip);
