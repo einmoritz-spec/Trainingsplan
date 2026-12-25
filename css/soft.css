@@ -648,7 +648,7 @@ html[data-style="soft"]{
   .rest-row{ max-width:230px; }
   .rest-btn{ height:36px; font-size:13px; }
 
-  .thumb-strip{ padding:16px 18px 20px; margin:0 -18px; gap:14px; scrollbar-width:none; }
+  .thumb-strip{ position:relative; padding:16px 18px 20px; margin:0 -18px; gap:14px; scrollbar-width:none; }
   .thumb-strip::-webkit-scrollbar{ display:none; }
   .thumb{ width:58px; height:58px; border-radius:20px; outline:none; overflow:visible; }
   .thumb-media{ border-radius:20px; background:none; }
@@ -657,6 +657,12 @@ html[data-style="soft"]{
   .thumb.done .thumb-media{ opacity:.42; }
   .thumb-check{ background:var(--hot); color:#fff; border:none; top:-5px; right:-5px; box-shadow:1px 2px 5px var(--dark); }
   .thumb-add{ background:var(--dip); box-shadow:var(--press-sm); color:var(--muted); }
+  /* Verschieben: die Kachel hebt sich ab, darunter zeigt eine Mulde, wo sie landet. */
+  .thumb-lifted{ box-shadow:0 9px 14px var(--dark), 0 2px 5px var(--dark), var(--edge); }
+  .thumb-slot{
+    position:absolute; border-radius:20px; background:var(--dip); box-shadow:var(--press-sm);
+    pointer-events:none; transition:left .18s var(--ease);
+  }
 
   .exercise-card{ padding:18px 16px 18px; }
   .exercise-title{ font-size:17px; font-weight:600; letter-spacing:-.015em; }
