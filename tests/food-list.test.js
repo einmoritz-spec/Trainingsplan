@@ -42,36 +42,61 @@ test('Dublette nur bei gleichem Tag, gleicher Mahlzeit, Name und kcal', () => {
   assert.equal(ftListIsDuplicate({ ...pizza, date: '2026-12-23' }, days), false);
 });
 
-// Eingefügte Gerichte erneut eintragen: "Zuletzt" und Suche
-const { ftManualDishes, ftMergeByTime } = loadFunctions('15g-food-json.js', ['ftManualDishes', 'ftMergeByTime']);
-const manual = (id, name, ts, kcal = 500) => ({ id, name, ts, kcal, kind: 'manual' });
-const names = list => list.map(d => d.name);
+// Eingefügte Einträge dem echten Lebensmittel zuordnen
+Object.assign(globalThis, {
+  FT_MATCH_KCAL_TOLERANCE: 0.25, ftNameWordsCache: new WeakMap(), FT_RECENT_DAYS: 14, ftLastAmounts: {},
+  FT_MEAL_KEYS: ['breakfast', 'lunch', 'dinner', 'snacks'], ftTodayISO: () => '2026-12-25',
+  ftDays: {}, ftCustomFoods: [], ftOffCache: {}, BASE_FOODS: [],
+}, loadFunctions('15a-food-core.js', ['ftNormalizeSearchText', 'ftFmtDate', 'ftParseISO', 'ftAddDays', 'ftRecentUsageMap']));
+const { ftMatchManualFood, ftManualAmountG, ftMatchedManualUsage, ftMergeMatchedRecent, ftLastAmountFor } = loadFunctions('15g-food-json.js',
+  ['ftMatchWords', 'ftManualAmountG', 'ftMatchManualFood', 'ftMatchedManualUsage', 'ftMergeMatchedRecent', 'ftLastAmountFor']);
+const india = { id: 'off_1', name: 'Buko - Typ India', brand: 'Arla', kcal: 207 };
+const frisch = { id: 'b_1', name: 'Buko Frischkäse', kcal: 250 };
+const match = (entry, own, base = []) => { const f = ftMatchManualFood({ kind: 'manual', ...entry }, [own, base]); return f && f.id; };
 
-test('Gerichte: neueste zuerst, gleicher Name nur einmal mit den neuesten Werten', () => {
-  const dishes = ftManualDishes({
-    '2026-12-23': { lunch: [manual('a', 'Pizza', 10, 700)], dinner: [manual('b', 'Döner', 20)] },
-    '2026-12-24': { lunch: [manual('c', 'pizza ', 30, 850)] },
-  });
-  assert.deepEqual(dishes.map(d => d.entry.id), ['c', 'b']);
-  assert.equal(dishes[0].entry.kcal, 850);
+test('Zuordnung: Buko India (30 g) ist Buko - Typ India', () => {
+  assert.equal(match({ name: 'Buko India (30 g)', kcal: 65 }, [india], [frisch]), 'off_1');
+  assert.equal(match({ name: 'Arla Buko India', amountG: 30, kcal: 65 }, [india], [frisch]), 'off_1');
 });
-test('Gerichte: Lebensmittel und Mahlzeit-Gruppen zählen nicht dazu', () => {
-  const day = { lunch: [{ id: 'x', name: 'Reis', sourceFoodId: 'b_1', ts: 5 }, { id: 'y', name: 'Porridge', kind: 'mealGroup', items: [], ts: 6 }] };
-  assert.deepEqual(ftManualDishes({ '2026-12-24': day }), []);
+test('Zuordnung: ohne Menge, unpassende Kalorien oder mehrdeutig gibt es keinen Treffer', () => {
+  assert.equal(match({ name: 'Buko India', kcal: 65 }, [india]), null);
+  assert.equal(match({ name: 'Buko India', amountG: 30, kcal: 150 }, [india]), null);
+  assert.equal(match({ name: 'Buko', amountG: 30, kcal: 65 }, [india], [frisch]), null);
+  assert.equal(match({ name: 'Buko India', amountG: 30, kcal: 65 }, [india, { ...india, id: 'off_2', name: 'Buko India light' }]), null);
+  assert.equal(match({ name: 'Buko India mit Brot', amountG: 30, kcal: 65 }, [india]), null);
 });
-test('Gerichte: auf eine Mahlzeit beschränkbar, auch wenn sie am Tag fehlt', () => {
-  const days = { '2026-12-23': { lunch: [manual('a', 'Pizza', 10)] }, '2026-12-24': { dinner: [manual('b', 'Döner', 20)] } };
-  assert.deepEqual(names(ftManualDishes(days, 'lunch')), ['Pizza']);
+test('Zuordnung: gleicher Name schlägt Teiltreffer, auch aus der Basisliste', () => {
+  const base = [{ id: 'b_2', name: 'Pizza Margherita', kcal: 240 }];
+  const own = [{ id: 'c_1', name: 'Pizza Margherita Tonno', kcal: 240 }];
+  assert.equal(match({ ...pizza, name: 'Pizza Margherita' }, own, base), 'b_2');
 });
-test('Gerichte aus derselben Liste: jüngerer Tag zuerst', () => {
-  const days = { '2026-12-22': { lunch: [manual('a', 'Alt', 10)] }, '2026-12-23': { lunch: [manual('b', 'Neu', 10)] } };
-  assert.deepEqual(names(ftManualDishes(days)), ['Neu', 'Alt']);
+test('Menge: Feld vor Name, Komma erlaubt, andere Zahlen zählen nicht', () => {
+  assert.equal(ftManualAmountG({ name: 'Käse (30 g)', amountG: 40 }), 40);
+  assert.equal(ftManualAmountG({ name: 'Käse 12,5 g' }), 13);
+  assert.equal(ftManualAmountG({ name: '2 große Eier' }), 0);
 });
-test('Zuletzt: Gerichte nach Zeit einsortiert, Reihenfolge der Lebensmittel bleibt', () => {
-  const foods = [{ id: 'f1', name: 'Skyr' }, { id: 'f2', name: 'Reis' }, { id: 'f3', name: 'Uralt' }];
-  const dishes = [{ name: 'Pizza', t: 40 }, { name: 'Döner', t: 15 }];
-  assert.deepEqual(names(ftMergeByTime(foods, dishes, { f1: 30, f2: 10 })), ['Pizza', 'Skyr', 'Döner', 'Reis', 'Uralt']);
-  assert.deepEqual(names(ftMergeByTime([], dishes, {})), ['Pizza', 'Döner']);
+test('Zuletzt: echtes Lebensmittel mit Menge, bis es selbst neuer eingetragen wird', () => {
+  const real = ts => ({ id: 'r', name: india.name, sourceFoodId: 'off_1', ts });
+  Object.assign(globalThis, { ftOffCache: { off_1: india }, ftLastAmounts: { off_1: { unitMode: 'g', amountG: 50 } } });
+  globalThis.ftDays = {
+    '2026-12-01': { lunch: [{ kind: 'manual', name: 'Buko India', amountG: 99, kcal: 205, ts: 999 }] }, // zu alt
+    '2026-12-24': { lunch: [{ kind: 'manual', name: 'Buko India (30 g)', kcal: 65, ts: 20 }, { kind: 'manual', name: 'Omas Auflauf', amountG: 300, kcal: 500, ts: 30 }], dinner: [real(10)] },
+  };
+  const matched = ftMatchedManualUsage();
+  assert.deepEqual(Object.keys(matched), ['off_1']);
+  assert.equal(ftRecentUsageMap(matched).off_1, 20);
+  assert.equal(ftLastAmountFor('off_1', matched, ftRecentUsageMap()).amountG, 30);
+  assert.deepEqual(ftMatchedManualUsage('dinner'), {});
+  globalThis.ftDays['2026-12-24'].dinner = [real(40)];
+  assert.equal(ftRecentUsageMap(matched).off_1, 40);
+  assert.equal(ftLastAmountFor('off_1', matched, ftRecentUsageMap()).amountG, 50);
+});
+test('Zuletzt: nach Zeit einsortiert, nie doppelt, Reihenfolge der übrigen bleibt', () => {
+  const foods = ['f1', 'f2', 'f3'].map(id => ({ id }));
+  const m = (id, t) => ({ [id]: { food: { id }, t, amountG: 30 } });
+  const ids = (matched, used) => ftMergeMatchedRecent(foods, matched, used).map(f => f.id);
+  assert.deepEqual(ids({ ...m('x', 40), ...m('f3', 15) }, { f1: 30, f2: 10 }), ['x', 'f1', 'f3', 'f2']);
+  assert.deepEqual(ids(m('f1', 5), { f1: 30, f2: 10 }), ['f1', 'f2', 'f3']);
 });
 
 test('Vitamine werden übernommen, unbekannte Schlüssel und null ignoriert', () => {

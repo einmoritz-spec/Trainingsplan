@@ -344,8 +344,11 @@ function ftRankFoods(list, q){
 // Einträge zählen automatisch nicht mehr. Wird bei jeder Suche frisch berechnet (wenige Dutzend
 // Einträge, praktisch kostenlos).
 const FT_RECENT_DAYS = 14;
-function ftRecentUsageMap(){
+// matched (optional, ftMatchedManualUsage()): eingefügte Einträge, die eindeutig zu einem
+// Lebensmittel gehören, zählen mit.
+function ftRecentUsageMap(matched){
   const map = {};
+  Object.keys(matched || {}).forEach(id => { map[id] = matched[id].t; });
   const cutoff = ftAddDays(ftTodayISO(), -FT_RECENT_DAYS);
   const bump = (id, t) => { if(id && (!map[id] || t > map[id])) map[id] = t; };
   Object.keys(ftDays).forEach(iso => {
@@ -374,7 +377,7 @@ function ftRecentUsageMap(){
 function ftSearchLocal(query){
   const q = query.trim().toLowerCase();
   if(!q) return {recent:[], custom:[], base:[], saved:[]};
-  const lastUsed = ftRecentUsageMap();
+  const lastUsed = ftRecentUsageMap(ftMatchedManualUsage());
   const custom = ftRankFoods(ftCustomFoods, q);
   const saved = ftRankFoods(Object.values(ftOffCache), q).slice(0, 40);
   // Basisliste NICHT vorher kappen, sonst fiele ein zuletzt gegessener Treffer weg, der nur

@@ -219,80 +219,90 @@ function ftOpenFoodListSheet(initialText){
   if (initialText) show(initialText);
 }
 
-/* ============ Eingefügte Gerichte erneut eintragen ============
-   Einträge mit Gesamtwerten (kind:'manual', aus einer Essensliste oder von Hand) haben kein
-   Lebensmittel pro 100 g dahinter und fehlten deshalb unter „Zuletzt“ und in der Suche. Sie
-   werden direkt aus dem Tagebuch abgeleitet (kein eigener Speicher): Das gilt damit auch
-   rückwirkend, und gelöschte Einträge verschwinden von selbst.
-   Ein Tipp trägt dieselben Werte noch einmal ein; ändern lassen sie sich danach am Eintrag. */
-const FT_DISH_RECENT_MAX = 5;
+/* ============ Eingefügte Einträge dem echten Lebensmittel zuordnen ============
+   Einträge mit Gesamtwerten (kind:'manual', aus einer Essensliste oder von Hand) stehen selbst
+   nie in „Zuletzt“ oder in der Suche. Ist eindeutig ein vorhandenes Lebensmittel gemeint
+   („Buko India (30 g)“ -> „Buko - Typ India“), zählt der Eintrag dort als zuletzt gegessen,
+   samt Grammzahl. Alles wird aus dem Tagebuch abgeleitet, der Eintrag selbst bleibt unverändert. */
+const FT_MATCH_KCAL_TOLERANCE = 0.25; // geschätzte Werte dürfen so weit vom Lebensmittel abweichen
+const ftNameWordsCache = new WeakMap(); // Lebensmittel -> { key, name, all }
 
-// Neueste zuerst, je Name nur einmal (mit den zuletzt eingetragenen Werten).
-// meal optional: nur Einträge dieser Mahlzeit.
-function ftManualDishes(days, meal){
-  const all = [];
-  Object.keys(days).forEach(iso => (meal ? [meal] : ['breakfast', 'lunch', 'dinner', 'snacks']).forEach(m => {
-    (days[iso][m] || []).forEach(e => {
-      if (e.kind === 'manual' && e.name) all.push({ name: e.name, entry: e, iso, t: e.ts || new Date(iso + 'T00:00').getTime() });
-    });
-  }));
-  all.sort((a, b) => b.t - a.t || b.iso.localeCompare(a.iso));
-  const seen = new Set();
-  return all.filter(d => {
-    const key = d.name.trim().toLowerCase();
-    return !seen.has(key) && seen.add(key);
-  });
+// Wörter eines Namens ohne Mengenangabe, z. B. „Buko India (30 g)“ -> ['buko', 'india']
+function ftMatchWords(name){
+  const words = ftNormalizeSearchText(name)
+    .replace(/(^|[\s(])(ca\.?\s*)?\d+([.,]\d+)?\s*(g|gramm)(?![\wäöü])/g, '$1 ')
+    .split(/[^\p{L}\p{N}%]+/u).filter(Boolean);
+  return [...new Set(words)];
 }
-// Gerichte nach Zeitpunkt zwischen die Lebensmittel einsortieren, deren eigene Reihenfolge
-// unverändert bleibt. lastUsed: food.id -> Zeitstempel (ftRecentUsageMap()).
-function ftMergeByTime(foods, dishes, lastUsed){
-  const rest = dishes.slice();
+// Gegessene Menge: eigenes Feld, sonst die Grammangabe im Namen
+function ftManualAmountG(entry){
+  if (entry.amountG > 0) return entry.amountG;
+  const m = /(?:^|[\s(])(\d+(?:[.,]\d+)?)\s*(?:g|gramm)(?![\wäöü])/i.exec(entry.name || '');
+  return m ? Math.round(parseFloat(m[1].replace(',', '.'))) : 0;
+}
+// sources: Listen in der Reihenfolge ihres Vorrangs (eigene, schon benutzte, Basisliste).
+// Es zählt nur ein eindeutiger Treffer, sonst null: erst alle Wörter gleich, dann (ab zwei
+// Wörtern) alle Wörter im Namen oder in der Marke enthalten. Die Kalorien müssen zur Menge passen.
+function ftMatchManualFood(entry, sources){
+  const grams = ftManualAmountG(entry), words = ftMatchWords(entry.name || '');
+  if (!grams || !words.length) return null;
+  const per100 = entry.kcal / grams * 100;
+  const wordsOf = food => {
+    const key = food.name + '|' + (food.brand || '');
+    let w = ftNameWordsCache.get(food);
+    if (!w || w.key !== key){
+      const name = ftMatchWords(food.name);
+      w = { key, name, all: new Set([...name, ...ftMatchWords(food.brand || '')]) };
+      ftNameWordsCache.set(food, w);
+    }
+    return w;
+  };
+  const within = food => { const all = wordsOf(food).all; return words.every(w => all.has(w)); };
+  const exact = food => { const w = wordsOf(food); return words.length === w.name.length || words.length === w.all.size; };
+  const plausible = food => Math.abs(food.kcal - per100) <= Math.max(10, food.kcal * FT_MATCH_KCAL_TOLERANCE);
+  const hits = sources.map(list => list.filter(f => within(f) && plausible(f)));
+  for (const pick of words.length > 1 ? [exact, () => true] : [exact]){
+    for (const list of hits){
+      const found = list.filter(pick);
+      if (found.length) return found.length === 1 ? found[0] : null;
+    }
+  }
+  return null;
+}
+// food.id -> { food, t, amountG } des jeweils neuesten zugeordneten Eintrags der letzten
+// FT_RECENT_DAYS Tage. meal optional: nur Einträge dieser Mahlzeit.
+function ftMatchedManualUsage(meal){
+  const cutoff = ftAddDays(ftTodayISO(), -FT_RECENT_DAYS);
+  const sources = [ftCustomFoods, Object.values(ftOffCache), BASE_FOODS];
+  const map = {};
+  Object.keys(ftDays).forEach(iso => {
+    if (iso < cutoff) return;
+    (meal ? [meal] : FT_MEAL_KEYS).forEach(k => (ftDays[iso][k] || []).forEach(e => {
+      if (e.kind !== 'manual') return;
+      const food = ftMatchManualFood(e, sources);
+      const t = e.ts || ftParseISO(iso).getTime();
+      if (food && (!map[food.id] || t > map[food.id].t)) map[food.id] = { food, t, amountG: ftManualAmountG(e) };
+    }));
+  });
+  return map;
+}
+// „Zuletzt in …“ samt zugeordneter Lebensmittel, nach Zeitpunkt einsortiert. Die eigene
+// Reihenfolge der übrigen Lebensmittel bleibt. lastUsed: food.id -> Zeitstempel.
+function ftMergeMatchedRecent(foods, matched, lastUsed){
+  const add = Object.values(matched)
+    .filter(m => !foods.some(f => f.id === m.food.id) || m.t > (lastUsed[m.food.id] || 0))
+    .sort((a, b) => b.t - a.t);
+  const moved = new Set(add.map(m => m.food.id));
   const out = [];
-  foods.forEach(f => {
-    while (rest.length && rest[0].t > (lastUsed[f.id] || 0)) out.push(rest.shift());
+  foods.filter(f => !moved.has(f.id)).forEach(f => {
+    while (add.length && add[0].t > (lastUsed[f.id] || 0)) out.push(add.shift().food);
     out.push(f);
   });
-  return out.concat(rest);
+  return out.concat(add.map(m => m.food));
 }
-// Beim Zusammenstellen einer Auto-Mahlzeit gibt es keine Gerichte: Vorlagen brauchen Lebensmittel.
-function ftRecentWithDishes(meal, foods){
-  if (ftAutoMealBuilder) return foods;
-  return ftMergeByTime(foods, ftManualDishes(ftDays, meal).slice(0, FT_DISH_RECENT_MAX), ftRecentUsageMap());
-}
-// Suche: Treffer der letzten FT_RECENT_DAYS Tage kommen zu „Zuletzt gegessen“, ältere darunter.
-function ftSearchDishes(q, recentFoods){
-  if (ftAutoMealBuilder) return { recent: recentFoods, older: [] };
-  const hits = ftManualDishes(ftDays).filter(d => ftFoodMatchScore(d, q) > 0);
-  const cutoff = ftParseISO(ftAddDays(ftTodayISO(), -FT_RECENT_DAYS)).getTime();
-  return {
-    recent: ftMergeByTime(recentFoods, hits.filter(d => d.t >= cutoff), ftRecentUsageMap()),
-    older: hits.filter(d => d.t < cutoff).slice(0, 20),
-  };
-}
-function ftDishRowHTML(dish){
-  const e = dish.entry;
-  return `
-    <div class="result-row" data-dish-id="${ftEscapeHTML(e.id)}">
-      <div class="result-main"><div class="result-name">${ftEscapeHTML(e.name)}</div><div class="result-sub">${e.amountG ? `ca. ${e.amountG} g · ` : ''}${Math.round(e.kcal)} kcal</div></div>
-      <button class="result-star" type="button" aria-label="${ftEscapeHTML(e.name)} eintragen">${ftIconPlus()}</button>
-    </div>`;
-}
-async function ftAddDishAgain(entryId){
-  const dish = ftManualDishes(ftDays).find(d => d.entry.id === entryId)
-    || ftManualDishes(ftDays, ftAddSheetMeal).find(d => d.entry.id === entryId);
-  if (!dish) return;
-  const iso = ftCurrentDate, meal = ftAddSheetMeal;
-  const entry = { ...dish.entry, id: 'e_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7), ts: Date.now() };
-  ftGetDay(iso)[meal].push(entry);
-  const input = document.getElementById('ftFoodSearchInput');
-  if (input) input.value = '';
-  ftRenderDefaultResults();
-  await ftSaveDays(iso);
-  ftToastWithUndo('Hinzugefügt', async () => {
-    const day = ftGetDay(iso);
-    day[meal] = day[meal].filter(e => e.id !== entry.id);
-    await ftSaveDays(iso);
-    if (document.getElementById('ftSearchResults')) ftRenderCurrentResults();
-    else if (document.getElementById('ftFoodListBtn')) renderFoodTracker();
-  });
+// Zuletzt verwendete Menge: die gemerkte, außer ein zugeordneter Eintrag ist neuer.
+function ftLastAmountFor(foodId, matched, lastUsed){
+  const m = matched[foodId];
+  if (m && m.t > (lastUsed[foodId] || 0)) return { unitMode: 'g', amountG: m.amountG };
+  return ftLastAmounts[foodId] || null;
 }
