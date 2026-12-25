@@ -410,12 +410,12 @@ function rpSessionName(s){ return s.mode && s.mode !== 'frei' ? modeDisplayLabel
 // ---------------------------------------------------------------------------------------
 async function exportStatsReportPdf(range){
   await ensureJsPdfLoaded();
-  if (!window.jspdf || !window.jspdf.jsPDF){ alert('PDF-Export ist gerade nicht verfügbar. Bitte Internetverbindung prüfen und erneut versuchen.'); return false; }
+  if (!window.jspdf || !window.jspdf.jsPDF){ appNotice('PDF-Export ist gerade nicht verfügbar', 'Bitte Internetverbindung prüfen und erneut versuchen.'); return false; }
   if (typeof ensureSessionsFullyLoaded === 'function') await ensureSessionsFullyLoaded();
   if (typeof loadFoodForDashboard === 'function'){ try{ await loadFoodForDashboard(); }catch(e){} }
   let blob;
   try{ blob = buildStatsReportPdf(range); }
-  catch(err){ console.error(err); alert('Der Bericht konnte nicht erstellt werden.'); return false; }
+  catch(err){ console.error(err); appNotice('Der Bericht konnte nicht erstellt werden'); return false; }
   downloadBlob(blob, `Trainingsbericht-${range.file}.pdf`);
   return true;
 }

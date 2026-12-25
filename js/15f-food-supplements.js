@@ -343,8 +343,8 @@ function ftOpenSuppEditor(supp, preset, onDone){
       ftSuppSave(); ftCloseOverlay(); if (onDone) onDone();
     };
     const del = document.getElementById('ftSuppDel');
-    if (del) del.onclick = () => {
-      if (!confirm(`„${supp.name}“ löschen? Auch die bisherigen Einnahmen fallen dann aus der Auswertung. Zum Absetzen lieber „Pausieren“.`)) return;
+    if (del) del.onclick = async () => {
+      if (!await appConfirm(`„${supp.name}“ löschen?`, { text: 'Auch die bisherigen Einnahmen fallen dann aus der Auswertung. Zum Absetzen lieber „Pausieren“.', ok: 'Löschen' })) return;
       ftSupps = ftSupps.filter(s => s !== supp);
       Object.keys(ftSuppLog).forEach(iso => { delete ftSuppLog[iso][supp.id]; if (!Object.keys(ftSuppLog[iso]).length) delete ftSuppLog[iso]; });
       ftSuppSave(); ftCloseOverlay(); if (onDone) onDone();

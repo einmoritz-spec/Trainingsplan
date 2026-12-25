@@ -1377,11 +1377,11 @@ function ftWireSettingsBody(){
     btn.onclick = (ev) => { ev.stopPropagation(); ftOpenEditSavedMealSheet(btn.dataset.editMeal); };
   });
   wrap.querySelectorAll('[data-del-meal]').forEach(btn => {
-    btn.onclick = (ev) => {
+    btn.onclick = async (ev) => {
       ev.stopPropagation();
       const meal = ftSavedMeals.find(m=>m.id===btn.dataset.delMeal);
       if(!meal) return;
-      if(!confirm(`Mahlzeit „${meal.name}" wirklich löschen?`)) return;
+      if(!await appConfirm(`Mahlzeit „${meal.name}“ löschen?`, { ok: 'Löschen' })) return;
       ftSavedMeals = ftSavedMeals.filter(m=>m.id!==btn.dataset.delMeal);
       ftSave('savedMeals', ftSavedMeals);
       // Siehe ftDeleteSavedMeal() (15c-food-add.js) — dieselbe Bereinigung nötig, falls die
@@ -1546,10 +1546,10 @@ function ftWireSwatchInteractions(wrap, selector, onPick, onRemoveFavorite){
       longPressFired = false;
       const t = ev.touches[0];
       startX = t.clientX; startY = t.clientY;
-      pressTimer = setTimeout(() => {
+      pressTimer = setTimeout(async () => {
         longPressFired = true;
         if (navigator.vibrate) navigator.vibrate(15);
-        if (!confirm('Diesen Favoriten entfernen?')) { longPressFired = false; return; }
+        if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
         onRemoveFavorite(btn.dataset.ftAccentHex || btn.dataset.ftBgHex);
       }, LONG_PRESS_MS);
     }, { passive: true });

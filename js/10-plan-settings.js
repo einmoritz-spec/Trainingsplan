@@ -328,7 +328,7 @@ function openPlanRowEditPopup(i, onSaved){
         plan.exercises[i].imageData = dataUrl;
         rerenderFields();
       }catch(err){
-        alert('Bild konnte nicht verarbeitet werden: ' + err.message);
+        appNotice('Bild konnte nicht verarbeitet werden', err.message);
       }
     };
     const imageRemoveBtn = body.querySelector('[data-imageremove]');
@@ -681,7 +681,7 @@ function wireAccentSwatchInteractions(){
       pressTimer = setTimeout(async () => {
         longPressFired = true;
         if (navigator.vibrate) navigator.vibrate(15);
-        if (!confirm('Diesen Favoriten entfernen?')) { longPressFired = false; return; }
+        if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
         plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.accentHex);
         // War genau dieser Favorit gerade aktiv ausgewählt, auf den Standard zurückfallen,
         // damit currentAccentColor() nicht auf eine nicht mehr existierende id zeigt.
@@ -733,7 +733,7 @@ function wireBgSwatchInteractions(){
       pressTimer = setTimeout(async () => {
         longPressFired = true;
         if (navigator.vibrate) navigator.vibrate(15);
-        if (!confirm('Diesen Favoriten entfernen?')) { longPressFired = false; return; }
+        if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
         plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.bgHex);
         if (plan.bgColorId === btn.dataset.bgId) plan.bgColorId = 'default';
         await saveJSON('plan', plan);
@@ -1189,7 +1189,7 @@ function renderSettings(){
       const ext = (file.name.split('.').pop() || '').toLowerCase();
       const formatHint = FORMAT_BY_EXT[ext];
       if (!formatHint){
-        alert(`"${file.name}" wird nicht unterstützt — erlaubt sind .ttf, .otf, .woff und .woff2.`);
+        appNotice(`„${file.name}“ wird nicht unterstützt`, 'Erlaubt sind .ttf, .otf, .woff und .woff2.');
         continue;
       }
       // Datei als Base64-Data-URL einlesen, damit sie komplett offline funktioniert (kein
@@ -1516,15 +1516,15 @@ function renderSettings(){
       try{
         const data = JSON.parse(reader.result);
         if (data && data.type === 'essensliste'){ // siehe 15g-food-json.js
-          alert('Das ist eine Essensliste, kein Backup. Öffne den Essenstracker und tippe dort auf „Essensliste einfügen“.');
+          appNotice('Das ist eine Essensliste, kein Backup', 'Öffne den Essenstracker und tippe dort auf „Essensliste einfügen“.');
           return;
         }
         const check = validateFullExportPayload(data);
         if (!check.valid){
-          alert('Diese Datei sieht nicht wie ein gültiger Export dieser App aus:\n\n' + check.errors.join('\n'));
+          appNotice('Kein gültiger Export dieser App', check.errors.join('\n'));
           return;
         }
-        let warnMsg = 'Import überschreibt deine aktuellen Übungen, Einheiten und den gespeicherten Fortschritt auf diesem Gerät.';
+        let warnMsg = 'Der Import überschreibt deine aktuellen Übungen, Einheiten und den gespeicherten Fortschritt auf diesem Gerät.';
         if (check.cleaned.food) warnMsg += ' Enthält die Datei auch Essenstracker-Daten, werden diese ebenfalls überschrieben.';
         if (check.droppedExercises > 0 || check.droppedSessions > 0){
           warnMsg += '\n\nHinweis: ' +
@@ -1533,8 +1533,7 @@ function renderSettings(){
             (check.droppedSessions > 0 ? `${check.droppedSessions} Trainingseinheit(en) ` : '') +
             'in der Datei waren unvollständig und werden übersprungen.';
         }
-        warnMsg += '\n\nFortfahren?';
-        if (!confirm(warnMsg)) return;
+        if (!await appConfirm('Backup importieren?', { text: warnMsg, ok: 'Importieren' })) return;
         plan = check.cleaned.plan;
         sessions = check.cleaned.sessions;
         lastPerformance = check.cleaned.lastPerformance;
@@ -1549,10 +1548,10 @@ function renderSettings(){
         if (check.cleaned.food){ await ftEnsureLoaded(); await ftApplyImportedData(check.cleaned.food); }
         planSearchQuery = '';
         planGroupOpen = new Set();
-        alert('Import erfolgreich.');
+        appNotice('Import erfolgreich');
         renderSettings();
       }catch(err){
-        alert('Datei konnte nicht gelesen werden: ' + err.message);
+        appNotice('Datei konnte nicht gelesen werden', err.message);
       }
     };
     reader.readAsText(file);
@@ -1593,7 +1592,7 @@ function renderSettings(){
       // DEFAULT_PLAN-Werte zurückfallen), aber erst ein erneuter Klick auf einen Swatch hätte
       // das auch tatsächlich sichtbar gemacht.
       applyTheme();
-      alert(training && food ? 'App wurde zurückgesetzt.' : training ? 'Trainingsdaten wurden gelöscht.' : 'Essensdaten wurden gelöscht.');
+      await appNotice(training && food ? 'App wurde zurückgesetzt' : training ? 'Trainingsdaten wurden gelöscht' : 'Essensdaten wurden gelöscht');
       // Als eigene, neu eingereihte Aufgabe geplant (statt direkt aufgerufen): das Schließen
       // des Code-Bestätigungs-Popups vorhin hat bereits ein history.back() ausgelöst, dessen
       // "popstate"-Event noch aussteht und sonst — je nach Timing — NACH diesem Sprung zum
@@ -1796,7 +1795,7 @@ function openNewExerciseModal(onAdded){
         // die Tastatur aufpoppen, obwohl viele Nutzer:innen zuerst auf "Aus Vorlagen wählen ›"
         // tippen wollen. Fokus/Tastatur erscheinen jetzt erst, wenn aktiv ins Feld getippt wird.
         const submit = () => {
-          if (!input.value.trim()){ alert('Bitte einen Namen eintragen.'); return; }
+          if (!input.value.trim()){ appNotice('Bitte einen Namen eintragen'); return; }
           draft.name = input.value.trim();
           next();
         };
@@ -1948,7 +1947,7 @@ function openNewExerciseModal(onAdded){
             draft.imageData = await downscaleImageFile(file);
             render(); // Schritt neu zeichnen, um Vorschau zu zeigen
           }catch(err){
-            alert('Bild konnte nicht verarbeitet werden: ' + err.message);
+            appNotice('Bild konnte nicht verarbeitet werden', err.message);
           }
         };
         body.querySelector('#wizFinish').onclick = () => finish();

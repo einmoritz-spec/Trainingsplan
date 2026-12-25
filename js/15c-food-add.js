@@ -321,11 +321,11 @@ function ftAutoMealBuilderAddItem(food, amountG, mode, pieceCount){
 // Schließt das Sammeln ab: speichert die Liste als ganz normale gespeicherte Mahlzeit
 // (ftSavedMeals, dieselbe Datenform wie "Als Mahlzeit speichern" bei einer echten Tages-
 // Mahlzeit erzeugt) und weist sie direkt als Auto-Mahlzeit für den entsprechenden Slot zu.
-function ftFinishAutoMealBuilder(){
+async function ftFinishAutoMealBuilder(){
   const b = ftAutoMealBuilder;
   if(!b || !b.items.length) return;
   const defaultName = `Auto · ${FT_MEAL_LABELS[b.meal]}`;
-  const name = (prompt('Name für diese Auto-Mahlzeit:', defaultName) || '').trim();
+  const name = (await appPrompt('Name für diese Auto-Mahlzeit', { value: defaultName }) || '').trim();
   if(!name) return; // Abbruch, Sammlung bleibt erhalten, falls man sich nur vertippt hat
   const sm = { id: 'sm_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), name, items: b.items };
   ftSavedMeals.push(sm);
@@ -337,10 +337,10 @@ function ftFinishAutoMealBuilder(){
   ftToast('Auto-Mahlzeit gespeichert');
   history.back();
 }
-function ftDeleteCustomFood(id){
+async function ftDeleteCustomFood(id){
   const food = ftCustomFoods.find(f=>f.id===id);
   if(!food) return;
-  if(!confirm(`„${food.name}" wirklich löschen?`)) return;
+  if(!await appConfirm(`„${food.name}“ löschen?`, { ok: 'Löschen' })) return;
   ftCustomFoods = ftCustomFoods.filter(f=>f.id!==id);
   ftSave('customFoods', ftCustomFoods);
   ftFavorites = ftFavorites.filter(f=>f!==id);
@@ -348,10 +348,10 @@ function ftDeleteCustomFood(id){
   ftRenderCurrentResults();
   ftToast('Gelöscht');
 }
-function ftDeleteSavedMeal(id){
+async function ftDeleteSavedMeal(id){
   const meal = ftSavedMeals.find(m=>m.id===id);
   if(!meal) return;
-  if(!confirm(`Mahlzeit „${meal.name}" wirklich löschen?`)) return;
+  if(!await appConfirm(`Mahlzeit „${meal.name}“ löschen?`, { ok: 'Löschen' })) return;
   ftSavedMeals = ftSavedMeals.filter(m=>m.id!==id);
   ftSave('savedMeals', ftSavedMeals);
   // Zeigte diese gespeicherte Mahlzeit gerade auf einen Auto-Eintrag (Einstellungen ›
@@ -944,9 +944,9 @@ function ftOpenRecipeSheet(id){
       </div>
     </div>
   `, {type:'modal'});
-  const close = () => {
+  const close = async () => {
     if (isNew){
-      if (r.items.length && !confirm('Gericht verwerfen?')) return;
+      if (r.items.length && !await appConfirm('Gericht verwerfen?', { cancel: 'Weiter bearbeiten', ok: 'Verwerfen' })) return;
       ftRecipeDraft = null;
     }
     ftCloseOverlay();
@@ -1010,8 +1010,8 @@ function ftOpenRecipeSheet(id){
     ftToast('Gericht gespeichert');
   };
   const delBtn = document.getElementById('ftRcpDelete');
-  if (delBtn) delBtn.onclick = () => {
-    if (!confirm(`„${food.name}" wirklich löschen?`)) return;
+  if (delBtn) delBtn.onclick = async () => {
+    if (!await appConfirm(`„${food.name}“ löschen?`, { ok: 'Löschen' })) return;
     ftCustomFoods = ftCustomFoods.filter(f => f.id !== id);
     ftSave('customFoods', ftCustomFoods);
     ftFavorites = ftFavorites.filter(f => f !== id);

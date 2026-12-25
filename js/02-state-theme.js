@@ -1236,7 +1236,7 @@ function openCustomRestPrompt(){
     if (submitted) return; // verhindert doppeltes Starten, falls Enter/change kurz hintereinander feuern
     const seconds = Math.round(Number(input.value));
     if (!input.value || isNaN(seconds) || seconds <= 0){
-      alert('Bitte eine gültige Anzahl Sekunden eingeben.');
+      appNotice('Bitte eine gültige Anzahl Sekunden eingeben');
       return;
     }
     submitted = true;
@@ -1308,7 +1308,7 @@ function openDefaultRestCustomPrompt(onSaved){
     if (submitted) return;
     const seconds = Math.round(parseGermanNumber(input.value));
     if (!input.value || isNaN(seconds) || seconds <= 0){
-      alert('Bitte eine gültige Anzahl Sekunden eingeben.');
+      appNotice('Bitte eine gültige Anzahl Sekunden eingeben');
       return;
     }
     submitted = true;
@@ -1822,7 +1822,7 @@ function openResetConfirmPrompt(onConfirm){
     const choice = { training: trainingBox.checked, food: foodBox.checked };
     if (!choice.training && !choice.food) return;
     if (input.value !== '0000'){
-      alert('Falscher Code. Zurücksetzen abgebrochen.');
+      appNotice('Falscher Code', 'Es wurde nichts zurückgesetzt.');
       close();
       return;
     }

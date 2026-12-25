@@ -113,7 +113,7 @@ function repeatSession(session){
     .map(e => plan.exercises.find(x => x.id === e.exerciseId))
     .filter(Boolean);
   if (!exerciseList.length){
-    alert('Keine der Übungen aus dieser Einheit ist noch in deinem Plan vorhanden.');
+    appNotice('Keine der Übungen aus dieser Einheit ist noch in deinem Plan vorhanden');
     return;
   }
   startSession(exerciseList);

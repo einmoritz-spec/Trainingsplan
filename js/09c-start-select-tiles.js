@@ -18,7 +18,7 @@ function openAddTilePrompt(replaceParentOverlay){
   const canCreateCustom = customCategories().length < MAX_CUSTOM_CATEGORIES;
   if (!hidden.length && !canCreateCustom){
     if (replaceParentOverlay){ overlaySelfClosingCount += 1; history.back(); }
-    alert('Es sind bereits alle möglichen Kategorien vorhanden.');
+    appNotice('Es sind bereits alle möglichen Kategorien vorhanden');
     return;
   }
 
@@ -121,7 +121,7 @@ function openAddTilePrompt(replaceParentOverlay){
     document.getElementById('addTileBack3').onclick = renderStep1;
     const submit = async () => {
       const name = input.value.trim();
-      if (!name){ alert('Bitte einen Namen eintragen.'); return; }
+      if (!name){ appNotice('Bitte einen Namen eintragen'); return; }
       const id = 'custom-' + uid();
       if (!plan.customCategories) plan.customCategories = [];
       plan.customCategories.push({ id, label: name });
@@ -890,7 +890,7 @@ function renderFreeSelect(){
   document.getElementById('btnGo').onclick = () => {
     const orderedIds = orderedGroupNames().flatMap(g => freeGroups[g]);
     const list = orderedIds.filter(id => freeSelected.has(id)).map(id => plan.exercises.find(e => e.id === id));
-    if (!list.length){ alert('Bitte mindestens eine Übung auswählen.'); return; }
+    if (!list.length){ appNotice('Bitte mindestens eine Übung auswählen'); return; }
     startSession(list, null, 'frei');
   };
 }
