@@ -68,9 +68,13 @@ function updateMiniPlayer(){
 // das Training nur noch, ohne es abzubrechen (siehe popstate-Handler), daher ist dies jetzt
 // der einzige Weg, eine Einheit wirklich zu verwerfen. Gleiches Undo-Toast-Muster wie überall
 // sonst in der App (z. B. Satz entfernen).
-function cancelActiveSession(){
+async function cancelActiveSession(){
   if (!active) return;
-  if (!confirm('Training wirklich abbrechen? Die Einheit wird nicht in deinem Verlauf gespeichert.')) return;
+  if (!await appConfirm('Training abbrechen?', {
+    text: 'Die Einheit wird nicht in deinem Verlauf gespeichert.',
+    cancel: 'Weiter trainieren', ok: 'Ja, abbrechen'
+  })) return;
+  if (!active) return;
   clearInterval(timerHandle);
   clearInterval(restInterval);
   restState = null;
@@ -353,6 +357,8 @@ function renderViewByState(state){
 }
 
 window.addEventListener('popstate', (event) => {
+  // Ein Dialog (06b-dialog.js) liegt immer ganz oben und hat seinen eigenen History-Eintrag.
+  if (appDialogOnPop){ appDialogOnPop(); return; }
   // Falls gerade ein Overlay/Popup offen ist, schließt die Zurück-Taste NUR dieses Overlay
   // und lässt die eigentliche View (z. B. "Training starten" mit den vier Kreisen)
   // unverändert im Hintergrund stehen — sonst würde Zurück fälschlich die ganze Seite

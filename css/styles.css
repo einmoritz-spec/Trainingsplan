@@ -3499,6 +3499,20 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .centered-overlay input:focus, .centered-overlay textarea:focus{ outline:none; border-color:var(--accent); }
 .pop-actions{ display:flex; gap:8px; padding:6px 18px 18px; }
 .pop-actions .btn{ flex:1; width:auto; margin:0; }
+/* Dialoge statt confirm()/alert()/prompt() (js/06b-dialog.js): liegen über allen anderen Ebenen */
+.app-dialog.add-exercise-overlay{ z-index:9500; animation:appDialogFade .16s ease both; }
+.app-dialog .add-exercise-modal{ outline:none; animation:appDialogIn .2s cubic-bezier(.2,.8,.2,1) both; }
+.app-dialog-body{ padding:22px 20px 14px; overflow-y:auto; }
+.app-dialog-text{ margin-top:8px; font-size:14.5px; line-height:1.5; color:var(--muted); white-space:pre-line; overflow-wrap:anywhere; }
+.app-dialog-input{ width:100%; margin-top:14px; padding:12px 14px; font-size:16px; }
+.app-dialog .add-exercise-modal-title{ line-height:1.3; overflow-wrap:anywhere; }
+/* Passen die Beschriftungen nicht nebeneinander, rutschen die Knöpfe untereinander */
+.app-dialog .pop-actions{ flex-wrap:wrap; }
+.app-dialog .pop-actions .btn{ flex:1 1 120px; }
+.app-dialog .btn-ghost{ background:var(--surface-2); color:var(--text); }
+@keyframes appDialogFade{ from{ opacity:0; } }
+@keyframes appDialogIn{ from{ transform:scale(.96); } }
+@media (prefers-reduced-motion:reduce){ .app-dialog.add-exercise-overlay, .app-dialog .add-exercise-modal{ animation:none; } }
 .pop-num{ display:flex; align-items:baseline; justify-content:center; gap:8px; background:var(--surface-2); border:1.5px solid transparent; border-radius:16px; padding:14px 14px 12px; transition:border-color .15s; cursor:text; }
 .pop-num:focus-within{ border-color:color-mix(in srgb, var(--accent) 55%, transparent); }
 .centered-overlay .pop-num input{ background:none !important; border:none !important; outline:none; box-shadow:none; width:3ch; min-width:2ch; max-width:6ch; text-align:center; font:600 36px/1.1 'JetBrains Mono', monospace; letter-spacing:-1px; color:var(--text); padding:0; margin:0; caret-color:var(--accent); -moz-appearance:textfield; transition:color .15s; }
