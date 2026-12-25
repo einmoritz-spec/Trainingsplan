@@ -8,14 +8,16 @@
      vom Hersteller deklarierte Werte mit (food.micro, siehe ftNormalizeOFF()) — die
      haben Vorrang. Alles andere wird über den Namen einem passenden Grundlebensmittel
      zugeordnet (ftMicroEstimate) und gilt als geschätzt.
-   - Die Tageseinträge selbst speichern KEINE Mikronährstoffe — gerechnet wird immer aus
+   - Ausnahme sind Einträge aus "Essensliste einfügen": Sie haben kein Lebensmittel dahinter und
+     bringen ihre (von der KI geschätzten) Werte für die gegessene Menge selbst mit (entry.micro).
+   - Alle anderen Tageseinträge speichern KEINE Mikronährstoffe — gerechnet wird immer aus
      sourceFoodId × Menge. Dadurch gilt alles automatisch auch rückwirkend für bereits
      protokollierte Tage, und verbesserte Daten wirken sofort überall.
    - Natrium: hat ein Eintrag einen eigenen Salzwert (Produktangabe), wird der genommen
      (1 g Salz = 393 mg Natrium), sonst der Datenbankwert.
    - Niacin als Niacin-Äquivalent: + Tryptophan-Anteil aus dem Eiweiß (≈ 1 % des Proteins,
      60 mg Tryptophan = 1 mg Niacin-Äquivalent).
-   - Einträge ohne Nährstoffdaten (z. B. aus "Essensliste einfügen") sind NICHT ERFASST, nicht 0:
+   - Einträge ohne Nährstoffdaten (z. B. von Hand eingetragene Gesamtwerte) sind NICHT ERFASST, nicht 0:
      siehe FT_MICRO_KNOWN_SHARE.
    - Tage unter 1000 kcal zählen wie überall als "nicht eingetragen" (ftDayTotalsInPeriod).
 
@@ -212,6 +214,18 @@ function ftMicroProfile(foodId, nameFallback){
 }
 
 /* ============ Aggregation ============ */
+// Bringt ein Eintrag alle Werte selbst mit? Fehlt einer, wäre seine Summe zu niedrig und sähe wie
+// ein Mangel aus: Dann zählen die vorhandenen Werte, der Eintrag gilt aber nicht als erfasst.
+function ftMicroEntryComplete(i){
+  const known = v => v !== undefined && v !== null;
+  return !!i.micro && FT_MICRO_KEYS.every(k => known(k === 'na' ? i.salt : i.micro[k]));
+}
+// Nährstoffe eines Postens für die gegessene Menge g: { arr, est, full } oder null.
+function ftMicroItemValues(i, g, por){
+  if (i.micro) return { arr: FT_MICRO_KEYS.map(k => (i.micro[k] || 0) * por), est: true, full: ftMicroEntryComplete(i) };
+  const prof = ftMicroProfile(i.sourceFoodId, i.name);
+  return prof && g ? { arr: prof.arr.map(v => v * g / 100), est: prof.src === 'est', full: true } : null;
+}
 // Ruft cb(item, gramm, faktor) für jeden "echten" Lebensmittel-Posten eines Tages auf —
 // gruppierte Mahlzeiten werden in ihre Zutaten aufgelöst (× gewählte Portion).
 function ftMicroForEachItem(day, cb){
@@ -226,7 +240,7 @@ function ftMicroForEachItem(day, cb){
 const ftMicroDayCache = new Map(); // iso -> { sig, res }
 function ftMicroDaySig(day){
   let s = '';
-  ftMicroForEachItem(day, (i, g) => { s += (i.sourceFoodId || i.name || '') + ':' + Math.round(g) + ':' + (i.kcal || 0) + ':' + (i.salt ?? '') + ';'; });
+  ftMicroForEachItem(day, (i, g) => { s += (i.sourceFoodId || i.name || '') + ':' + Math.round(g) + ':' + (i.kcal || 0) + ':' + (i.salt ?? '') + (i.micro ? ':' + JSON.stringify(i.micro) : '') + ';'; });
   return s;
 }
 // Tagessummen: vals[] in interner Einheit, kcal gesamt, kcal mit Nährstoffdaten.
@@ -243,15 +257,14 @@ function ftMicroDayTotals(iso){
     const k = (i.kcal || 0) * por;
     kcal += k;
     vals[iB3] += (i.p || 0) * por / 6; // Tryptophan → Niacin-Äquivalente (1 % des Proteins / 60)
-    const prof = ftMicroProfile(i.sourceFoodId, i.name);
-    if (!prof || !g){
+    const own = ftMicroItemValues(i, g, por);
+    if (!own){
       if (i.salt !== undefined && i.salt !== null) vals[iNa] += i.salt * por * 393.4; // Salz ist auch ohne Profil bekannt
       return;
     }
-    kcalCovered += k;
-    const f = g / 100;
-    for (let n = 0; n < FT_MICRO_N; n++) vals[n] += prof.arr[n] * f;
-    if (i.salt !== undefined && i.salt !== null) vals[iNa] += i.salt * por * 393.4 - prof.arr[iNa] * f;
+    if (own.full) kcalCovered += k;
+    for (let n = 0; n < FT_MICRO_N; n++) vals[n] += own.arr[n];
+    if (i.salt !== undefined && i.salt !== null) vals[iNa] += i.salt * por * 393.4 - own.arr[iNa];
   });
   // Supplements getrennt sammeln — die Auswertung kann sie ein- oder ausblenden
   const supp = new Array(FT_MICRO_N).fill(0);
@@ -336,12 +349,12 @@ function ftMicroSources(key, periodDays){
     ftMicroForEachItem(ftDays[d.date], (i, g, por) => {
       let v;
       if (key === 'b3') v = (i.p || 0) * por / 6; else v = 0;
-      const prof = ftMicroProfile(i.sourceFoodId, i.name);
+      const own = ftMicroItemValues(i, g, por);
       if (key === 'na' && i.salt !== undefined && i.salt !== null) v = i.salt * por * 393.4;
-      else if (prof && g) v += prof.arr[idx] * g / 100;
+      else if (own) v += own.arr[idx];
       if (v > 0){
         const nm = i.name || '?';
-        if (!map[nm]) map[nm] = { val: 0, g: 0, id: i.sourceFoodId, est: prof && prof.src === 'est' };
+        if (!map[nm]) map[nm] = { val: 0, g: 0, id: i.sourceFoodId, est: !!own && own.est };
         map[nm].val += v; map[nm].g += g;
       }
     });
@@ -651,7 +664,7 @@ function renderFoodMicro(key){
     const members = s.members.length > 1 ? s.members : null;
     const barW = shown.length ? Math.max(3, s.val / shown[0].val * 100) : 0;
     return `<div class="ft-bd-row${members ? ' ft-breakdown-row-grouped' : ''}">
-      <span class="ft-bd-name">${ftEscapeHTML(nm)}${brand ? `<small> · ${ftEscapeHTML(brand)}</small>` : ''}${s.est ? '<small class="ft-mic-est" title="über den Namen geschätzt"> ≈</small>' : ''}${s.supp ? '<span class="ft-mic-supp-tag">Supplement</span>' : ''}</span>
+      <span class="ft-bd-name">${ftEscapeHTML(nm)}${brand ? `<small> · ${ftEscapeHTML(brand)}</small>` : ''}${s.est ? '<small class="ft-mic-est" title="geschätzt"> ≈</small>' : ''}${s.supp ? '<span class="ft-mic-supp-tag">Supplement</span>' : ''}</span>
       <span class="ft-bd-val">${ftMicroFmt(s.val, def.unit)}<small>${pct} %</small></span>
       <div class="ft-bd-bar"><i style="width:${barW.toFixed(1)}%;background:${shadeMuscleColor(accent, i)}"></i></div>
       ${members ? `<span class="ft-breakdown-members">${ftEscapeHTML(members.join(' · '))}</span>` : ''}

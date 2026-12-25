@@ -4,8 +4,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadFunctions } = require('./extract.js');
 
+Object.assign(globalThis, {
+  FT_LIST_MICRO_KEYS: { vitC_mg: 'vc', jod_ug: 'jod' }, FT_LIST_MICRO_MAX_FACTOR: 100,
+  FT_MICRO_DEF: { vc: { k: 'vc', name: 'Vitamin C', unit: 'mg', ref: { m: 110 } }, jod: { k: 'jod', name: 'Jod', unit: 'µg', ref: { m: 150 } } },
+});
 const { ftParseFoodList, ftListIsDuplicate } = loadFunctions('15g-food-json.js',
-  ['ftListNumber', 'ftListValidDate', 'ftParseFoodList', 'ftListIsDuplicate']);
+  ['ftListNumber', 'ftListMicros', 'ftListValidDate', 'ftParseFoodList', 'ftListIsDuplicate']);
 const list = (...entries) => JSON.stringify({ type: 'essensliste', version: 1, entries });
 const pizza = { date: '2026-12-24', meal: 'lunch', name: 'Pizza', amountG: 350, kcal: 850, p: 34, c: 105, f: 31, salt: 4.2 };
 
@@ -68,4 +72,16 @@ test('Zuletzt: Gerichte nach Zeit einsortiert, Reihenfolge der Lebensmittel blei
   const dishes = [{ name: 'Pizza', t: 40 }, { name: 'Döner', t: 15 }];
   assert.deepEqual(names(ftMergeByTime(foods, dishes, { f1: 30, f2: 10 })), ['Pizza', 'Skyr', 'Döner', 'Reis', 'Uralt']);
   assert.deepEqual(names(ftMergeByTime([], dishes, {})), ['Pizza', 'Döner']);
+});
+
+test('Vitamine werden übernommen, unbekannte Schlüssel und null ignoriert', () => {
+  const parse = micros => ftParseFoodList(list({ ...pizza, micros }), '2026-12-24');
+  assert.deepEqual(parse({ vitC_mg: 12, jod_ug: '20,5', foo: 1 }).items[0].micro, { vc: 12, jod: 20.5 });
+  assert.deepEqual(parse({ vitC_mg: 0, jod_ug: null }).items[0].micro, { vc: 0 });
+  assert.equal('micro' in parse({}).items[0], false);
+});
+test('ungültige Vitaminwerte und verwechselte Einheiten werden abgelehnt', () => {
+  for (const micros of [{ vitC_mg: 'viel' }, { vitC_mg: -1 }, { jod_ug: 20000 }, [1], 'x']){
+    assert.match(ftParseFoodList(list(pizza, { ...pizza, micros }), '2026-12-24').error, /^Eintrag 2/, JSON.stringify(micros));
+  }
 });

@@ -327,9 +327,10 @@
  * v202: 31 Übungsbilder freigestellt (gleiche Dateinamen, neue Bilddaten), lesbare RPE-Farben im hellen Modus.
  * v203: App-Symbol passend zu Stil und Akzentfarbe (js/23-app-symbol.js, manifest.json wird hier angepasst).
  * v204: Eigene Dialoge im App-Design statt der Browser-Fenster (js/06b-dialog.js).
+ * v205: Essenstracker: Essenslisten können Vitamine und Mineralstoffe mitbringen.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v204';
+const CACHE_NAME = 'trainingsplan-cache-v205';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
