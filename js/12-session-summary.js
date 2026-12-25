@@ -609,9 +609,9 @@ async function shareSession(session, opts){
   }
   try{
     await navigator.clipboard.writeText(text);
-    alert('Teilen wird auf diesem Gerät nicht direkt unterstützt — die Zusammenfassung wurde stattdessen in die Zwischenablage kopiert.');
+    appNotice('Zusammenfassung kopiert', 'Teilen wird auf diesem Gerät nicht direkt unterstützt. Der Text liegt stattdessen in der Zwischenablage.');
   }catch(err){
-    alert('Teilen wird auf diesem Gerät leider nicht unterstützt.');
+    appNotice('Teilen wird auf diesem Gerät leider nicht unterstützt');
   }
 }
 

@@ -1346,7 +1346,7 @@ async function ftImportData(file){
       ftToast('Datei sieht nicht wie ein Essenstracker-Backup aus');
       return;
     }
-    if(!confirm('Vorhandene Daten auf diesem Gerät werden durch die Backup-Datei ersetzt. Fortfahren?')) return;
+    if(!await appConfirm('Backup einspielen?', { text: 'Vorhandene Daten auf diesem Gerät werden durch die Backup-Datei ersetzt.', ok: 'Ersetzen' })) return;
     await ftApplyImportedData(parsed);
     ftCloseOverlay();
     renderFoodTracker();

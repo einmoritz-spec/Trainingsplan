@@ -14,8 +14,8 @@ const BUILD_STAMP = '24.12.26, 14:10';
    ---------------------------------------------------
    Zentrale, korrekte Escape-Funktion für alle Stellen, die Nutzertext (Übungsname, Notiz,
    Kategorie-/Split-Name, eigene Schriftart, ...) in innerHTML-Templates einsetzen — betrifft
-   NUR Text-/Attribut-Interpolation, nicht Fälle wie PDF-Text (pdfSafeText()) oder alert()/
-   confirm() (die ohnehin nie HTML rendern und daher unverändert bleiben müssen).
+   NUR Text-/Attribut-Interpolation, nicht Fälle wie PDF-Text (pdfSafeText()) oder appNotice()/
+   appConfirm() (die ohnehin nie HTML rendern und daher unverändert bleiben müssen).
    BEWUSST eine Zeichen-für-Zeichen-Ersetzung statt des früher an einigen Stellen genutzten
    "div.textContent lesen, dann div.innerHTML zurücklesen"-Tricks (siehe ftEscapeHTML()):
    dieser Trick escaped zwar &/</>, NICHT aber " oder ' — in einem Attribut-Kontext wie

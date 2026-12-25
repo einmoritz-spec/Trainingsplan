@@ -81,7 +81,7 @@ function modeDisplayLabel(mode){
 // modeDisplayLabel() oben) ist frei eingebbarer Nutzertext (renderStepCustomName(),
 // 09c-start-select-tiles.js / openModeSettingsPrompt(), 09b-start-select-mode-settings.js).
 // Bewusst NICHT direkt in modeDisplayLabel() escaped: der wird auch für Suche (Klein/Großschreib-
-// Vergleich), alert()-Text und PDF-Export (pdfSafeText()) genutzt, wo HTML-Escaping falsch wäre
+// Vergleich), appNotice()-Text und PDF-Export (pdfSafeText()) genutzt, wo HTML-Escaping falsch wäre
 // (PDF/alert würden sonst buchstäblich "&amp;" statt "&" zeigen).
 function modeDisplayLabelHTML(mode){
   return esc(modeDisplayLabel(mode));
@@ -218,7 +218,7 @@ async function importSingleSessionFile(file){
     try{
       const data = JSON.parse(reader.result);
       if (!data.session || !Array.isArray(data.session.entries)){
-        alert('Diese Datei sieht nicht wie ein exportiertes Training dieser App aus.');
+        appNotice('Diese Datei sieht nicht wie ein exportiertes Training dieser App aus');
         return;
       }
       const importedExercises = Array.isArray(data.exercises) ? data.exercises : [];
@@ -235,14 +235,14 @@ async function importSingleSessionFile(file){
         .map(e => plan.exercises.find(x => x.id === e.exerciseId))
         .filter(Boolean);
       if (!exerciseList.length){
-        alert('Keine der Übungen aus dieser Datei konnte zugeordnet werden.');
+        appNotice('Keine der Übungen aus dieser Datei konnte zugeordnet werden');
         return;
       }
       if (exerciseList.length < data.session.entries.length){
-        if (!confirm(`${data.session.entries.length - exerciseList.length} Übung(en) aus der Datei fehlen im Plan und werden übersprungen. Trotzdem starten?`)) return;
+        if (!await appConfirm('Trotzdem starten?', { text: `${data.session.entries.length - exerciseList.length} Übung(en) aus der Datei fehlen im Plan und werden übersprungen.`, ok: 'Starten', danger: false })) return;
       }
       if (active){
-        if (!confirm('Es läuft bereits ein Training. Dieses verwerfen und das importierte Training starten?')) return;
+        if (!await appConfirm('Es läuft noch ein Training', { text: 'Es wird verworfen, wenn du das importierte Training startest.', cancel: 'Weiter trainieren', ok: 'Verwerfen und starten' })) return;
         clearInterval(timerHandle);
         clearInterval(restInterval);
         restState = null;
@@ -252,7 +252,7 @@ async function importSingleSessionFile(file){
       }
       openImportWeightsPrompt(data.session, exerciseList);
     }catch(err){
-      alert('Datei konnte nicht gelesen werden: ' + err.message);
+      appNotice('Datei konnte nicht gelesen werden', err.message);
     }
   };
   reader.readAsText(file);
@@ -392,7 +392,7 @@ function renderStartSelect(){
       const variant = btn.dataset.variant || undefined;
       const list = getModeExercises(mode, variant);
       if (!list.length){
-        alert(`Für „${modeDisplayLabel(mode)}" sind aktuell keine Übungen hinterlegt. Über das Stift-Symbol kannst du welche festlegen.`);
+        appNotice(`Keine Übungen für „${modeDisplayLabel(mode)}“`, 'Über das Stift-Symbol kannst du welche festlegen.');
         return;
       }
       startSession(list, null, mode, variant);
@@ -605,7 +605,7 @@ function wireMuscleGroupColorSwatchInteractions(group, close){
       pressTimer = setTimeout(async () => {
         longPressFired = true;
         if (navigator.vibrate) navigator.vibrate(15);
-        if (!confirm('Diesen Favoriten entfernen?')) { longPressFired = false; return; }
+        if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
         plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.mgColorHex);
         await saveJSON('plan', plan);
         openMuscleGroupColorPicker(group);

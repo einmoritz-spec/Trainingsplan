@@ -226,7 +226,7 @@ function renderSessionDetail(id){
     exportSingleSession(s);
   };
   document.getElementById('btnDelete').onclick = async () => {
-    if (!confirm('Diese Einheit wirklich löschen?')) return;
+    if (!await appConfirm('Diese Einheit löschen?', { ok: 'Löschen' })) return;
     const removedIndex = sessions.findIndex(x => x.id === id);
     const removedSession = sessions[removedIndex];
     sessions = sessions.filter(x => x.id !== id);
@@ -511,7 +511,7 @@ function openSessionEntryEditor(session, exerciseId, newEntry){
           sets: cleanedSets.map(s => ({ ...s, done: true }))
         });
       } else if (!cleanedSets.length){
-        if (!confirm('Keine Sätze mehr übrig — diese Übung komplett aus der Einheit entfernen?')) return;
+        if (!await appConfirm('Übung entfernen?', { text: 'Es sind keine Sätze mehr übrig. Die Übung wird komplett aus der Einheit entfernt.', ok: 'Entfernen' })) return;
         session.entries.splice(entryIndex, 1);
       } else {
         session.entries[entryIndex] = {

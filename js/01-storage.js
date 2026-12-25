@@ -159,7 +159,7 @@ async function saveJSON(key, value){
     localStorage.setItem('eisenprotokoll:' + key, JSON.stringify(value));
   }catch(e){
     console.error('Speichern fehlgeschlagen', e);
-    alert('Speichern hat nicht geklappt: ' + e.message);
+    appNotice('Speichern hat nicht geklappt', e.message);
   }
 }
 async function deleteJSON(key){

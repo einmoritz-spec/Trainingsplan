@@ -261,7 +261,7 @@ function openModeSettingsColorPickerPrompt(mode, refreshParent){
       pressTimer = setTimeout(async () => {
         longPressFired = true;
         if (navigator.vibrate) navigator.vibrate(15);
-        if (!confirm('Diesen Favoriten entfernen?')) { longPressFired = false; return; }
+        if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
         plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.tileColorHex);
         await saveJSON('plan', plan);
         openModeSettingsColorPickerPrompt(mode, refreshParent);
@@ -473,8 +473,8 @@ function openAddPastSessionWizard(replaceParentOverlay){
           const dateVal = body.querySelector('#pastDate').value;
           const timeVal = body.querySelector('#pastTime').value;
           const durVal = parseInt(body.querySelector('#pastDuration').value, 10);
-          if (!dateVal || !timeVal){ alert('Bitte Datum und Uhrzeit eintragen.'); return; }
-          if (!Number.isFinite(durVal) || durVal < 1){ alert('Bitte eine gültige Dauer in Minuten eintragen.'); return; }
+          if (!dateVal || !timeVal){ appNotice('Bitte Datum und Uhrzeit eintragen'); return; }
+          if (!Number.isFinite(durVal) || durVal < 1){ appNotice('Bitte eine gültige Dauer in Minuten eintragen'); return; }
           draft.date = dateVal;
           draft.time = timeVal;
           draft.durationMin = durVal;
@@ -671,7 +671,7 @@ function openAddPastSessionWizard(replaceParentOverlay){
 
   async function finish(){
     const startedAt = new Date(`${draft.date}T${draft.time}:00`);
-    if (isNaN(startedAt.getTime())){ alert('Ungültiges Datum/Uhrzeit.'); return; }
+    if (isNaN(startedAt.getTime())){ appNotice('Ungültiges Datum/Uhrzeit'); return; }
     const durationSec = Math.max(1, Math.round(draft.durationMin * 60));
     const entries = draft.exerciseIds.map(id => {
       const ex = plan.exercises.find(e => e.id === id);
@@ -692,7 +692,7 @@ function openAddPastSessionWizard(replaceParentOverlay){
     }).filter(Boolean);
 
     if (!entries.length){
-      alert('Bitte mindestens eine Übung mit mindestens einem ausgefüllten Satz eintragen.');
+      appNotice('Bitte mindestens eine Übung mit mindestens einem ausgefüllten Satz eintragen');
       return;
     }
 

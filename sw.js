@@ -326,9 +326,10 @@
  * v201: Essenstracker: Der laufende Tag zählt erst ab dem nächsten Tag in Durchschnitten mit.
  * v202: 31 Übungsbilder freigestellt (gleiche Dateinamen, neue Bilddaten), lesbare RPE-Farben im hellen Modus.
  * v203: App-Symbol passend zu Stil und Akzentfarbe (js/23-app-symbol.js, manifest.json wird hier angepasst).
+ * v204: Eigene Dialoge im App-Design statt der Browser-Fenster (js/06b-dialog.js).
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v203';
+const CACHE_NAME = 'trainingsplan-cache-v204';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -345,6 +346,7 @@ const APP_SHELL = [
   './js/04b-cardio.js',
   './js/05-calendar.js',
   './js/06-navigation.js',
+  './js/06b-dialog.js',
   './js/07-home.js',
   './js/08a-stats-progress-charts.js',
   './js/08b-stats-muscle-balance.js',

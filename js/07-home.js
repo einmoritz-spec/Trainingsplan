@@ -121,9 +121,9 @@ function openHistoryContextMenu(sessionId){
     close();
     startSessionCompare(s);
   };
-  document.getElementById('historyContextDelete').onclick = () => {
+  document.getElementById('historyContextDelete').onclick = async () => {
     close();
-    if (!confirm('Diese Einheit wirklich löschen?')) return;
+    if (!await appConfirm('Diese Einheit löschen?', { ok: 'Löschen' })) return;
     const removedIndex = sessions.findIndex(x => x.id === sessionId);
     const removedSession = sessions[removedIndex];
     sessions = sessions.filter(x => x.id !== sessionId);
@@ -862,7 +862,7 @@ function openQuickAppearancePrompt(){
         swatchPressTimer = setTimeout(async () => {
           longPressFired = true;
           if (navigator.vibrate) navigator.vibrate(15);
-          if (!confirm('Diesen Favoriten entfernen?')) { longPressFired = false; return; }
+          if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
           plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.quickAccentHex);
           if (plan.accentColorId === btn.dataset.quickAccentId) plan.accentColorId = ACCENT_COLORS[0].id;
           await saveJSON('plan', plan);
