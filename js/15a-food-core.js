@@ -478,7 +478,11 @@ async function ftOffFetch(url, timeoutMs){
   const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
   const timer = setTimeout(() => { try{ ctrl && ctrl.abort(); }catch(e){} }, timeoutMs || FT_OFF_TIMEOUT_MS);
   try{
-    return await fetch(url, ctrl ? {headers:FT_OFF_HEADERS, signal:ctrl.signal} : {headers:FT_OFF_HEADERS});
+    const res = await fetch(url, ctrl ? {headers:FT_OFF_HEADERS, signal:ctrl.signal} : {headers:FT_OFF_HEADERS});
+    // Auch der Antworttext gehört unter die Zeitüberschreitung: fetch() ist schon fertig, sobald
+    // die Kopfzeilen da sind — blieb der Server danach hängen, lud die Suche endlos.
+    const body = await res.text();
+    return {ok: res.ok, status: res.status, headers: res.headers, json: () => JSON.parse(body)};
   } finally {
     clearTimeout(timer);
   }
@@ -564,8 +568,9 @@ function ftDelay(ms){ return new Promise(resolve => setTimeout(resolve, ms)); }
 async function ftOffByBarcodeAttempt(code){
   const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,nutriments`;
   const res = await ftOffFetch(url);
+  if(res.status === 404) return {ok:false, reason:'notFound'}; // unbekannter Barcode, kein Serverfehler
   if(!res.ok) return {ok:false, reason: navigator.onLine ? 'unreachable' : 'offline'};
-  const data = await res.json();
+  const data = res.json();
   if(data.status !== 1) return {ok:false, reason:'notFound'};
   const f = ftNormalizeOFF(data.product, code);
   if(!f) return {ok:false, reason:'notFound'};
@@ -586,6 +591,16 @@ async function ftOffByBarcode(code){
   catch(e){ return {ok:false, reason: navigator.onLine ? 'unreachable' : 'offline'}; }
 }
 
+// Erste Marke als Text. Der Produktserver liefert "Arla, Lurpak", der Suchserver dagegen eine
+// Liste von Kennungen (["xx:Arla"] oder ["general-mills"]). Früher wurde immer Text erwartet:
+// der erste Treffer mit Marke ließ die ganze Suche abstürzen, "Suche läuft …" blieb stehen.
+function ftOffBrand(brands){
+  const raw = Array.isArray(brands) ? brands[0] : brands;
+  if(typeof raw !== 'string') return '';
+  const name = raw.split(',')[0].trim().replace(/^[a-z]{2}:/, '');
+  if(!Array.isArray(brands) || /[A-Z\s]/.test(name)) return name;
+  return name.split('-').filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
 function ftNormalizeOFF(product, code){
   const n = product.nutriments || {};
   const kcal = n['energy-kcal_100g'];
@@ -593,7 +608,7 @@ function ftNormalizeOFF(product, code){
   const f = {
     id: 'off_'+code,
     name: product.product_name || 'Unbenanntes Produkt',
-    brand: product.brands ? product.brands.split(',')[0].trim() : '',
+    brand: ftOffBrand(product.brands),
     kcal: ftRound1(kcal),
     p: ftRound1(n['proteins_100g'] || 0),
     c: ftRound1(n['carbohydrates_100g'] || 0),
@@ -636,10 +651,17 @@ function ftRound1(n){ return Math.round(n*10)/10; }
 // wechselt sofort zum anderen Endpunkt. Welcher Endpunkt zuletzt funktioniert hat, wird für
 // die Sitzung gemerkt und zuerst gefragt (spart bei einem ausgefallenen Server jedes Mal die
 // Wartezeit bis zum Timeout).
+const FT_OFF_HEDGE_MS = 2500;
 const FT_OFF_ENDPOINT_KEY = 'ftOffPreferredEndpoint';
+// Der Suchserver liest Klammern, Anführungszeichen, Doppelpunkte usw. als Suchbefehle und
+// lehnt z. B. eine offene Klammer als Fehler ab — deshalb dort durch Leerzeichen ersetzen.
+function ftOffPlainQuery(query){
+  return query.replace(/[+\-=&|><!(){}\[\]^"~*?:\\/]/g, ' ').replace(/\b(AND|OR|NOT|TO)\b/g, w => w.toLowerCase())
+    .replace(/\s+/g, ' ').trim();
+}
 function ftOffSearchUrl(endpoint, query, size){
   return endpoint === 'sal'
-    ? `https://search.openfoodfacts.org/search?q=${encodeURIComponent(query)}&langs=de&page_size=${size}&fields=code,product_name,product_name_de,brands,nutriments`
+    ? `https://search.openfoodfacts.org/search?q=${encodeURIComponent(ftOffPlainQuery(query))}&langs=de&page_size=${size}&fields=code,product_name,product_name_de,brands,nutriments`
     : `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=${size}&lc=de&fields=code,product_name,product_name_de,brands,nutriments`;
 }
 // Eine Anfrage an EINEN Endpunkt → {results, status:'ok'|'ratelimited'|'overloaded'|'failed'}
@@ -656,15 +678,17 @@ async function ftOffSearchEndpoint(endpoint, query, size){
   if(res.status === 502 || res.status === 503 || res.status === 504) return {results: [], status: 'overloaded'};
   if(!res.ok) return {results: [], status: 'failed'};
   let data;
-  try{ data = await res.json(); }catch(e){ return {results: [], status: 'failed'}; } // HTML-Fehlerseite statt JSON
+  try{ data = res.json(); }catch(e){ return {results: [], status: 'failed'}; } // HTML-Fehlerseite statt JSON
   const list = endpoint === 'sal' ? (data.hits || data.results || []) : (data.products || []);
   const out = [];
   for(const p of list){
-    const code = p.code || p.id;
-    if(!code) continue;
-    if(p.product_name_de) p.product_name = p.product_name_de; // deutschen Namen bevorzugen
-    const f = ftNormalizeOFF(p, code);
-    if(f) out.push(f);
+    try{
+      const code = p.code || p.id;
+      if(!code) continue;
+      if(p.product_name_de) p.product_name = p.product_name_de; // deutschen Namen bevorzugen
+      const f = ftNormalizeOFF(p, code);
+      if(f) out.push(f);
+    }catch(e){ console.warn('Online-Treffer übersprungen', e); } // ein kaputter Datensatz darf nicht die ganze Suche kippen
   }
   out.forEach(f => { ftOffMemCache[f.id] = f; });
   return {results: out, status: 'ok'};
@@ -675,18 +699,25 @@ async function ftOffSearchAttempt(query, pageSize){
   const preferred = ftOffStoreRead(FT_OFF_ENDPOINT_KEY, 'sal') === 'legacy' ? 'legacy' : 'sal';
   const order = preferred === 'sal' ? ['sal', 'legacy'] : ['legacy', 'sal'];
   const statuses = [];
-  for(const ep of order){
+  const ask = async ep => {
     const r = await ftOffSearchEndpoint(ep, query, size);
     statuses.push(r.status);
-    if(r.status === 'ok'){
-      // Leere Antwort des ersten Endpunkts: der andere kennt das Produkt oft trotzdem
-      // (unterschiedliche Indizes) — nur dann weiterfragen, wenn noch Budget da ist.
-      if(!r.results.length && ep === order[0] && ftOffSearchBudgetLeft() > 1) continue;
-      ftOffStoreWrite(FT_OFF_ENDPOINT_KEY, ep);
-      return {results: r.results, reason: null};
-    }
-    if(r.status === 'ratelimited') return {results: [], reason: 'ratelimited'};
-  }
+    if(r.status !== 'ok' || !r.results.length) return null;
+    ftOffStoreWrite(FT_OFF_ENDPOINT_KEY, ep);
+    return {results: r.results, reason: null};
+  };
+  // Der zweite Server wird gefragt, wenn der erste scheitert, nichts findet (unterschiedliche
+  // Indizes) ODER nach FT_OFF_HEDGE_MS noch nicht geantwortet hat. Früher wurde erst die volle
+  // Zeitüberschreitung des ersten abgewartet. Wer zuerst Treffer hat, gewinnt.
+  const first = ask(order[0]);
+  const early = await Promise.race([first, ftDelay(FT_OFF_HEDGE_MS)]);
+  if(early) return early;
+  if(statuses.includes('ratelimited')) return {results: [], reason: 'ratelimited'};
+  const mayAskSecond = ftOffSearchBudgetLeft() > (statuses.includes('ok') ? 1 : 0);
+  const second = mayAskSecond ? ask(order[1]) : Promise.resolve(null);
+  const hit = await Promise.race([first, second]) || await first || await second;
+  if(hit) return hit;
+  if(statuses.includes('ratelimited') && !statuses.includes('ok')) return {results: [], reason: 'ratelimited'};
   if(statuses.includes('ok')) return {results: [], reason: null};
   if(!navigator.onLine) return {results: [], reason: 'offline'};
   return {results: [], reason: statuses.includes('overloaded') ? 'overloaded' : 'unreachable'};
@@ -743,6 +774,7 @@ async function ftOffSearch(query){
   const run = tokens.length <= 1
     ? (() => ftOffSearchAttempt(query))
     : (() => ftOffMultiWordSearchAttempt(query, tokens));
+  const startedAt = Date.now();
   const first = await run();
   if(!first.reason){
     // Auch ein Ergebnis von 0 Treffern ist eine ERFOLGREICHE Suche und wird gemerkt — sonst
@@ -756,10 +788,49 @@ async function ftOffSearch(query){
   // ohnehin sofort als 'ratelimited' zurückkommen und nur zusätzlich Zeit kosten.
   if(first.reason === 'ratelimited') return first;
   if(ftOffSearchBudgetLeft() < 2 || ftOffSearchCooldownLeftMs() > 0) return first; // Wiederholung nur mit genug Budget für beide Server
+  if(Date.now() - startedAt > 5000) return first; // schon lange gewartet: lieber gleich den Knopf „Erneut versuchen“ zeigen
   await ftDelay(first.reason === 'overloaded' ? 2000 : 1200);
   const second = await run();
   if(!second.reason) ftOffQueryCacheSet(query.trim(), second.results);
   return second;
+}
+// Hinweistext, wenn eine Online-Suche keine Treffer gebracht hat (reason aus ftOffSearch()).
+function ftOffReasonText(reason){
+  if(reason === 'offline') return 'Offline — nur lokale Treffer verfügbar.';
+  if(reason === 'ratelimited'){
+    const wait = ftOffSearchWaitSeconds();
+    return 'Zu viele Suchanfragen an die Online-Datenbank.' + (wait > 0 ? ` Noch ca. ${wait} Sekunde${wait === 1 ? '' : 'n'}.` : '');
+  }
+  if(reason === 'unreachable') return 'Online-Datenbank gerade nicht erreichbar.';
+  if(reason === 'overloaded') return 'Online-Datenbank ist gerade überlastet. Kurz warten und nochmal versuchen.';
+  return 'Keine Online-Treffer.';
+}
+// Online-Teil der beiden „Zutat hinzufügen“-Fenster: gesucht wird erst auf Knopfdruck/Enter,
+// wie auf der normalen Hinzufügen-Seite. Vorher ging bei jeder Tipppause eine Anfrage raus, das
+// Minutenlimit war dadurch nach wenigen Wörtern verbraucht.
+function ftWireOnlinePicker(input, box, localHTML, rowHTML, wireRows){
+  const show = online => {
+    box.innerHTML = localHTML(input.value) + `<div class="ft-section-label">Online-Datenbank</div>${online}`;
+    wireRows();
+    const btn = box.querySelector('[data-off-search]');
+    if(btn) btn.onclick = search;
+  };
+  const button = label => `<button class="ft-btn-ghost" data-off-search>${label}</button>`;
+  async function search(){
+    const q = input.value;
+    if(!q.trim()) return;
+    input.blur(); // Tastatur schließen, damit die Treffer sichtbar sind
+    show(`<div class="loading-row">Suche läuft …</div>`);
+    const { results, reason } = await ftOffSearch(q);
+    if(input.value !== q || !box.isConnected) return; // veraltete Antwort
+    show(results.length ? results.map(rowHTML).join('')
+      : `<div class="no-results">${ftOffReasonText(reason)}</div>` + (reason && reason !== 'offline' ? button('Erneut versuchen') : ''));
+  }
+  input.addEventListener('input', () => {
+    if(!input.value.trim()){ box.innerHTML = ''; return; }
+    show(button(`Online nach „${ftEscapeHTML(input.value.trim())}“ suchen`));
+  });
+  input.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); search(); } });
 }
 async function ftOffMultiWordSearchAttempt(query, tokens){
   // NACHEINANDER statt parallel und nur so weit wie nötig (siehe Kommentar zum OFF-Suchlimit
