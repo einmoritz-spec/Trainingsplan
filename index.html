@@ -7,6 +7,21 @@
 
 <!-- PWA-Manifest (echte Datei statt Data-URI) -->
 <link rel="manifest" href="manifest.json">
+<script>
+/* App-Symbol (js/23-app-symbol.js): Der Service Worker setzt das zum Stil passende Symbol in die
+   manifest.json ein. Lädt die Seite einmal ohne ihn (z. B. direkt nach „Aktualisieren"), sähe
+   Android das Original und würde das Symbol zurücktauschen — deshalb den Verweis so lange
+   herausnehmen, bis der Service Worker übernommen hat. */
+(function(){
+  try{
+    var id = localStorage.getItem('appSymbolId'), sw = navigator.serviceWorker;
+    if (!id || id === 'yellow' || !sw || sw.controller) return;
+    var link = document.querySelector('link[rel="manifest"]');
+    link.remove();
+    sw.addEventListener('controllerchange', function(){ document.head.appendChild(link); }, { once: true });
+  }catch(e){}
+})();
+</script>
 
 <!-- Statischer Erst-Wert für den Moment vor dem ersten JS-Paint (bestmögliche Annäherung).
      Sobald applyTheme() läuft (02-state-theme.js), setzt syncStatusBarColor() diesen Wert auf
@@ -184,6 +199,7 @@
      selbst (ensureJsPdfLoaded(), siehe Kommentar weiter oben). -->
 <script src="js/21-soft-ui.js"></script>
 <script src="js/22-gyms.js"></script>
+<script src="js/23-app-symbol.js"></script>
 <script src="js/14-app-init.js"></script>
 <script src="js/17-tutorial.js"></script>
 <script src="js/18-stats-report-pdf.js"></script>
