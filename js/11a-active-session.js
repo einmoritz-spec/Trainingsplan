@@ -209,7 +209,7 @@ async function showActiveTrainingNotification(force){
       renotify: false,                // kein erneutes Vibrieren/Ton bei jedem Update
       silent: true,
       requireInteraction: true,       // wird auf Android ignoriert, hilft aber am Desktop gegen Auto-Ausblenden
-      icon: 'assets/icons/icon-192.png',
+      icon: appSymbolUrl(),
       badge: 'assets/icons/icon-192.png',
       data: { startedAt: active.startedAt }
     });

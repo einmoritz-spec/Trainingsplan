@@ -842,6 +842,10 @@ function renderSettings(){
           <button class="wizard-choice ${!isSoftStyle() ? 'selected' : ''}" data-ui-style="classic">Klassisch</button>
           <button class="wizard-choice ${isSoftStyle() ? 'selected' : ''}" data-ui-style="soft">Weich</button>
         </div>
+        <div style="display:flex; align-items:center; gap:14px; margin-bottom:18px;">
+          <img src="${appSymbolUrl()}" alt="App-Symbol" width="52" height="52" style="flex-shrink:0;">
+          <div style="font-size:12px; line-height:1.45; color:var(--muted);"><b style="color:var(--text);">App-Symbol</b><br>Passt sich Stil und Farbe an. Auf dem Startbildschirm wechselt es erst später, meist nach einer Rückfrage von Android.</div>
+        </div>
         <div style="display:${isSoftStyle() ? 'none' : 'block'};">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Akzentfarbe</label>
         <button class="muscle-group-header" id="accentPickerToggle" type="button" style="margin-bottom:${accentPickerOpen ? '12px' : '0'};">

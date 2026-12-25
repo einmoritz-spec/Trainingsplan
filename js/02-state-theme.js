@@ -504,6 +504,7 @@ function applyTheme(){
   const soft = applySoftStyle(currentThemeMode());
   applyFontFamily();
   syncStatusBarColor(soft || bgColor);
+  if (typeof syncAppSymbol === 'function') syncAppSymbol(); // 23-app-symbol.js
   syncFullscreenForTheme();
 }
 

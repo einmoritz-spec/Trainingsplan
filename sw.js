@@ -325,10 +325,11 @@
  * v200: Essenstracker: eingefügte Gerichte stehen unter „Zuletzt“ und in der Suche, ein Tipp trägt sie erneut ein.
  * v201: Essenstracker: Der laufende Tag zählt erst ab dem nächsten Tag in Durchschnitten mit.
  * v202: 31 Übungsbilder freigestellt (gleiche Dateinamen, neue Bilddaten), lesbare RPE-Farben im hellen Modus.
- * v203: Eigene Dialoge im App-Design statt der Browser-Fenster (js/06b-dialog.js).
+ * v203: App-Symbol passend zu Stil und Akzentfarbe (js/23-app-symbol.js, manifest.json wird hier angepasst).
+ * v204: Eigene Dialoge im App-Design statt der Browser-Fenster (js/06b-dialog.js).
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v203';
+const CACHE_NAME = 'trainingsplan-cache-v204';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -380,6 +381,7 @@ const APP_SHELL = [
   './js/20-installhinweis.js',
   './js/21-soft-ui.js',
   './js/22-gyms.js',
+  './js/23-app-symbol.js',
   './js/vendor/jspdf.umd.min.js',
   './assets/icons/favicon.png',
   './assets/icons/apple-touch-icon.png',
@@ -483,6 +485,52 @@ function isCacheableResponse(res){
   return !!res && res.status === 200 && (res.type === 'basic' || res.type === 'cors');
 }
 
+// App-Symbol passend zum Stil (siehe js/23-app-symbol.js): Die Seite legt ihre Wahl unter
+// 'appSymbol' in der App-Datenbank ab, hier wird sie nur gelesen. Fehlt sie, gilt das Original.
+function readAppSymbolId(){
+  return new Promise((resolve) => {
+    try{
+      const req = indexedDB.open('eisenprotokoll-db');
+      req.onupgradeneeded = () => req.transaction.abort(); // noch keine Datenbank: keine leere anlegen
+      req.onerror = () => resolve(null);
+      req.onsuccess = () => {
+        const db = req.result;
+        const done = (v) => { db.close(); resolve(typeof v === 'string' && /^[a-z-]+$/.test(v) && v !== 'yellow' ? v : null); };
+        try{
+          const get = db.transaction('kv', 'readonly').objectStore('kv').get('appSymbol');
+          get.onsuccess = () => done(get.result && get.result.value);
+          get.onerror = () => done(null);
+        }catch(e){ done(null); }
+      };
+    }catch(e){ resolve(null); }
+  });
+}
+function manifestWithSymbol(manifest, id){
+  const swap = (icon) => ({ ...icon, src: `assets/icons/symbole/${id}-${icon.purpose === 'maskable' ? 'maskable-512' : icon.sizes.split('x')[0]}.png` });
+  return {
+    ...manifest,
+    icons: manifest.icons.map(swap),
+    shortcuts: (manifest.shortcuts || []).map(s => ({ ...s, icons: (s.icons || []).map(swap) }))
+  };
+}
+async function respondWithManifest(request){
+  let res;
+  try{
+    res = await fetch(request);
+    if (isCacheableResponse(res)){
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    }
+  }catch(e){ res = await caches.match(request); }
+  if (!res || !res.ok) return res || Response.error();
+  const id = await readAppSymbolId();
+  if (!id) return res;
+  const original = res.clone();
+  try{
+    return new Response(JSON.stringify(manifestWithSymbol(await res.json(), id)), { headers: { 'Content-Type': 'application/manifest+json' } });
+  }catch(e){ return original; }
+}
+
 // Installation: App-Shell vorab cachen.
 // BEWUSST NICHT cache.addAll() (atomar: EIN 404 wirft die komplette Installation weg, der
 // neue Service Worker landet dann als "redundant" — kein Update-Banner, keine Fehlermeldung,
@@ -559,6 +607,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  if (url.href === new URL('manifest.json', self.registration.scope).href) {
+    event.respondWith(respondWithManifest(request));
+    return;
+  }
+
   if (isCacheFirstAsset(url)) {
     event.respondWith(
       caches.match(request).then((cachedResponse) => {
@@ -626,9 +679,10 @@ self.addEventListener('message', (event) => {
     if (clientsList.some(c => c.visibilityState === 'visible')) return;
     const existing = await self.registration.getNotifications({ tag: 'trainingsplan-rest-timer' });
     if (existing.length) return;
+    const symbolId = await readAppSymbolId();
     await self.registration.showNotification('Pause beendet 💪', {
       body: 'Weiter geht\'s mit dem nächsten Satz.',
-      icon: 'assets/icons/icon-192.png',
+      icon: symbolId ? `assets/icons/symbole/${symbolId}-192.png` : 'assets/icons/icon-192.png',
       badge: 'assets/icons/icon-192.png',
       tag: 'trainingsplan-rest-timer',
       renotify: true,

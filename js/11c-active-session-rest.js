@@ -73,7 +73,7 @@ function showRestEndNotification(){
   if (document.hidden && window.Notification && Notification.permission === 'granted'){
     const opts = {
       body: 'Weiter geht\'s mit dem nächsten Satz.',
-      icon: 'assets/icons/icon-192.png',
+      icon: appSymbolUrl(),
       badge: 'assets/icons/icon-192.png',
       tag: REST_NOTIFICATION_TAG,
       renotify: true,
