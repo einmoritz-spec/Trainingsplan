@@ -1677,7 +1677,7 @@ function ftRenderEsmItemsList(mealId){
 // (ftSearchLocal()/ftOffSearch()) wie auf der normalen "Lebensmittel hinzufügen"-Seite.
 function ftEsmPickerRowHTML(food){
   let context = '';
-  if(food.brand) context = food.brand;
+  if(food.brand) context = ftEscapeHTML(food.brand);
   else if(food.cat && FOOD_CATEGORIES[food.cat]) context = FOOD_CATEGORIES[food.cat];
   const sub = context ? `${context} · ${food.kcal} kcal/100g` : `${food.kcal} kcal/100g`;
   return `
@@ -1728,38 +1728,15 @@ function ftOpenAddIngredientToSavedMeal(mealId){
       };
     });
   }
-  let debounceTimer = null;
-  input.addEventListener('input', () => {
-    clearTimeout(debounceTimer);
-    const q = input.value;
-    if(!q.trim()){ resultsBox.innerHTML = ''; return; }
+  ftWireOnlinePicker(input, resultsBox, q => {
     const { recent, custom, saved, base } = ftSearchLocal(q);
     let html = '';
     if(recent.length) html += `<div class="ft-section-label">Zuletzt gegessen</div>` + recent.map(ftEsmPickerRowHTML).join('');
     if(custom.length) html += `<div class="ft-section-label">Eigene Lebensmittel</div>` + custom.map(ftEsmPickerRowHTML).join('');
     if(saved.length) html += `<div class="ft-section-label">Bereits genutzt (offline)</div>` + saved.map(ftEsmPickerRowHTML).join('');
     if(base.length) html += `<div class="ft-section-label">Basisliste</div>` + base.map(ftEsmPickerRowHTML).join('');
-    resultsBox.innerHTML = html + `<div class="ft-section-label">Online-Datenbank</div><div class="loading-row">Tippe weiter oder warte kurz …</div>`;
-    wirePicker();
-    debounceTimer = setTimeout(async () => {
-      const { results: offResults, reason } = await ftOffSearch(q);
-      if(input.value !== q) return; // veraltete Antwort
-      const loadingRow = resultsBox.querySelector('.loading-row');
-      if(!loadingRow) return;
-      if(offResults.length){
-        loadingRow.outerHTML = offResults.map(ftEsmPickerRowHTML).join('');
-      } else if(reason === 'offline'){
-        loadingRow.outerHTML = `<div class="no-results">Offline — nur lokale Treffer verfügbar.</div>`;
-      } else if(reason === 'ratelimited'){
-        loadingRow.outerHTML = `<div class="no-results">Zu viele Suchanfragen — kurz warten.</div>`;
-      } else if(reason === 'unreachable'){
-        loadingRow.outerHTML = `<div class="no-results">Online-Datenbank gerade nicht erreichbar.</div>`;
-      } else {
-        loadingRow.outerHTML = `<div class="no-results">Keine Online-Treffer.</div>`;
-      }
-      wirePicker();
-    }, 600);
-  });
+    return html;
+  }, ftEsmPickerRowHTML, wirePicker);
 }
 
 function ftFmtDateGerman(iso){

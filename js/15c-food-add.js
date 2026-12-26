@@ -187,7 +187,7 @@ function ftResultRowHTML(food, amountText){
   const isFav = ftFavorites.includes(food.id);
   const isCustom = food.id.startsWith('c_');
   let context = '';
-  if(food.brand) context = food.brand;
+  if(food.brand) context = ftEscapeHTML(food.brand);
   else if(food.cat && FOOD_CATEGORIES[food.cat]) context = FOOD_CATEGORIES[food.cat];
   if(food.recipe) context = 'Gericht';
   const sub = [context, `${food.kcal} kcal/100g`, amountText].filter(Boolean).join(' · ');
@@ -1026,7 +1026,7 @@ function ftOpenRecipeSheet(id){
 }
 
 // Zutaten-Suche: gleiche Suche wie beim Bearbeiten gespeicherter Mahlzeiten (lokal sofort,
-// online nach kurzer Pause). Das Gericht selbst taucht nicht als eigene Zutat auf.
+// online auf Knopfdruck). Das Gericht selbst taucht nicht als eigene Zutat auf.
 function ftOpenRecipeIngredientPicker(id){
   ftOpenOverlay(`
     <div class="modal" id="ftRcpPickerModal">
@@ -1062,30 +1062,11 @@ function ftOpenRecipeIngredientPicker(id){
       };
     });
   }
-  let timer = null;
-  input.addEventListener('input', () => {
-    clearTimeout(timer);
-    const q = input.value;
-    if (!q.trim()){ box.innerHTML = ''; return; }
+  ftWireOnlinePicker(input, box, q => {
     const { recent, custom, saved, base } = ftSearchLocal(q);
     const sec = (label, list) => { list = list.filter(notSelf); return list.length ? `<div class="ft-section-label">${label}</div>` + list.map(ftEsmPickerRowHTML).join('') : ''; };
-    box.innerHTML = sec('Zuletzt gegessen', recent) + sec('Eigene Lebensmittel', custom) + sec('Bereits genutzt (offline)', saved) + sec('Basisliste', base)
-      + `<div class="ft-section-label">Online-Datenbank</div><div class="loading-row">Tippe weiter oder warte kurz …</div>`;
-    wire();
-    timer = setTimeout(async () => {
-      const { results, reason } = await ftOffSearch(q);
-      if (input.value !== q) return;
-      const loadingRow = box.querySelector('.loading-row');
-      if (!loadingRow) return;
-      if (results.length) loadingRow.outerHTML = results.map(ftEsmPickerRowHTML).join('');
-      else loadingRow.outerHTML = `<div class="no-results">${
-        reason === 'offline' ? 'Offline — nur lokale Treffer verfügbar.'
-        : reason === 'ratelimited' ? 'Zu viele Suchanfragen — kurz warten.'
-        : reason === 'unreachable' ? 'Online-Datenbank gerade nicht erreichbar.'
-        : 'Keine Online-Treffer.'}</div>`;
-      wire();
-    }, 600);
-  });
+    return sec('Zuletzt gegessen', recent) + sec('Eigene Lebensmittel', custom) + sec('Bereits genutzt (offline)', saved) + sec('Basisliste', base);
+  }, ftEsmPickerRowHTML, wire);
 }
 
 // Einmalig angelegtes Gericht: Flammkuchen (Dez. 2026). Fertiger Teig (Werte wie Tante Fanny
