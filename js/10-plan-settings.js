@@ -162,6 +162,30 @@ function renderExerciseEditFieldsHTML(ex, i){
   `;
 }
 
+// Bewegte Übungsbilder fürs Bild-Popup: Standbild → Animation (animiertes WebP, quadratisch und
+// freigestellt wie die Standbilder). Der Schlüssel ist der Bildpfad, nicht die Übungs-ID: Teilen sich
+// mehrere Übungen ein Bild, bewegen sich alle, und ein selbst hochgeladenes Bild bleibt unberührt.
+// Die Dateien stehen absichtlich nicht in der Vorab-Liste von sw.js (zu groß für alle auf einmal),
+// sondern landen beim ersten Ansehen im Cache.
+const EXERCISE_ANIMATIONS = {
+  'assets/exercises/e2.webp': 'assets/exercises/anim/e2.webp'
+};
+
+// Tauscht das Standbild gegen die Animation, sobald sie fertig geladen ist. Ohne Netz bleibt das
+// Standbild stehen. Antippen hält an bzw. spielt weiter; bei „Bewegung reduzieren“ startet sie erst so.
+function wireExerciseAnimation(img, still){
+  const src = EXERCISE_ANIMATIONS[still];
+  if (!img || !src) return;
+  let playing = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const show = () => { img.src = playing ? src : still; };
+  const loader = new Image();
+  loader.onload = () => {
+    show();
+    img.onclick = () => { playing = !playing; show(); };
+  };
+  loader.src = src;
+}
+
 // Zeigt das Bild einer Übung groß in einem Popup an, darunter ein Platzhalter für
 // Übungs-Infos (Text wird später ergänzt). Wird sowohl vom Übungen-Editor (Klick auf das
 // kleine Vorschaubild) als auch aus dem laufenden Training heraus (Klick auf das bereits
@@ -193,6 +217,7 @@ function openExerciseImagePopup(ex){
     </div>
   `;
   document.body.appendChild(overlay);
+  wireExerciseAnimation(overlay.querySelector('.exercise-image-popup-img'), ex.imageData);
   pushOverlayState(remove);
 
   function remove(){ const el = document.getElementById('exerciseImagePopupOverlay'); if (el) el.remove(); }

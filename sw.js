@@ -331,9 +331,10 @@
  * v206: Laufendes Training: Verschieben der Übungen mit spürbarer Vibration, Zielmulde und weichem Ablegen.
  * v207: Essenstracker: eingefügte Einträge stehen nicht mehr in „Zuletzt“ und Suche, stattdessen das passende Lebensmittel mit Menge.
  * v208: Online-Suche: Marken als Liste lassen die Suche nicht mehr hängen, zweiter Server springt nach 2,5 s ein, Zutaten-Fenster suchen erst auf Knopfdruck.
+ * v209: Latzug: Bild im Bild-Popup zeigt die Bewegung als Animation (assets/exercises/anim/, wird erst beim Ansehen geladen).
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v208';
+const CACHE_NAME = 'trainingsplan-cache-v209';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
