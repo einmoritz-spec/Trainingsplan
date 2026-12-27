@@ -107,8 +107,15 @@ async function ftSave(key, val){ await saveJSON('food:' + key, val); }
 // dasselbe Chunk-Prinzip wie bei saveSessionAt() (01-storage.js) für den Trainingsverlauf.
 async function ftSaveDays(iso){ await saveFoodDayChunk(iso, ftDays); }
 
-async function initFoodTracker(){
-  if (foodTrackerLoaded) return;
+// Gleichzeitige Aufrufe (Startseite lädt im Hintergrund, währenddessen Tipp auf „Essen") teilen
+// sich einen Ladevorgang — sonst überschriebe der zweite die Daten des ersten.
+let ftInitPromise = null;
+function initFoodTracker(){
+  if (foodTrackerLoaded) return Promise.resolve();
+  if (!ftInitPromise) ftInitPromise = ftLoadAll().finally(() => { ftInitPromise = null; });
+  return ftInitPromise;
+}
+async function ftLoadAll(){
   const [days, favorites, custom, meals, recent, offCache, lastAmounts, usageCount, goals, themeOverride, autoMeals, mealCollapse] = await Promise.all([
     loadAllFoodDays(),
     loadJSON('food:favorites', []),

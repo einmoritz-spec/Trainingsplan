@@ -692,6 +692,10 @@ function renderHome(){
   `;
 
   document.getElementById('btnStart').onclick = () => goStartSelect();
+  if (document.getElementById('softTodayFood')){
+    document.getElementById('softTodayFood').onclick = () => ftEnsureLoaded().then(() => { ftCurrentDate = ftTodayISO(); goFoodTracker(); });
+    softLoadTodayFood();
+  }
   document.getElementById('btnPlan').onclick = () => goPlan();
   document.getElementById('btnProgress').onclick = () => goProgressList();
   document.getElementById('btnSettings').onclick = () => goSettings();
