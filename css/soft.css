@@ -228,6 +228,8 @@ html[data-style="soft"]{
   .sdx-ico, .ft-mic-nav-btn, .sd-icon-btn{ width:38px; height:38px; }
   .sdx-icons{ gap:8px; }
   .sdx-ico{ width:34px; height:34px; }
+  /* Datei-Export wird selten gebraucht: steht ganz rechts und tritt leicht zurück */
+  #btnExportSession{ color:var(--muted); }
   .progress-stat-editbtn{ width:46px; height:46px; margin-top:24px; }
   .sheet-close, .add-exercise-modal-close, .bodyweight-prompt-close, .day-popup-history-btn, .centered-overlay .add-exercise-modal-close{
     width:36px; height:36px; font-size:12px; color:var(--muted); background:var(--face); box-shadow:var(--raise-sm);

@@ -94,7 +94,7 @@ function renderSessionDetail(id){
   const ICO = {
     share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
     pdf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
-    exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l3-3 3 3M12 11v7"/></svg>',
+    exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l3 3 3-3M12 11v7"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
   };
   const sdBestSetText = (e) => {
@@ -146,8 +146,8 @@ function renderSessionDetail(id){
       <div class="sdx-icons">
         <button class="sdx-ico" id="btnShare" type="button" aria-label="Teilen" title="Teilen">${ICO.share}</button>
         <button class="sdx-ico" id="btnPdf" type="button" aria-label="Als PDF speichern" title="Als PDF speichern">${ICO.pdf}</button>
-        <button class="sdx-ico" id="btnExportSession" type="button" aria-label="Training exportieren" title="Training exportieren">${ICO.exp}</button>
         <button class="sdx-ico" id="btnDelete" type="button" aria-label="Löschen" title="Löschen">${ICO.del}</button>
+        <button class="sdx-ico" id="btnExportSession" type="button" aria-label="Training exportieren" title="Training exportieren">${ICO.exp}</button>
       </div>
     </div>
     <div class="dash-hero">
