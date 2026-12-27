@@ -30,6 +30,8 @@
  * ohne Bump beim nächsten Online-Laden angekommen, ein Versionssprung stellt
  * aber sicher, dass auch rein offline installierte Instanzen beim nächsten
  * Update-Zyklus sauber alles neu holen, sobald wieder Netz da ist.
+ * v211: Start ohne/mit hängendem Netz: Kern-Dateien (HTML/CSS/JS) müssen beim Installieren vollständig sein,
+ *       sonst bleibt der alte Stand aktiv; Network-first mit Zeitlimit; Bilder laden nach der Installation nach.
  * v189: Essenstracker: eigene Gerichte (Zutaten → Nährwerte pro 100 g, Stück abwiegen), Flammkuchen vorab angelegt.
  * v175: Essenstracker-Tageswechsel folgt beim Wischen dem Finger; 15 neue Übungsbilder.
  * v173: Stil „Weich" plastischer (weichere Schatten, gewölbte Flächen, Mulden); Vorab-Cache lädt
@@ -335,7 +337,7 @@
  * v210: Trainingsdetail: Datei-Export mit Pfeil nach unten, ganz rechts, leicht ausgegraut.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v210';
+const CACHE_NAME = 'trainingsplan-cache-v211';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -519,15 +521,8 @@ function manifestWithSymbol(manifest, id){
     shortcuts: (manifest.shortcuts || []).map(s => ({ ...s, icons: (s.icons || []).map(swap) }))
   };
 }
-async function respondWithManifest(request){
-  let res;
-  try{
-    res = await fetch(request);
-    if (isCacheableResponse(res)){
-      const copy = res.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-    }
-  }catch(e){ res = await caches.match(request); }
+async function respondWithManifest(event){
+  const res = await networkFirst(event).catch(() => null);
   if (!res || !res.ok) return res || Response.error();
   const id = await readAppSymbolId();
   if (!id) return res;
@@ -537,40 +532,106 @@ async function respondWithManifest(request){
   }catch(e){ return original; }
 }
 
-// Installation: App-Shell vorab cachen.
-// BEWUSST NICHT cache.addAll() (atomar: EIN 404 wirft die komplette Installation weg, der
-// neue Service Worker landet dann als "redundant" — kein Update-Banner, keine Fehlermeldung,
-// einfach stille Nichtinstallation). Stattdessen wird jede Datei einzeln geholt; eine
-// einzelne fehlende/fehlerhafte Datei (z. B. ein vergessenes Bild beim Hochladen) verhindert
-// nicht mehr, dass der Rest der App-Shell gecacht wird und das Update trotzdem ankommt.
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(
-        APP_SHELL.map((url) =>
-          // cache:'reload' umgeht den HTTP-Cache des Browsers – sonst kann beim Update eine
-          // alte Fassung einer Datei (z. B. ein ersetztes Übungsbild) im neuen Cache landen.
-          cache.add(new Request(url, { cache: 'reload' })).catch((err) => {
-            console.warn('Precache fehlgeschlagen, wird übersprungen:', url, err);
-          })
-        )
-      ))
-      .then(() => self.skipWaiting())
-  );
-});
+// Installation: nur der Kern (HTML/CSS/JS/Manifest) — ohne ihn startet die App offline nicht.
+// Ist eine Kern-Datei wegen Netz-/Serverproblemen nicht ladbar, schlägt die Installation
+// BEWUSST fehl: Der bisherige Service Worker samt vollständigem Cache bleibt dann aktiv, und
+// der Browser versucht es beim nächsten Start erneut. (Vorher wurde trotzdem aktiviert und der
+// alte Cache gelöscht — die App ließ sich danach ohne Internet nicht mehr öffnen.)
+// Ein 404 (vergessene Datei beim Hochladen) blockiert das Update weiterhin nicht, außer bei
+// der Startseite selbst.
+// Die Bilder (mehrere MB) lädt cacheImages() danach im Hintergrund, damit die App schon
+// wenige Augenblicke nach dem ersten Öffnen offline startet.
+const CORE_FILES = APP_SHELL.filter((url) => !isCacheFirstAsset(new URL(url, self.location.href)));
+const IMAGE_FILES = APP_SHELL.filter((url) => isCacheFirstAsset(new URL(url, self.location.href)));
 
-// Aktivierung: alte Cache-Versionen aufräumen (App-Shell- UND Font-Cache)
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME && key !== FONT_CACHE_NAME)
-          .map((key) => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
-});
+// cache:'reload' umgeht den HTTP-Cache des Browsers – sonst kann beim Update eine alte Fassung
+// einer Datei (z. B. ein ersetztes Übungsbild) im neuen Cache landen.
+// Ergebnis: true = gespeichert, false = Datei gibt es nicht (404); sonst Fehler.
+async function precache(cache, url){
+  const res = await fetch(new Request(url, { cache: 'reload' }));
+  if (res.status === 404) return false;
+  if (!isCacheableResponse(res)) throw new Error(`${url}: Status ${res.status}`);
+  await cache.put(url, res);
+  return true;
+}
+
+async function installCore(){
+  const cache = await caches.open(CACHE_NAME);
+  await Promise.all(CORE_FILES.map(async (url) => {
+    const stored = await precache(cache, url).catch(() => precache(cache, url)); // ein zweiter Versuch
+    if (stored) return;
+    if (url === './' || url === './index.html') throw new Error(`${url} fehlt`);
+    console.warn('Precache: Datei fehlt, wird übersprungen:', url);
+  }));
+  await self.skipWaiting();
+}
+self.addEventListener('install', (event) => { event.waitUntil(installCore()); });
+
+self.addEventListener('activate', (event) => { event.waitUntil(self.clients.claim()); });
+
+// Angestoßen von der Seite (index.html, Nachricht 'cache-images'): fehlende Bilder nachladen.
+// Alte Caches werden erst gelöscht, wenn alles da ist — bis dahin liefern sie die Bilder.
+// Bricht das ab (Netz weg, App geschlossen), geht es beim nächsten Start dort weiter.
+let imageJob = null;
+function cacheImages(){
+  if (!imageJob) imageJob = runImageJob().finally(() => { imageJob = null; });
+  return imageJob;
+}
+async function runImageJob(){
+  const cache = await caches.open(CACHE_NAME);
+  const queue = IMAGE_FILES.slice();
+  let failed = 0;
+  // Wenige gleichzeitig, damit die App selbst nicht auf ihre eigenen Anfragen warten muss
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (queue.length){
+      const url = queue.shift();
+      if (await cache.match(url)) continue;
+      try{ await precache(cache, url); }catch(e){ failed++; }
+    }
+  }));
+  if (failed) return;
+  const keys = await caches.keys();
+  await Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== FONT_CACHE_NAME).map((key) => caches.delete(key)));
+}
+
+// Erst der aktuelle Cache, dann (solange noch vorhanden) ältere.
+async function matchCached(request){
+  const cache = await caches.open(CACHE_NAME);
+  return (await cache.match(request)) || caches.match(request);
+}
+
+// Ein Netz, das zwar "da" ist, aber nicht antwortet (Funkloch, Studio-WLAN), lässt fetch()
+// minutenlang hängen, ohne zu scheitern. Deshalb nur kurz warten und dann den gespeicherten
+// Stand nehmen. Nach einem Zeitlimit gehen weitere Anfragen kurz direkt an den Cache, sonst
+// würde nach der Seite jede Skriptdatei erneut warten.
+const NETWORK_TIMEOUT_MS = 2500;
+const NETWORK_PAUSE_MS = 15000;
+let networkSlowUntil = 0;
+
+async function networkFirst(event){
+  const { request } = event;
+  const network = fetch(request);
+  // Auch eine Antwort, die erst nach dem Zeitlimit eintrifft, wird noch gespeichert
+  event.waitUntil(network.then(async (res) => {
+    if (!isCacheableResponse(res)) return;
+    const copy = res.clone();
+    await (await caches.open(CACHE_NAME)).put(request, copy);
+  }).catch(() => {}));
+
+  let cached = await matchCached(request);
+  if (!cached && request.mode === 'navigate') cached = await matchCached('./index.html');
+  if (!cached) return network;
+  if (self.navigator.onLine === false || Date.now() < networkSlowUntil) return cached;
+
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => { networkSlowUntil = Date.now() + NETWORK_PAUSE_MS; resolve(null); }, NETWORK_TIMEOUT_MS);
+  });
+  const res = await Promise.race([network.catch(() => null), timeout]);
+  clearTimeout(timer);
+  // Serverfehler (5xx) sind für den Start so gut wie kein Netz
+  return res && res.status < 500 ? res : cached;
+}
 
 // Fetch:
 // - Google Fonts (CSS + Dateien): Cache-first in eigenem, dauerhaftem Cache —
@@ -579,7 +640,8 @@ self.addEventListener('activate', (event) => {
 // - Icons/Bilder: Cache-first (unverändert, für Geschwindigkeit + Offline).
 // - Alles andere (HTML/CSS/JS): Network-first, damit ein neues Deploy sofort
 //   sichtbar wird, sobald Netz da ist — nur ohne Netz greift der zuletzt
-//   gecachte Stand (Offline-Fallback, inkl. index.html bei Navigationen).
+//   gecachte Stand (Offline-Fallback, inkl. index.html bei Navigationen). „Ohne Netz" heißt
+//   auch: keine Antwort innerhalb von NETWORK_TIMEOUT_MS, siehe networkFirst().
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -601,12 +663,14 @@ self.addEventListener('fetch', (event) => {
       caches.open(FONT_CACHE_NAME).then((cache) =>
         cache.match(request).then((cachedResponse) => {
           if (cachedResponse) return cachedResponse;
-          return fetch(request).then((networkResponse) => {
+          // Das Schrift-CSS blockiert das Zeichnen der Seite: bei hängendem Netz aufgeben,
+          // die App erscheint dann in der Systemschrift.
+          return fetch(request, { signal: AbortSignal.timeout(Date.now() < networkSlowUntil ? 500 : NETWORK_TIMEOUT_MS * 2) }).then((networkResponse) => {
             if (isCacheableResponse(networkResponse)) {
               cache.put(request, networkResponse.clone());
             }
             return networkResponse;
-          }).catch(() => cachedResponse);
+          }).catch(() => Response.error());
         })
       )
     );
@@ -614,13 +678,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.href === new URL('manifest.json', self.registration.scope).href) {
-    event.respondWith(respondWithManifest(request));
+    event.respondWith(respondWithManifest(event));
     return;
   }
 
   if (isCacheFirstAsset(url)) {
     event.respondWith(
-      caches.match(request).then((cachedResponse) => {
+      matchCached(request).then((cachedResponse) => {
         if (cachedResponse) return cachedResponse;
         return fetch(request).then((networkResponse) => {
           if (isCacheableResponse(networkResponse)) {
@@ -634,23 +698,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    fetch(request)
-      .then((networkResponse) => {
-        if (isCacheableResponse(networkResponse)) {
-          const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseClone));
-        }
-        return networkResponse;
-      })
-      .catch(() => {
-        return caches.match(request).then((cachedResponse) => {
-          if (cachedResponse) return cachedResponse;
-          if (request.mode === 'navigate') return caches.match('./index.html');
-          return undefined;
-        });
-      })
-  );
+  event.respondWith(networkFirst(event));
 });
 
 /* ---------------------------------------------------
@@ -674,6 +722,7 @@ self.addEventListener('fetch', (event) => {
 let restTimerToken = 0;
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
+  if (msg.type === 'cache-images'){ event.waitUntil(cacheImages()); return; }
   if (msg.type === 'rest-cancel'){ restTimerToken++; return; }
   if (msg.type !== 'rest-start' || !msg.endTime) return;
   const token = ++restTimerToken;

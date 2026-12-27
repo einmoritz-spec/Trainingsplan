@@ -131,8 +131,8 @@
 
 <!--
   Hinweis-Leiste, sobald ein neuer Service Worker im Hintergrund installiert wurde.
-  "Aktualisieren" startet runHardUpdate() (04-utils.js): Backup-Download, Service Worker
-  abmelden, Cache Storage leeren, App-Shell am HTTP-Cache vorbei neu ziehen, neu laden.
+  "Aktualisieren" startet runHardUpdate() (04-utils.js): Backup-Download, App-Shell
+  am HTTP-Cache vorbei neu ziehen, neu laden.
   Ein reines location.reload() genügt hier NICHT — der Browser-HTTP-Cache (GitHub Pages
   liefert max-age-Header) würde JS/CSS sonst weiterhin aus dem alten Stand bedienen.
   Bewusst kein automatischer Ablauf: würde sonst mitten in einem laufenden Training den
@@ -235,6 +235,12 @@ if ('serviceWorker' in navigator) {
       toast.style.display = 'flex';
       btn.onclick = () => runHardUpdate();
     }
+
+    // Bilder nach der Installation im Hintergrund für offline speichern (cacheImages() in sw.js)
+    const cacheImages = () => navigator.serviceWorker.ready
+      .then((reg) => reg.active && reg.active.postMessage({ type: 'cache-images' }));
+    cacheImages();
+    navigator.serviceWorker.addEventListener('controllerchange', cacheImages);
 
     navigator.serviceWorker.register('sw.js').then((registration) => {
       if (registration.waiting && hadControllerBefore) showUpdateToast();
