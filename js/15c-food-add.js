@@ -63,6 +63,89 @@ function goFtAutoMealBuilder(meal){
   renderFtAddFood(meal);
 }
 
+/* ============ Eintragen-Menü ============
+   Öffnet sich über den festen Knopf der Tagesansicht (softFoodCtaHTML(), 21-soft-ui.js) und
+   bündelt alle Wege, etwas einzutragen. Die Mahlzeit ist vorgewählt und gilt für Suche, Barcode
+   und gespeicherte Mahlzeiten; die Essensliste bringt ihre Mahlzeiten selbst mit. */
+const FT_MEAL_SHORT = { breakfast: 'Frühstück', lunch: 'Mittag', dinner: 'Abend', snacks: 'Snacks' };
+// Heute zählt die Uhrzeit. Beim Nachtragen an anderen Tagen die erste noch leere Hauptmahlzeit.
+function ftSuggestedMeal(iso){
+  const current = ftCurrentMeal(iso);
+  if (current) return current;
+  if (iso === ftTodayISO()) return 'snacks';
+  const day = ftGetDay(iso);
+  return ['breakfast', 'lunch', 'dinner'].find(m => !day[m].length) || 'snacks';
+}
+function ftOpenAddSheet(){
+  ftAddSheetMeal = ftSuggestedMeal(ftCurrentDate);
+  ftOpenOverlay(`
+    <div class="sheet" id="ftAddSheet" role="dialog" aria-label="Eintragen">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Eintragen</div>
+        <button class="sheet-close" id="ftAddClose" aria-label="Schließen">${ftIconX()}</button>
+      </div>
+      <div class="sheet-body">
+        <div class="unit-toggle ft-add-meals" role="group" aria-label="Mahlzeit">
+          ${FT_MEAL_KEYS.map(m => `<button type="button" data-add-meal="${m}" aria-label="${FT_MEAL_LABELS[m]}">${FT_MEAL_SHORT[m]}</button>`).join('')}
+        </div>
+        <button class="soft-cta-main ft-add-search" id="ftAddSearch" type="button">${softIcon('search', 18)}<span>Lebensmittel suchen</span></button>
+        <div class="soft-tiles">
+          <button class="soft-tile" id="ftAddScan" type="button">${softIcon('barcode', 24)}<span>Barcode</span></button>
+          <button class="soft-tile" id="ftAddSaved" type="button">${softIcon('bowl', 24)}<span>Mahlzeiten</span></button>
+          <button class="soft-tile" id="ftAddList" type="button">${softIcon('list', 24)}<span>Essensliste</span></button>
+        </div>
+      </div>
+    </div>
+  `);
+  const mealBtns = ftOverlays.querySelectorAll('[data-add-meal]');
+  const markMeal = () => mealBtns.forEach(b => {
+    const on = b.dataset.addMeal === ftAddSheetMeal;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on);
+  });
+  mealBtns.forEach(b => { b.onclick = () => { ftAddSheetMeal = b.dataset.addMeal; markMeal(); }; });
+  markMeal();
+  document.getElementById('ftAddClose').onclick = ftCloseOverlay;
+  document.getElementById('ftAddSearch').onclick = () => {
+    const meal = ftAddSheetMeal;
+    // Erst weiter, wenn der Verlaufseintrag des Menüs weg ist: history.back() läuft verzögert
+    // und nähme sonst die gerade geöffnete Suchseite wieder zurück.
+    window.addEventListener('popstate', () => setTimeout(() => goFtAddFood(meal), 0), { once: true });
+    ftCloseOverlay();
+  };
+  document.getElementById('ftAddScan').onclick = ftOpenScanner;
+  document.getElementById('ftAddSaved').onclick = ftOpenSavedMealsSheet;
+  document.getElementById('ftAddList').onclick = () => ftOpenFoodListSheet();
+}
+function ftOpenSavedMealsSheet(){
+  const rows = ftSavedMeals.map(sm => {
+    const kcal = Math.round(ftSumItemMacros(ftResolveSavedMealItems(sm).baseItems).kcal);
+    const n = sm.items.length;
+    return `
+      <button class="result-row ft-saved-pick" type="button" data-pick-meal="${sm.id}">
+        <span class="result-main"><span class="result-name">${ftEscapeHTML(sm.name)}</span><span class="result-sub">${n} ${n === 1 ? 'Zutat' : 'Zutaten'} · ${kcal.toLocaleString('de-DE')} kcal</span></span>
+        ${softIcon('right', 16)}
+      </button>`;
+  }).join('');
+  ftOpenOverlay(`
+    <div class="sheet" id="ftSavedSheet" role="dialog" aria-label="Gespeicherte Mahlzeiten">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title">Gespeicherte Mahlzeiten</div>
+        <button class="sheet-close" id="ftSavedClose" aria-label="Schließen">${ftIconX()}</button>
+      </div>
+      <div class="sheet-body">
+        ${rows
+          ? `<div class="ft-list-note">Wird bei ${FT_MEAL_LABELS[ftAddSheetMeal]} eingetragen.</div>${rows}`
+          : `<div class="ft-list-note">Noch keine gespeichert. Klappe im Tag eine Mahlzeit auf und tippe auf „Als Mahlzeit speichern“.</div>`}
+      </div>
+    </div>
+  `);
+  document.getElementById('ftSavedClose').onclick = ftCloseOverlay;
+  ftOverlays.querySelectorAll('[data-pick-meal]').forEach(b => { b.onclick = () => ftApplySavedMeal(b.dataset.pickMeal); });
+}
+
 function renderFtAddFood(meal){
   ftApplyTheme();
   ftAddSheetMeal = meal;
@@ -716,8 +799,14 @@ function ftAddEntryToMeal(food, amountG, mode, pieceCount){
   // über den Zurück-Pfeil dorthin zurückkehrt (renderFoodTracker() liest ftDays neu ein).
   const input = document.getElementById('ftFoodSearchInput');
   if (input) input.value = '';
-  ftRenderDefaultResults();
-  ftToast('Hinzugefügt');
+  ftRefreshAfterAdd();
+  ftToast(input ? 'Hinzugefügt' : `Eingetragen bei ${FT_MEAL_LABELS[ftAddSheetMeal]}`);
+}
+// Nach dem Eintragen die Ansicht erneuern, von der aus eingetragen wurde: die „Lebensmittel
+// hinzufügen“-Seite oder (Barcode/gespeicherte Mahlzeit aus dem Eintragen-Menü) der Tag selbst.
+function ftRefreshAfterAdd(){
+  if (document.getElementById('ftSearchResults')) ftRenderDefaultResults();
+  else if (app.querySelector('.ft-day-stage')) renderFoodTracker();
 }
 function ftUpdateRecent(meal, foodId){
   let list = ftRecent[meal] || [];
@@ -1225,7 +1314,7 @@ function ftAddMealGroupEntry(name, savedMealId, baseItems, portion){
   // Wie ftAddEntryToMeal(): bleibt auf der "Lebensmittel hinzufügen"-Seite (kein Overlay mehr
   // zu schließen, seit diese Seite kein Sheet mehr ist, siehe renderFtAddFood()) und baut die
   // Ergebnisliste einfach neu auf.
-  ftRenderDefaultResults();
+  ftRefreshAfterAdd();
 }
 // Trägt an EINEM Tag die konfigurierten Auto-Mahlzeiten (ftAutoMeals, 15a-food-core.js) ein —
 // pro Mahlzeit NUR, wenn diese Mahlzeit an diesem Tag noch komplett leer ist (day[meal].length

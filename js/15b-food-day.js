@@ -61,11 +61,9 @@ function ftDayContentHTML(){
       ${softFoodSummaryHTML(totals)}
       ${copyPrevBtnHTML}
       <div class="soft-card soft-meals">${FT_MEAL_KEYS.map(ftMealHTML).join('')}</div>
-      ${ftFoodListButtonHTML()}
       ${softFoodMicroHTML()}
       ${typeof ftSuppDayHTML === 'function' ? ftSuppDayHTML(ftCurrentDate) : ''}
       ${extraNutrientsHTML}
-      ${softFoodCtaHTML()}
   `;
   return `
       <div class="summary-card">
@@ -108,6 +106,7 @@ function renderFoodTracker(){
       <button class="date-arrow" id="dArrowFwd">${ftIconChevron('right')}</button>
     </div>`}
     <div class="ft-day-stage"><div class="ft-day-content${softAnim ? ' soft-anim' : ''}">${ftDayContentHTML()}</div></div>
+    ${soft ? softFoodCtaHTML() : ''}
   `;
   document.getElementById('ftBackBtn').onclick = () => history.back();
   document.getElementById('dArrowBack').onclick = () => ftPagerGo(-1);
@@ -122,7 +121,8 @@ function ftWireDayContent(){
   document.getElementById('ftStatsBtn').onclick = () => goFoodStats();
   const copyPrevBtn = document.getElementById('ftCopyPrevBtn');
   if (copyPrevBtn) copyPrevBtn.onclick = ftOpenCopyPrevDayPrompt;
-  document.getElementById('ftFoodListBtn').onclick = () => ftOpenFoodListSheet();
+  const foodListBtn = document.getElementById('ftFoodListBtn'); // nur „Klassisch“, sonst im Eintragen-Menü
+  if (foodListBtn) foodListBtn.onclick = () => ftOpenFoodListSheet();
   FT_MEAL_KEYS.forEach(meal=>{
     document.getElementById('addBtn_'+meal).onclick = (ev)=>{ ev.stopPropagation(); goFtAddFood(meal); };
     const splitBtn = document.getElementById('splitBtn_'+meal);
