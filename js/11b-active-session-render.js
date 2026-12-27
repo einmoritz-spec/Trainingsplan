@@ -285,12 +285,12 @@ function wireCurrentSetsButtons(entry, ei, currentPlanEx){
       }
       if (!wasDone){
         afterSetChecked(entry, ei);
-        // Standard-Pausetimer (siehe openTrainingToolsPrompt(), Einstellungen →
-        // Trainingstools → "Standard-Pausetimer"): startet automatisch eine Pause
+        // Standard-Pausetimer (Einstellungen → Pause und Bildschirm, oder im
+        // Training über openTrainingToolsPrompt()): startet automatisch eine Pause
         // in der hinterlegten Länge, sobald ein Satz abgehakt wird — genau wie ein
         // manueller Tap auf einen der 30/60/90s-Buttons, nur ohne dass man selbst
         // draufdrücken muss. Nur wenn eine Dauer hinterlegt ist (Standard: keine).
-        if (plan.trainingToolsEnabled === true && plan.defaultRestSeconds) startRest(plan.defaultRestSeconds);
+        if (plan.defaultRestSeconds) startRest(plan.defaultRestSeconds);
       }
       renderActive();
     };
