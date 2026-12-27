@@ -336,9 +336,10 @@
  * v209: Latzug: Bild im Bild-Popup zeigt die Bewegung als Animation (assets/exercises/anim/, wird erst beim Ansehen geladen).
  * v210: Trainingsdetail: Datei-Export mit Pfeil nach unten, ganz rechts, leicht ausgegraut.
  * v211: Stil „Weich“: Akzentfarbe wählbar (js/02b-soft-accent.js), App-Symbol in derselben Farbe.
+ * v212: Übungsstatistik: drei Auswertungen oben, der Rest hinter „Mehr“.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v211';
+const CACHE_NAME = 'trainingsplan-cache-v212';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

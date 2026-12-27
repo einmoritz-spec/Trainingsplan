@@ -274,7 +274,7 @@ html[data-style="soft"]{
 
   /* ---------- Rillen ---------- */
   .history-row.soft-row + .history-row.soft-row, .soft-list-more, .soft-meals .meal-section + .meal-section, .sdx-ex + .sdx-ex,
-  .set-group > * + *, .ex-stats-card .muscle-group + .muscle-group, .dash-ex-row + .dash-ex-row, .dash-ex-more, .ft-acc + .ft-acc,
+  .set-group > * + *, .ex-stats-card .muscle-group + .muscle-group, .dash-ex-row + .dash-ex-row, .dash-ex-more, .ex-stats-hint, .ft-acc + .ft-acc,
   .muscle-balance-legend-row + .muscle-balance-legend-row, .food-row + .food-row, .result-row + .result-row, .month-report-highlight-row + .month-report-highlight-row,
   .month-report-gain-row + .month-report-gain-row, .month-report-muscle-legend-item + .month-report-muscle-legend-item, .wk-row + .wk-row,
   .pe-list > * + *, .tools-section + .tools-section, .ft-mic-sug-row + .ft-mic-sug-row, .font-picker-item + .font-picker-item, .ft-bd-row + .ft-bd-row{
@@ -518,6 +518,7 @@ html[data-style="soft"]{
   .ex-cell span{ font-size:11.5px; margin-top:5px; white-space:normal; }
   .ex-stats-card{ padding:4px 20px; }
   .ex-stats-card .muscle-group{ background:none; box-shadow:none; border:none; border-radius:0; margin:0 !important; }
+  .ex-stats-hint{ padding:14px 0; border:none; font-size:12.5px; }
   #exerciseStatsList .muscle-group-header{ padding:15px 0; min-height:64px; }
   #exerciseStatsList .muscle-group-body{ padding:0 0 16px; }
   #exerciseStatsList .mg-name{ color:var(--text) !important; font-size:14.5px !important; min-width:0; white-space:normal; overflow-wrap:normal; }
