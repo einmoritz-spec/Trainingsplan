@@ -821,8 +821,8 @@ function openQuickAppearancePrompt(){
         </div>
         <div class="new-exercise-modal-body">
           <div class="accent-swatch-grid" id="quickAccentSwatchGrid">
-            ${allAccentSwatches().map(c => `
-              <button class="accent-swatch ${currentAccentColor().id === c.id ? 'selected' : ''}" data-quick-accent-id="${c.id}" data-quick-accent-hex="${c.hex}" data-favorite="${c.isFavorite ? '1' : ''}" style="background:${c.hex};" aria-label="${c.name}"></button>
+            ${appAccentSwatches().map(c => `
+              <button class="accent-swatch ${currentAccentColor().id === c.id ? 'selected' : ''}" data-quick-accent-id="${c.id}" data-quick-accent-hex="${c.hex}" data-favorite="${c.isFavorite ? '1' : ''}" style="background:${accentDisplayHex(c.hex)};" aria-label="${c.name}"></button>
             `).join('')}
           </div>
           <button class="accent-custom-btn" id="quickAccentCustomBtn" type="button" style="margin-top:12px;">
@@ -846,7 +846,7 @@ function openQuickAppearancePrompt(){
 
       btn.onclick = async () => {
         if (longPressFired){ longPressFired = false; return; }
-        plan.accentColorId = btn.dataset.quickAccentId;
+        plan[accentPlanKeys().id] = btn.dataset.quickAccentId;
         await saveJSON('plan', plan);
         applyTheme();
         close(); // Auswahl schließt das kompakte Popup direkt, statt offen zu bleiben
@@ -863,8 +863,7 @@ function openQuickAppearancePrompt(){
           longPressFired = true;
           if (navigator.vibrate) navigator.vibrate(15);
           if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
-          plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.quickAccentHex);
-          if (plan.accentColorId === btn.dataset.quickAccentId) plan.accentColorId = ACCENT_COLORS[0].id;
+          removeFavoriteAccent(btn.dataset.quickAccentHex, btn.dataset.quickAccentId);
           await saveJSON('plan', plan);
           applyTheme();
           render();

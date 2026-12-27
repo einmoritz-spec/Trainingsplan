@@ -1,7 +1,8 @@
 /* ---------------------------------------------------
    App-Symbol passend zu Stil und Akzentfarbe
    ---------------------------------------------------
-   Stil „Weich": Salbeigrau (hell) bzw. Anthrazit (dunkel) mit oranger Schleife.
+   Stil „Weich": Salbeigrau (hell) bzw. Anthrazit (dunkel), Schleife in der dort
+   gewählten Akzentfarbe (Standard Orange: weich-hell/weich-dunkel, sonst weich-hell-blue usw.).
    Stil „Klassisch": Schleife in der Akzentfarbe; bei Gelb (Standard) bleibt das goldene Original.
 
    Eine Web-App kann ihr Symbol auf dem Startbildschirm nicht selbst austauschen. Android/Chrome
@@ -39,9 +40,13 @@ function nearestSymbolId(hex, palette){
 // Beim Farbmodus „Auto" gilt im Stil „Weich" immer das helle Symbol — sonst würde Android
 // morgens und abends nach einer Aktualisierung fragen.
 function currentAppSymbolId(){
-  if (isSoftStyle()) return currentThemeMode() === 'dark' && plan.themeMode !== 'auto' ? 'weich-dunkel' : 'weich-hell';
   const c = currentAccentColor();
-  return ACCENT_COLORS.some(a => a.id === c.id) ? c.id : nearestSymbolId(c.hex, ACCENT_COLORS);
+  const id = ACCENT_COLORS.some(a => a.id === c.id) ? c.id : nearestSymbolId(c.hex, ACCENT_COLORS);
+  if (!isSoftStyle()) return id;
+  const soft = currentThemeMode() === 'dark' && plan.themeMode !== 'auto' ? 'weich-dunkel' : 'weich-hell';
+  // Fast farblose Töne behalten wie im Stil „Klassisch" das Original des Stils
+  const colorless = id === 'yellow' && c.id !== 'yellow' && hexToOklch(c.hex).c < 0.04;
+  return c.id === SOFT_ACCENT_DEFAULT.id || colorless ? soft : `${soft}-${id}`;
 }
 
 function appSymbolUrl(kind){

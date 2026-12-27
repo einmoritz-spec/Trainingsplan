@@ -43,9 +43,28 @@ def save(img,id):
     n=m.convert('RGBA'); n.putalpha(k.resize((512,512),Image.LANCZOS))
     n.resize((192,192),Image.LANCZOS).save(f'{O}/{id}-192.png'); n.save(f'{O}/{id}-512.png')
     m.resize((180,180),Image.LANCZOS).save(f'{O}/{id}-touch-180.png')
+# Weiche Symbole in anderen Farben: dieselben Stufen wie beim Orange, in OKLCH auf den Farbton
+# der Akzentfarbe gedreht (gleiche Rechnung wie softAccentTones() in js/02b-soft-accent.js).
+def to_lch(h):
+    c=rgb(h).astype(float)/255; c=np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+    l,m,s=np.cbrt(np.array([[.4122214708,.5363325363,.0514459929],[.2119034982,.6806995451,.1073969566],[.0883024619,.2817188376,.6299787005]])@c)
+    A=1.9779984951*l-2.428592205*m+.4505937099*s; B=.0259040371*l+.7827717662*m-.808675766*s
+    return .2104542553*l+.793617785*m-.0040720468*s,np.hypot(A,B),np.arctan2(B,A)
+def from_lch(L,C,h):
+    while True:
+        A,B=C*np.cos(h),C*np.sin(h)
+        v=np.array([L+.3963377774*A+.2158037573*B,L-.1055613458*A-.0638541728*B,L-.0894841775*A-1.291485548*B])**3
+        c=np.array([[4.0767416621,-3.3077115913,.2309699292],[-1.2684380046,2.6097574011,-.3413193965],[-.0041960863,-.7034186147,1.707614701]])@v
+        if C<=0 or (c.min()>-.0005 and c.max()<1.0005): break
+        C=max(0,C-.004)
+    c=np.clip(c,0,1); return (np.where(c<=.0031308,12.92*c,1.055*c**(1/2.4)-.055)*255).astype(np.float32)
+def warm(h,d):
+    L,C,H=to_lch(h); k=min(1.15,C/.194); dl=min(max(L,.52),.77)-.656
+    st=[(0,.436 if d else .494,.15),(.3,.587,.184),(.62,.674,.188),(.88,.766,.15),(1,.896,.062)]
+    return [(p,from_lch(min(l+dl*(1-p*.6),.95),c*k,H)) for p,l,c in st]
 hot=lambda d:[(0,rgb('#8E2A06' if d else '#A83408')),(.3,rgb('#D24710')),(.62,rgb('#F2632B')),(.88,rgb('#FF9259')),(1,rgb('#FFD2B8'))]
-b=lin('#E9EDE9','#D3D9D4'); b=over(b,(255,255,255),shadow(-9,-10,11)*.85); b=over(b,rgb('#66776D'),shadow(14,18,16)*.55); save(comp(b,hot(0)),'weich-hell')
-b=lin('#303339','#1D1F23'); b=over(b,rgb('#5A606C'),shadow(-8,-9,12)*.32); b=over(b,(0,0,0),shadow(14,18,16)*.6); save(comp(b,hot(1)),'weich-dunkel')
+b=lin('#E9EDE9','#D3D9D4'); b=over(b,(255,255,255),shadow(-9,-10,11)*.85); b=over(b,rgb('#66776D'),shadow(14,18,16)*.55); hell=b; save(comp(b,hot(0)),'weich-hell')
+b=lin('#303339','#1D1F23'); b=over(b,rgb('#5A606C'),shadow(-8,-9,12)*.32); b=over(b,(0,0,0),shadow(14,18,16)*.6); dunkel=b; save(comp(b,hot(1)),'weich-dunkel')
 C=dict(mustard='#c9982e',orange='#e08a3e',rust='#b0603f',red='#d9534f',maroon='#8c3b4a',pink='#d9678c',purple='#9b7fd4',navy='#3d5a8a',blue='#5b9bd5',cyan='#4bb8c4',teal='#4fb3a9',mint='#5fbf8f',green='#6bb35c',khaki='#57662D',beige='#FFE4C4')
 for id,h in C.items():
     r,g,bb=rgb(h)/255; H,L,S=colorsys.rgb_to_hls(r,g,bb)
@@ -56,3 +75,5 @@ for id,h in C.items():
     hx=lambda v:'#%02x%02x%02x'%tuple(int(q*255) for q in v)
     b=lin(hx(f2(.17)),hx(f2(.105))); b=over(b,(0,0,0),shadow(12,16,15)*.55)
     save(comp(b,st),id)
+for id,h in dict(C,yellow='#d9c74a').items():
+    save(comp(hell,warm(h,0)),f'weich-hell-{id}'); save(comp(dunkel,warm(h,1)),f'weich-dunkel-{id}')
