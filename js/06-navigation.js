@@ -107,6 +107,8 @@ function goPlan(push){
 }
 function goSettings(push){
   if (push !== false) pushView('settings');
+  settingsPage = null;
+  settingsQuery = '';
   renderSettings();
 }
 // Essenstracker-Daten fürs Statistik-Dashboard (Abschnitt "Ernährung") nur laden, wenn der
@@ -305,7 +307,7 @@ function renderViewByState(state){
   if (!FOOD_TRACKER_VIEWS.has(state.view)) applyTheme();
   switch(state.view){
     case 'plan': renderPlanEditor(); break;
-    case 'settings': renderSettings(); break;
+    case 'settings': settingsPage = (state.params && state.params.section) || null; renderSettings(); break;
     case 'progressList': ensureSessionsFullyLoaded().then(loadFoodForDashboard).then(renderProgressList); break;
     case 'progressAll': ensureSessionsFullyLoaded().then(renderProgressAll); break;
     case 'muscleBalance': ensureSessionsFullyLoaded().then(renderMuscleBalance); break;
