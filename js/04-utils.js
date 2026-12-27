@@ -889,15 +889,14 @@ function validateFullExportPayload(data){
    Ablauf von runHardUpdate():
      1. Backup: kompletter Datenexport wird automatisch als JSON heruntergeladen,
         BEVOR irgendetwas angefasst wird. Reine Sicherheitsnetz-Maßnahme.
-     2. Service Worker abmelden (alle Registrierungen dieser Origin).
-     3. Cache Storage komplett leeren (App-Shell- UND Font-Cache).
-     4. HTTP-Cache des Browsers umgehen: jede App-Shell-Datei einmal mit
-        {cache:'reload'} nachladen. Das ist der entscheidende Schritt — ein
-        location.reload() allein würde JS/CSS je nach Cache-Control-Header von
-        GitHub Pages (max-age) weiterhin aus dem Browser-Cache bedienen, obwohl
-        der Service Worker längst weg ist.
-     5. Neu laden. Beim Neustart registriert index.html den SW frisch, der zieht
-        die App-Shell erneut vom Netz.
+     2. HTTP-Cache des Browsers umgehen: jede App-Shell-Datei einmal mit
+        {cache:'reload'} nachladen — ein location.reload() allein könnte JS/CSS je
+        nach Cache-Control-Header von GitHub Pages (max-age) noch alt bedienen.
+     3. Neu laden. Der neue Service Worker ist zu diesem Zeitpunkt schon fertig
+        installiert (vorher erscheint das Banner nicht).
+
+   Service Worker und Cache Storage bleiben bestehen, damit die App auch dann
+   offline startet, wenn direkt nach dem Tippen das Netz weg ist.
 
    Bewusst NICHT gelöscht: IndexedDB/localStorage (Trainingsdaten). Ein Reset
    wäre für ein Code-Update funktionslos; wer trotzdem auf den exportierten
@@ -905,8 +904,7 @@ function validateFullExportPayload(data){
    die Daten ohnehin komplett überschreibt.
 --------------------------------------------------- */
 
-// Marker überlebt den Reload bewusst in localStorage: Cache Storage ist zu diesem
-// Zeitpunkt gelöscht, und die IndexedDB-Kaskade aus 01-storage.js ist asynchron und
+// Marker überlebt den Reload bewusst in localStorage: die IndexedDB-Kaskade aus 01-storage.js ist asynchron und
 // beim frühen Banner-Check noch nicht zwingend bereit.
 const HARD_UPDATE_MARKER = 'eisenprotokoll:hardUpdatePending';
 
@@ -957,16 +955,13 @@ async function runHardUpdate(){
     try{ await exportAllDataToFile('trainingsplan-backup-vor-update'); }catch(e){ /* Download blockiert: Update trotzdem durchziehen, Daten bleiben ja unangetastet */ }
     try{ localStorage.setItem(HARD_UPDATE_MARKER, '1'); }catch(e){ /* Banner nach dem Neustart entfällt dann, Update selbst läuft normal */ }
 
-    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister().catch(() => {})));
-    }
-    if (window.caches && caches.keys){
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k).catch(() => {})));
-    }
+    // Service Worker und Caches bleiben BEWUSST bestehen: Das Banner erscheint erst, wenn der
+    // neue Stand vollständig gespeichert ist. Früher wurde hier beides gelöscht — ohne Netz
+    // (oder wenn die App gleich wieder geschlossen wurde) ließ sie sich danach nicht mehr öffnen.
+    // Hier wird nur der HTTP-Cache des Browsers aufgefrischt, mit Zeitlimit gegen hängendes Netz.
+    const signal = AbortSignal.timeout(8000);
     await Promise.all(appShellUrlsFromDocument().map(u =>
-      fetch(u, { cache: 'reload' }).catch(() => {})
+      fetch(u, { cache: 'reload', signal }).catch(() => {})
     ));
   }catch(e){
     // Auch bei einem Fehler in einem der Schritte neu laden: schlimmstenfalls landet der
