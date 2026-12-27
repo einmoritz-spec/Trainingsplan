@@ -167,11 +167,20 @@ let exerciseProgressPeriod = 'month';
 
 let exerciseProgressChartOpen = new Set();
 let exerciseProgressAutoFor = null;
+// Oben stehen nur die ersten drei sichtbaren Statistiken der (eigenen) Reihenfolge, der Rest
+// liegt hinter "Mehr". Für eine einzelne übrige Statistik lohnt sich der Knopf nicht — dann
+// stehen einfach alle vier da.
+const PROGRESS_STATS_TOP = 3;
+let exerciseProgressMoreOpen = false;
+function splitProgressStats(visible, topCount){
+  if (visible.length <= topCount + 1) return { top: visible.slice(), rest: [] };
+  return { top: visible.slice(0, topCount), rest: visible.slice(topCount) };
+}
 // ---------- Statistik-Liste der Übungsdetailseite: entfernbar + per Drag umsortierbar ----------
 // Standardreihenfolge der Statistik-Akkordeons — getrennt nach Kraft-/Gewichtsübungen ("weight")
 // und Zeit-Übungen wie Plank ("time", siehe isTime-Zweig in renderExerciseProgress()).
 const DEFAULT_PROGRESS_STAT_ORDER = {
-  weight: ['maxWeight', 'cumulativeVolume', 'volume', 'volumeMax', 'volumeAvg', 'rm10Max', 'rm10Avg', 'rm1Max', 'rm1Avg', 'repsMax', 'repsAvg'],
+  weight: ['maxWeight', 'rm1Max', 'volume', 'repsMax', 'cumulativeVolume', 'volumeMax', 'volumeAvg', 'rm10Max', 'rm10Avg', 'rm1Avg', 'repsAvg'],
   time: ['maxTime', 'totalTime', 'cardioDistance', 'cardioSpeed', 'cardioPower', 'cardioSteps', 'cardioClimb', 'cardioKcal']
 };
 // Generische Anzeigenamen der Statistiken — zentrale Quelle, damit dieselben Bezeichnungen sowohl
@@ -530,20 +539,29 @@ function renderExerciseProgress(name){
   }
 
   let order = progressStatsOrder(statType);
-  // Erste sichtbare Statistik beim Betreten der Seite einmal aufgeklappt (großer Verlauf direkt sichtbar)
+  const splitStats = () => splitProgressStats(
+    order.filter(k => chartsMap[k] && progressStatVisibleForExercise(statType, name, k)), PROGRESS_STATS_TOP);
+  // Beim Betreten der Seite: "Mehr" zu und, falls oben noch nichts offen ist, die erste
+  // Statistik aufgeklappt (großer Verlauf direkt sichtbar)
   if (exerciseProgressAutoFor !== name){
     exerciseProgressAutoFor = name;
-    if (!exerciseProgressChartOpen.size){
-      const first = order.find(k => chartsMap[k] && progressStatVisibleForExercise(statType, name, k));
-      if (first) exerciseProgressChartOpen.add(first);
-    }
+    exerciseProgressMoreOpen = false;
+    const { top } = splitStats();
+    if (top.length && !top.some(k => exerciseProgressChartOpen.has(k))) exerciseProgressChartOpen.add(top[0]);
   }
   // Baut nur den Inhalt von #exerciseStatsList frisch auf (nicht die ganze Seite) — wichtig für
   // wireProgressStatsReorder(), siehe Kommentar dort. Berücksichtigt sowohl die globale
   // Grundauswahl (Einstellungen) als auch den Pro-Übung-Override (openProgressStatsEditPrompt).
   function statsListHTML(){
-    const visible = order.filter(k => chartsMap[k] && progressStatVisibleForExercise(statType, name, k));
-    return visible.map(k => chartsMap[k]()).join('');
+    const { top, rest } = splitStats();
+    const shown = exerciseProgressMoreOpen ? [...top, ...rest] : top;
+    // Der Knopf steht immer NACH allen Zeilen (nicht zwischen den ersten drei und dem Rest),
+    // damit wireProgressStatsReorder() beim Ziehen weiter mit gleich hohen Nachbarn rechnen kann.
+    return shown.map(k => chartsMap[k]()).join('') + (!rest.length ? '' : `
+      ${exerciseProgressMoreOpen ? `<div class="ex-stats-hint">Die ersten ${PROGRESS_STATS_TOP} stehen immer oben. Zum Umsortieren eine Zeile halten und ziehen.</div>` : ''}
+      <button class="dash-ex-more ex-stats-more" id="exerciseStatsMore" type="button" aria-expanded="${exerciseProgressMoreOpen}">
+        <span>${exerciseProgressMoreOpen ? 'Weniger' : 'Mehr'}</span>${exerciseProgressMoreOpen ? '' : `<small>${rest.length} weitere</small>`}
+      </button>`);
   }
 
   const exGroup = (planExForName && planExForName.muscleGroup) || '';
@@ -609,6 +627,13 @@ function renderExerciseProgress(name){
     wireLineCharts(el);
   }
   function wireStatsReorder(){
+    const more = document.getElementById('exerciseStatsMore');
+    if (more) more.onclick = () => {
+      exerciseProgressMoreOpen = !exerciseProgressMoreOpen;
+      refreshStatsList();
+      // Beim Zuklappen springt die Seite sonst unter das Ende der gekürzten Liste.
+      if (!exerciseProgressMoreOpen) document.getElementById('exerciseStatsMore').scrollIntoView({ block: 'nearest' });
+    };
     wireProgressStatsReorder('#exerciseStatsList', {
       openSet: exerciseProgressChartOpen,
       rerender: refreshStatsList,
