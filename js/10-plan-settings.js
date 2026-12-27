@@ -779,14 +779,15 @@ function wireBgSwatchInteractions(){
 // Baut den Kopf + Körper eines aufklappbaren Einstellungs-Abschnitts (Akkordeon), im selben
 // visuellen Stil wie das Muskelgruppen-Akkordeon im Übungen-Tab (.muscle-group-header /
 // .muscle-group-body). "key" identifiziert den Abschnitt in settingsSectionOpen, "badge" ist
-// ein optionaler kurzer Status-Text rechts neben dem Titel (z. B. "An"/"Aus").
-function settingsAccordionSection(key, title, bodyHTML, badge){
+// ein optionaler kurzer Status-Text rechts neben dem Titel (z. B. "An"/"Aus"), "words" sind
+// zusätzliche Suchwörter (siehe settingsApplySearch()).
+function settingsAccordionSection(key, title, hint, words, bodyHTML, badge){
   const isOpen = settingsSectionOpen.has(key);
   return `
-    <div class="muscle-group" style="margin-top:10px;">
-      <button class="muscle-group-header" data-settingsgroup="${key}" type="button">
-        <span class="mg-name">${title}</span>
-        <span class="mg-meta">${badge ? `<span>${badge}</span>` : ''}<span class="mg-arrow${isOpen ? ' open' : ''}">${isOpen ? '▾' : '▸'}</span></span>
+    <div class="muscle-group" data-set-words="${esc(words)}">
+      <button class="muscle-group-header" data-settingsgroup="${key}" type="button" aria-expanded="${isOpen}">
+        ${settingsTextHTML(title, hint)}
+        <span class="mg-meta">${badge ? `<span>${esc(badge)}</span>` : ''}<span class="mg-arrow${isOpen ? ' open' : ''}">${isOpen ? '▾' : '▸'}</span></span>
       </button>
       <div class="muscle-group-body" style="display:${isOpen ? 'block' : 'none'}">
         ${bodyHTML}
@@ -794,23 +795,95 @@ function settingsAccordionSection(key, title, bodyHTML, badge){
     </div>
   `;
 }
+// Titel mit einer kurzen Erklärung darunter, für jede Zeile der Einstellungen gleich.
+function settingsTextHTML(title, hint){
+  return `<span class="set-text"><span class="mg-name">${title}</span>${hint ? `<span class="set-hint">${hint}</span>` : ''}</span>`;
+}
+function settingsRowHTML(title, hint, words, controlHTML){
+  return `
+    <div class="muscle-group-header settings-static-row" data-set-words="${esc(words)}">
+      ${settingsTextHTML(title, hint)}
+      ${controlHTML}
+    </div>`;
+}
+function settingsSwitchHTML(id, label, on){
+  return `<button class="toggle-switch ${on ? 'on' : ''}" id="${id}" type="button" role="switch" aria-checked="${!!on}" aria-label="${label}"><span class="toggle-knob"></span></button>`;
+}
+function settingsToggleHTML(id, title, hint, words, on){
+  return settingsRowHTML(title, hint, words, settingsSwitchHTML(id, title, on));
+}
 
-// Fasst alle Zeilen unter einer Abschnittsüberschrift zu EINER Karte mit Trennlinien zusammen
-// (statt jede Zeile als eigener Kasten). Reset-Knopf und Versionszeile bleiben außerhalb.
-function settingsGroupRows(root){
-  let group = null;
-  [...root.children].forEach(el => {
-    if (el.classList.contains('section-label')){
-      group = document.createElement('div');
-      group.className = 'set-group';
-      el.after(group);
-      return;
-    }
-    if (!group) return;
-    if (el === group) return;
-    if (el.classList.contains('settings-reset-btn') || el.tagName === 'INPUT'){ group = null; return; }
-    group.appendChild(el);
+/* ---------------------------------------------------
+   Aufbau der Einstellungen
+   ---------------------------------------------------
+   Die Übersicht zeigt nur Suche und Bereiche, jeder Bereich ist eine eigene Unterseite
+   (View 'settings' mit params.section). Gerendert werden IMMER alle Bereiche, sichtbar ist nur
+   der gewählte: So findet die Suche jede Zeile, und ein Treffer ist die echte, sofort
+   bedienbare Einstellung statt nur ein Verweis dorthin.
+   Neue Einstellung: Zeile im passenden .set-page in renderSettings() ergänzen und Suchwörter
+   mitgeben, unter denen man sie sonst noch vermuten würde.
+--------------------------------------------------- */
+let settingsPage = null;   // Schlüssel des offenen Bereichs, null = Übersicht
+let settingsQuery = '';    // Suchtext auf der Übersicht
+const SETTINGS_PAGES = [
+  ['design', 'Design und Startseite'],
+  ['training', 'Training'],
+  ['pause', 'Pause und Bildschirm'],
+  ['essen', 'Essen'],
+  ['statistik', 'Statistik'],
+  ['koerper', 'Körperdaten'],
+  ['daten', 'Daten und Hilfe'],
+];
+function goSettingsPage(key){
+  pushView('settings', { section: key });
+  settingsPage = key;
+  renderSettings();
+}
+// Öffnet einen Abschnitt der Essenstracker-Einstellungen (ftOpenSettingsSheet(), 15b-food-day.js).
+// Deren Speichern-Knöpfe zeichnen den Essenstracker neu, deshalb liegt er als Seite darunter;
+// Zurück führt wieder in die Einstellungen.
+async function openFoodSettingsSection(key){
+  await ftEnsureLoaded();
+  if (!history.state || history.state.view !== 'settings') return; // inzwischen woanders
+  pushView('foodTracker');
+  renderFoodTracker();
+  ftSettingsSectionOpen = new Set([key]);
+  ftOpenSettingsSheet();
+}
+// Vereinheitlicht Text für die Suche: Groß/klein, Umlaute und Satzzeichen spielen keine Rolle.
+function settingsFold(str){
+  return String(str || '').toLowerCase()
+    .replace(/ß/g, 'ss').replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+// Jedes eingetippte Wort muss vorkommen, auch mitten im Wort ("timer" findet "Pausentimer").
+function settingsMatches(query, text){
+  const hay = settingsFold(text);
+  return settingsFold(query).split(' ').every(w => hay.includes(w));
+}
+// Zeigt je nach Zustand Übersicht, einen Bereich oder die Treffer der Suche.
+function settingsApplySearch(){
+  const query = settingsPage ? '' : settingsQuery.trim();
+  const nav = document.getElementById('settingsNav');
+  if (!nav) return;
+  nav.hidden = !!settingsPage || !!query;
+  let hits = 0;
+  app.querySelectorAll('.set-page').forEach(page => {
+    const label = page.querySelector('.section-label');
+    let first = true;
+    page.querySelectorAll('[data-set-words]').forEach(row => {
+      const text = [...row.querySelectorAll('.set-text')].map(t => t.textContent).join(' ');
+      const show = query ? settingsMatches(query, `${label.textContent} ${text} ${row.dataset.setWords}`) : true;
+      row.hidden = !show;
+      row.classList.toggle('set-first', show && first);
+      if (show){ first = false; if (query) hits++; }
+    });
+    page.hidden = query ? first : page.dataset.setPage !== settingsPage;
+    page.classList.toggle('is-single', !query);
+    label.hidden = !query;
   });
+  document.getElementById('settingsEmpty').hidden = !query || hits > 0;
 }
 
 function renderSettings(){
@@ -847,20 +920,50 @@ function renderSettings(){
       `;
     }).join('');
   }
-  const progressStatsHiddenCount = progressStatsHidden('weight').length + progressStatsHidden('time').length;
-  const progressStatsBadge = progressStatsHiddenCount ? `${progressStatsHiddenCount} ausgeblendet` : '';
+  const progressStatsBadge = (type) => progressStatsHidden(type).length ? `${progressStatsHidden(type).length} ausgeblendet` : '';
+  const progressStatsWords = (type) => Object.values(PROGRESS_STAT_LABELS[type]).join(' ');
+  const restDefault = plan.defaultRestSeconds || null;
+  const restCustom = !!restDefault && ![30, 60, 90].includes(restDefault);
+  // Kurzer Stand je Bereich, damit man auf der Übersicht sieht, was eingestellt ist.
+  const hiddenStats = progressStatsHidden('weight').length + progressStatsHidden('time').length;
+  const navSummary = {
+    design: darstellungBadge,
+    training: [plan.splitMode ? SPLIT_MODE_LABELS[plan.splitMode] : 'Kein Split', perfModeOn ? 'Performancemodus' : '', rpeOn ? 'RPE' : ''].filter(Boolean).join(' · '),
+    pause: [restDefault ? `Pause ${restDefault} s` : 'Pausentimer aus', plan.wakeLockEnabled === true ? 'Bildschirm bleibt an' : ''].filter(Boolean).join(' · '),
+    essen: foodTrackerEnabled ? 'Tagesziele, Vitamine, Mahlzeiten' : 'Essenstracker aus',
+    statistik: hiddenStats ? `${hiddenStats} Werte ausgeblendet` : 'Alle Werte sichtbar',
+    koerper: [plan.bodyWeight != null ? `${formatGermanNumber(plan.bodyWeight)} kg` : '', plan.bodyHeightCm != null ? `${formatGermanNumber(plan.bodyHeightCm)} cm` : ''].filter(Boolean).join(' · ') || 'Gewicht, Größe, Geschlecht',
+    daten: lastExportAt ? `Letzte Sicherung am ${new Date(lastExportAt).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' })}` : 'Noch keine Sicherung',
+  };
 
   app.innerHTML = `
-    ${sdHeaderHTML('Einstellungen')}
+    ${sdHeaderHTML(settingsPage ? SETTINGS_PAGES.find(p => p[0] === settingsPage)[1] : 'Einstellungen')}
 
-    <div class="section-label" style="margin-top:0;">Design</div>
-    <div class="muscle-group-header settings-static-row settings-mode-row" style="margin-top:0; margin-bottom:10px;">
-      <span class="mg-name">Farbmodus</span>
-      <div class="theme-mode-seg" role="radiogroup" aria-label="Farbmodus">
-        ${[['light', 'Hell'], ['auto', 'Auto'], ['dark', 'Dunkel']].map(([m, l]) => `<button class="theme-mode-btn ${(plan.themeMode === m || (m === 'dark' && !plan.themeMode)) ? 'active' : ''}" data-theme-mode="${m}" type="button" role="radio" aria-checked="${plan.themeMode === m}">${l}</button>`).join('')}
-      </div>
+    ${settingsPage ? '' : `
+    <label class="pl-search set-search">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="settingsSearch" placeholder="Einstellung suchen" aria-label="Einstellung suchen" value="${esc(settingsQuery)}" autocomplete="off" enterkeyhint="search">
+      <button type="button" class="pl-search-clear" id="settingsSearchClear" aria-label="Suche leeren" ${settingsQuery ? '' : 'hidden'}>✕</button>
+    </label>`}
+    <div class="set-group" id="settingsNav">
+      ${SETTINGS_PAGES.map(([key, title]) => `
+      <div class="muscle-group">
+        <button class="muscle-group-header" data-set-nav="${key}" type="button">
+          ${settingsTextHTML(title, esc(navSummary[key]))}
+          <span class="mg-meta"><span class="mg-arrow">▸</span></span>
+        </button>
+      </div>`).join('')}
     </div>
-    ${settingsAccordionSection('darstellung', 'Darstellung', `
+    <div class="history-empty" id="settingsEmpty" hidden>Keine Einstellung gefunden. Versuch es mit einem anderen Wort.</div>
+
+    <section class="set-page" data-set-page="design">
+      <div class="section-label">Design und Startseite</div>
+      <div class="set-group">
+      ${settingsRowHTML('Farbmodus', '', 'hell dunkel auto automatisch dark light nachtmodus', `
+        <div class="theme-mode-seg" role="radiogroup" aria-label="Farbmodus">
+          ${[['light', 'Hell'], ['auto', 'Auto'], ['dark', 'Dunkel']].map(([m, l]) => `<button class="theme-mode-btn ${(plan.themeMode === m || (m === 'dark' && !plan.themeMode)) ? 'active' : ''}" data-theme-mode="${m}" type="button" role="radio" aria-checked="${plan.themeMode === m}">${l}</button>`).join('')}
+        </div>`)}
+      ${settingsAccordionSection('darstellung', 'Stil und Farbe', 'Aussehen der ganzen App', 'darstellung klassisch weich akzentfarbe hintergrund theme themes app-symbol icon textfarbe', `
       <div style="text-align:left; padding:14px 16px;">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Stil</label>
         <div class="wizard-choice-list" style="margin-bottom:18px;">
@@ -915,9 +1018,8 @@ function renderSettings(){
         </div>
         </div>
       </div>
-    `, darstellungBadge)}
-
-    ${settingsAccordionSection('schriftart', 'Schriftart', `
+      `, isSoftStyle() ? `Weich · ${currentAccentColor().name.replace(' (Standard)', '')}` : currentAccentColor().name)}
+      ${settingsAccordionSection('schriftart', 'Schriftart', 'Auch eigene Schriften möglich', 'font schrift hochladen text', `
       <div style="text-align:left; padding:14px 16px;">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">App-Schriftart</label>
         <button class="muscle-group-header" id="fontPickerBtn" type="button">
@@ -942,73 +1044,16 @@ function renderSettings(){
           <input type="file" id="fontUploadInput" accept=".ttf,.otf,.woff,.woff2" multiple style="display:none;">
         </div>
       </div>
-    `, currentFontOption().id === 'default' ? '' : currentFontOption().name)}
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Fortschrittsring um Timer</span>
-      <button class="toggle-switch ${ringOn ? 'on' : ''}" id="restRingToggle" type="button" role="switch" aria-checked="${ringOn}" aria-label="Fortschrittsring um Timer">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Training oben anzeigen</span>
-      <button class="toggle-switch ${homeOnTop ? 'on' : ''}" id="homeLayoutToggle" type="button" role="switch" aria-checked="${homeOnTop}" aria-label="Training oben anzeigen">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Vollbild</span>
-      <button class="toggle-switch ${themeWantsFullscreen() ? 'on' : ''}" id="fullscreenToggle" type="button" role="switch" aria-checked="${themeWantsFullscreen()}" aria-label="Vollbild">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="section-label">Allgemein</div>
-    ${settingsAccordionSection('zahleneingabe', 'Zahleneingabe', `
-      <div style="text-align:left; padding:14px 16px;">
-        <div class="wizard-choice-list">
-          <button class="wizard-choice ${numberInputMode() === 'system' ? 'selected' : ''}" data-mode="system">Normale Tastatur</button>
-          <button class="wizard-choice ${numberInputMode() === 'wheel' ? 'selected' : ''}" data-mode="wheel">Scroll-Rad</button>
-          <button class="wizard-choice ${numberInputMode() === 'keypad' ? 'selected' : ''}" data-mode="keypad">Ziffernblock</button>
-          <button class="wizard-choice ${numberInputMode() === 'combo' ? 'selected' : ''}" data-mode="combo">Scroll-Rad + Ziffernblock</button>
-        </div>
+      `, currentFontOption().id === 'default' ? '' : currentFontOption().name)}
+      ${settingsToggleHTML('weekStripToggle', 'Kalender', 'Wochenleiste auf der Startseite', 'woche wochentage datum', weekStripEnabled)}
+      ${isSoftStyle() ? '' : settingsToggleHTML('homeLayoutToggle', 'Training oben anzeigen', 'Startknopf steht über dem Verlauf', 'reihenfolge startseite', homeOnTop)}
       </div>
-    `, zahlBadge)}
+    </section>
 
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Kalender</span>
-      <button class="toggle-switch ${weekStripEnabled ? 'on' : ''}" id="weekStripToggle" type="button" role="switch" aria-checked="${weekStripEnabled}" aria-label="Kalender">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Tutorial</span>
-      <button class="toggle-switch ${plan.tutorialMode ? 'on' : ''}" id="tutorialToggle" type="button" role="switch" aria-checked="${!!plan.tutorialMode}" aria-label="Tutorial">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Essenstracker</span>
-      <button class="toggle-switch ${foodTrackerEnabled ? 'on' : ''}" id="foodTrackerToggle" type="button" role="switch" aria-checked="${foodTrackerEnabled}" aria-label="Essenstracker">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    ${settingsAccordionSection('progressStats', 'Statistiken', `
-      <div style="text-align:left; padding:14px 16px;">
-        <div class="section-label" style="margin:0 0 4px;">Kraft-/Gewichtsübungen</div>
-        ${progressStatsSettingsRows('weight')}
-        <div class="section-label" style="margin:16px 0 4px;">Zeit-Übungen</div>
-        ${progressStatsSettingsRows('time')}
-      </div>
-    `, progressStatsBadge)}
-
-    <div class="section-label">Training</div>
-    ${settingsAccordionSection('split', 'Trainings-Split', `
+    <section class="set-page" data-set-page="training">
+      <div class="section-label">Training</div>
+      <div class="set-group">
+      ${settingsAccordionSection('split', 'Trainings-Split', 'Bestimmt dein nächstes Training', 'oberkörper unterkörper push pull legs ganzkörper aufteilung rotation', `
       <div style="text-align:left; padding:14px 16px;">
         <div class="wizard-choice-list">
           <button class="wizard-choice ${!plan.splitMode ? 'selected' : ''}" data-split-mode="">Aus</button>
@@ -1017,15 +1062,22 @@ function renderSettings(){
           <button class="wizard-choice ${plan.splitMode === 'gkgk' ? 'selected' : ''}" data-split-mode="gkgk">Ganzkörper</button>
         </div>
       </div>
-    `, plan.splitMode ? SPLIT_MODE_LABELS[plan.splitMode] : 'Aus')}
-
-    <div class="muscle-group" style="margin-top:10px;">
-      <div class="muscle-group-header settings-static-row">
-        <span class="mg-name">Performancemodus</span>
-        <button class="toggle-switch ${perfModeOn ? 'on' : ''}" id="perfModeToggle" type="button" role="switch" aria-checked="${perfModeOn}" aria-label="Performancemodus">
-          <span class="toggle-knob"></span>
-        </button>
+      `, plan.splitMode ? SPLIT_MODE_LABELS[plan.splitMode] : 'Aus')}
+      ${settingsAccordionSection('zahleneingabe', 'Zahleneingabe', 'Für Gewicht und Wiederholungen', 'tastatur scroll-rad scrollrad ziffernblock eingabe', `
+      <div style="text-align:left; padding:14px 16px;">
+        <div class="wizard-choice-list">
+          <button class="wizard-choice ${numberInputMode() === 'system' ? 'selected' : ''}" data-mode="system">Normale Tastatur</button>
+          <button class="wizard-choice ${numberInputMode() === 'wheel' ? 'selected' : ''}" data-mode="wheel">Scroll-Rad</button>
+          <button class="wizard-choice ${numberInputMode() === 'keypad' ? 'selected' : ''}" data-mode="keypad">Ziffernblock</button>
+          <button class="wizard-choice ${numberInputMode() === 'combo' ? 'selected' : ''}" data-mode="combo">Scroll-Rad + Ziffernblock</button>
+        </div>
       </div>
+      `, zahlBadge)}
+      <div class="muscle-group" data-set-words="progression steigerung vorschlag vorschläge wdh wiederholungen bereich mehr gewicht">
+        <div class="muscle-group-header settings-static-row">
+          ${settingsTextHTML('Performancemodus', 'Schlägt vor, wann du steigern kannst')}
+          ${settingsSwitchHTML('perfModeToggle', 'Performancemodus', perfModeOn)}
+        </div>
       <div class="muscle-group-body" style="display:${perfModeOn ? 'block' : 'none'}">
         <div class="perf-setting-row">
           <span>Wdh.-Bereich</span>
@@ -1046,91 +1098,134 @@ function renderSettings(){
           </div>
         </div>
       </div>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">RPE-Erfassung</span>
-      <button class="toggle-switch ${rpeOn ? 'on' : ''}" id="rpeToggle" type="button" role="switch" aria-checked="${rpeOn}" aria-label="RPE-Erfassung pro Satz">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Trainingstools</span>
-      <button class="toggle-switch ${plan.trainingToolsEnabled === true ? 'on' : ''}" id="trainingToolsToggle" type="button" role="switch" aria-checked="${plan.trainingToolsEnabled === true}" aria-label="Trainingstools im Training anzeigen">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Bildschirm anlassen</span>
-      <button class="toggle-switch ${plan.wakeLockEnabled === true ? 'on' : ''}" id="wakeLockToggle" type="button" role="switch" aria-checked="${plan.wakeLockEnabled === true}" aria-label="Bildschirm während des Trainings anlassen">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Trainingsbenachrichtigung</span>
-      <button class="toggle-switch ${trainingNotificationEnabled() ? 'on' : ''}" id="trainingNotificationToggle" type="button" role="switch" aria-checked="${trainingNotificationEnabled()}" aria-label="Benachrichtigung mit aktueller Übung anzeigen">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Geschätzter Kalorienverbrauch</span>
-      <button class="toggle-switch ${kcalEstimateEnabled() ? 'on' : ''}" id="kcalEstimateToggle" type="button" role="switch" aria-checked="${kcalEstimateEnabled()}" aria-label="Geschätzten Kalorienverbrauch anzeigen">
-        <span class="toggle-knob"></span>
-      </button>
-    </div>
-
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Stangengewicht</span>
-      <input type="text" inputmode="decimal" class="settings-row-input" id="barWeightSettingsInput" enterkeyhint="done" placeholder="kg" value="${formatGermanNumber(barWeightKg())}">
-    </div>
-
-    <div class="section-label">Körperdaten</div>
-    <div class="muscle-group-header settings-static-row" style="margin-top:0;">
-      <span class="mg-name">Körpergewicht</span>
-      <div class="settings-row-btns">
-        <button class="progress-stat-editbtn" id="btnBodyWeightHistory" type="button" aria-label="Verlauf" style="margin:0; width:36px; height:36px;"><img src="${ICON_HISTORY}" alt=""></button>
-        <input type="text" inputmode="decimal" class="settings-row-input" id="bodyWeightInput" enterkeyhint="done" placeholder="kg" value="${formatGermanNumber(plan.bodyWeight)}">
       </div>
-    </div>
-    <div class="muscle-group-header settings-static-row" style="margin-top:10px;">
-      <span class="mg-name">Körpergröße</span>
-      <input type="text" inputmode="decimal" class="settings-row-input" id="bodyHeightInput" enterkeyhint="done" placeholder="cm" value="${plan.bodyHeightCm != null ? formatGermanNumber(plan.bodyHeightCm) : ''}">
-    </div>
-    <div style="margin-top:14px; text-align:left;">
-      <span class="mg-name" style="display:block; margin-bottom:8px;">Geschlecht</span>
-      <div class="period-row" style="margin:0;">
-        <button class="period-btn ${plan.bodySex === 'male' ? 'active' : ''}" data-body-sex="male">Männlich</button>
-        <button class="period-btn ${plan.bodySex === 'female' ? 'active' : ''}" data-body-sex="female">Weiblich</button>
-        <button class="period-btn ${!plan.bodySex ? 'active' : ''}" data-body-sex="">Keine Angabe</button>
+      ${settingsToggleHTML('rpeToggle', 'RPE-Erfassung', 'Anstrengung von 6 bis 10 je Satz', 'intensität belastung', rpeOn)}
+      ${settingsToggleHTML('trainingToolsToggle', 'Trainingstools', 'Zahnrad im Training mit Plattenrechner, Warm-up, Deload, Supersätzen und Studio', 'aufwärmen scheiben hantelscheiben entlastung letztes training werkzeuge', plan.trainingToolsEnabled === true)}
+      ${settingsRowHTML('Stangengewicht', 'Damit rechnet der Plattenrechner', 'langhantel hantel stange scheiben', `
+        <input type="text" inputmode="decimal" class="settings-row-input" id="barWeightSettingsInput" aria-label="Stangengewicht in kg" enterkeyhint="done" placeholder="kg" value="${formatGermanNumber(barWeightKg())}">`)}
       </div>
-    </div>
+    </section>
 
-    <div class="section-label">Daten</div>
-    <div class="muscle-group-header settings-static-row" style="margin-top:0;">
-      <div class="settings-row-btns" style="width:100%;">
-        <button class="btn btn-ghost btn-small" id="btnExport" style="flex:1;">Exportieren</button>
-        <button class="btn btn-ghost btn-small" id="btnImport" style="flex:1;">Importieren</button>
+    <section class="set-page" data-set-page="pause">
+      <div class="section-label">Pause und Bildschirm</div>
+      <div class="set-group">
+      <div class="set-stack" data-set-words="pausentimer pausetimer satzpause timer automatisch sekunden">
+        ${settingsTextHTML('Standard-Pausentimer', 'Startet die Pause von selbst, sobald du einen Satz abhakst')}
+        <div class="tools-rest-row">
+          <button class="tools-rest-btn ${!restDefault ? 'is-active' : ''}" type="button" data-set-rest="">Aus</button>
+          ${[30, 60, 90].map(s => `<button class="tools-rest-btn ${restDefault === s ? 'is-active' : ''}" type="button" data-set-rest="${s}">${s}s</button>`).join('')}
+          <button class="tools-rest-btn ${restCustom ? 'is-active' : ''}" type="button" id="setRestCustom" aria-label="Eigene Pausenlänge">${restCustom ? `${restDefault}s` : '<span class="tools-rest-btn-plus">+</span>'}</button>
+        </div>
       </div>
-    </div>
-    <input type="file" id="importFile" accept="application/json" style="display:none;">
+      ${settingsToggleHTML('restRingToggle', 'Fortschrittsring um Timer', 'Zeigt, wie viel Pause noch übrig ist', 'pausentimer kreis', ringOn)}
+      ${settingsToggleHTML('wakeLockToggle', 'Bildschirm anlassen', 'Handy geht im Training nicht in den Ruhezustand', 'display wach sperre', plan.wakeLockEnabled === true)}
+      ${settingsToggleHTML('trainingNotificationToggle', 'Trainingsbenachrichtigung', 'Aktuelle Übung als Mitteilung auf dem Handy', 'push nachricht sperrbildschirm', trainingNotificationEnabled())}
+      ${settingsToggleHTML('fullscreenToggle', 'Vollbild', 'Blendet die Leisten des Handys aus', 'statusleiste fullscreen', themeWantsFullscreen())}
+      </div>
+    </section>
 
-    <button class="btn btn-danger settings-reset-btn" id="btnReset" style="margin-top:10px;">App zurücksetzen</button>
+    <section class="set-page" data-set-page="essen">
+      <div class="section-label">Essen</div>
+      <div class="set-group">
+      ${settingsToggleHTML('foodTrackerToggle', 'Essenstracker', 'Kalorien, Makros und Vitamine erfassen', foodTrackerEnabled ? 'ernährung' : 'ernährung tagesziele kalorienziel protein supplements mahlzeiten mineralstoffe', foodTrackerEnabled)}
+      ${!foodTrackerEnabled ? '' : [
+        ['ziele', 'Tagesziele', 'Kalorien, Protein, Kohlenhydrate und Fett', 'kalorienziel kcal eiweiß makros'],
+        ['mikro', 'Vitamine und Mineralstoffe', 'Referenzwerte, eigene Ziele und Supplements', 'mikronährstoffe dge nahrungsergänzung'],
+        ['gespeicherteMahlzeiten', 'Gespeicherte Mahlzeiten', 'Bearbeiten oder löschen', 'rezepte gerichte'],
+        ['autoMahlzeiten', 'Automatisch täglich eintragen', 'Mahlzeiten, die jeden Tag gleich sind', 'auto frühstück'],
+        ['design', 'Design des Essenstrackers', 'Eigene Farben, unabhängig vom Rest der App', 'farbmodus akzentfarbe hintergrund'],
+        ['datenSichern', 'Nur Essensdaten sichern', 'Eigene Datei, getrennt vom Training', 'export import backup'],
+      ].map(([key, title, hint, words]) => `
+      <div class="muscle-group" data-set-words="${words}">
+        <button class="muscle-group-header" data-set-food="${key}" type="button">
+          ${settingsTextHTML(title, hint)}
+          <span class="mg-meta"><span class="mg-arrow">▸</span></span>
+        </button>
+      </div>`).join('')}
+      </div>
+    </section>
 
-    <!-- Diagnose-Stempel: zeigt, welche Code-Version wirklich läuft. Bei einer PWA mit
-         Cache-First-Service-Worker (sw.js) ist sonst nicht erkennbar, ob ein neues Build
-         schon aktiv ist oder noch die alte Fassung aus dem Cache bedient wird — genau das
-         hat bei der Fehlersuche zur unteren Navigationsleiste Zeit gekostet. BUILD_STAMP
-         (Datum + Uhrzeit des Builds) wird bei jeder Auslieferung zusammen mit CACHE_NAME in sw.js neu gesetzt. -->
-    <div style="margin-top:18px; text-align:center; color:var(--muted); font-size:13px;">
-      Version vom ${BUILD_STAMP}
-    </div>
+    <section class="set-page" data-set-page="statistik">
+      <div class="section-label">Statistik</div>
+      <div class="set-group">
+      ${settingsToggleHTML('kcalEstimateToggle', 'Geschätzter Kalorienverbrauch', 'Grobe Schätzung je Training, braucht dein Körpergewicht', 'kcal verbrannt', kcalEstimateEnabled())}
+      ${settingsAccordionSection('statsWeight', 'Werte bei Kraftübungen', 'Was auf der Seite einer Übung erscheint', `statistiken diagramme ${progressStatsWords('weight')}`, `
+        <div class="set-checks">${progressStatsSettingsRows('weight')}</div>
+      `, progressStatsBadge('weight'))}
+      ${settingsAccordionSection('statsTime', 'Werte bei Zeitübungen', 'Was auf der Seite einer Übung erscheint', `statistiken diagramme ${progressStatsWords('time')}`, `
+        <div class="set-checks">${progressStatsSettingsRows('time')}</div>
+      `, progressStatsBadge('time'))}
+      </div>
+    </section>
+
+    <section class="set-page" data-set-page="koerper">
+      <div class="section-label">Körperdaten</div>
+      <div class="set-group">
+      ${settingsRowHTML('Körpergewicht', 'In kg, mit Verlauf', 'gewicht wiegen waage', `
+        <div class="settings-row-btns">
+          <button class="progress-stat-editbtn" id="btnBodyWeightHistory" type="button" aria-label="Verlauf" style="margin:0; width:36px; height:36px;"><img src="${ICON_HISTORY}" alt=""></button>
+          <input type="text" inputmode="decimal" class="settings-row-input" id="bodyWeightInput" aria-label="Körpergewicht in kg" enterkeyhint="done" placeholder="kg" value="${formatGermanNumber(plan.bodyWeight)}">
+        </div>`)}
+      ${settingsRowHTML('Körpergröße', 'In cm', 'größe bmi', `
+        <input type="text" inputmode="decimal" class="settings-row-input" id="bodyHeightInput" aria-label="Körpergröße in cm" enterkeyhint="done" placeholder="cm" value="${plan.bodyHeightCm != null ? formatGermanNumber(plan.bodyHeightCm) : ''}">`)}
+      <div class="set-stack" data-set-words="mann frau männlich weiblich">
+        ${settingsTextHTML('Geschlecht', 'Macht mit der Größe die Kalorienschätzung genauer')}
+        <div class="period-row" style="margin:0;">
+          <button class="period-btn ${plan.bodySex === 'male' ? 'active' : ''}" data-body-sex="male">Männlich</button>
+          <button class="period-btn ${plan.bodySex === 'female' ? 'active' : ''}" data-body-sex="female">Weiblich</button>
+          <button class="period-btn ${!plan.bodySex ? 'active' : ''}" data-body-sex="">Keine Angabe</button>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="set-page" data-set-page="daten">
+      <div class="section-label">Daten und Hilfe</div>
+      <div class="set-group">
+      <div class="set-stack" data-set-words="backup sicherung sichern export exportieren import importieren wiederherstellen datei handywechsel">
+        ${settingsTextHTML('Datensicherung', 'Training und Essen zusammen in einer Datei')}
+        <div class="settings-row-btns">
+          <button class="btn btn-ghost btn-small" id="btnExport" style="flex:1;">Exportieren</button>
+          <button class="btn btn-ghost btn-small" id="btnImport" style="flex:1;">Importieren</button>
+        </div>
+      </div>
+      ${settingsToggleHTML('tutorialToggle', 'Tutorial', 'Führt dich Schritt für Schritt durch die App', 'hilfe tour einführung anleitung', plan.tutorialMode)}
+      <div class="set-stack" data-set-words="löschen reset alles zurücksetzen">
+        ${settingsTextHTML('App zurücksetzen', 'Du wählst danach, ob Training, Essen oder beides gelöscht wird')}
+        <button class="btn btn-danger settings-reset-btn" id="btnReset">App zurücksetzen</button>
+      </div>
+      <!-- Diagnose-Stempel: zeigt, welche Code-Version wirklich läuft. Bei einer PWA mit
+           Cache-First-Service-Worker (sw.js) ist sonst nicht erkennbar, ob ein neues Build
+           schon aktiv ist oder noch die alte Fassung aus dem Cache bedient wird. BUILD_STAMP
+           (Datum + Uhrzeit des Builds) steht in 04-utils.js. -->
+      ${settingsRowHTML('Version', '', 'update stand build', `<span class="set-value">${BUILD_STAMP}</span>`)}
+      </div>
+      <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </section>
   `;
 
-  settingsGroupRows(app);
+  settingsApplySearch();
+  const searchEl = document.getElementById('settingsSearch');
+  if (searchEl){
+    const clearEl = document.getElementById('settingsSearchClear');
+    searchEl.oninput = () => {
+      settingsQuery = searchEl.value;
+      clearEl.hidden = !settingsQuery;
+      settingsApplySearch();
+    };
+    searchEl.onkeydown = (ev) => { if (ev.key === 'Enter') searchEl.blur(); };
+    clearEl.onclick = () => { searchEl.value = ''; searchEl.oninput(); searchEl.focus(); };
+  }
+  app.querySelectorAll('[data-set-nav]').forEach(btn => { btn.onclick = () => goSettingsPage(btn.dataset.setNav); });
+  app.querySelectorAll('[data-set-food]').forEach(btn => { btn.onclick = () => openFoodSettingsSection(btn.dataset.setFood); });
+  app.querySelectorAll('[data-set-rest]').forEach(btn => {
+    btn.onclick = async () => {
+      plan.defaultRestSeconds = btn.dataset.setRest ? Number(btn.dataset.setRest) : null;
+      await saveJSON('plan', plan);
+      renderSettings();
+    };
+  });
+  document.getElementById('setRestCustom').onclick = () => openDefaultRestCustomPrompt(() => renderSettings());
   document.getElementById('btnBack').onclick = () => history.back();
   app.querySelectorAll('[data-settingsgroup]').forEach(btn => {
     btn.onclick = () => {
@@ -1289,7 +1384,8 @@ function renderSettings(){
     };
   });
 
-  document.getElementById('homeLayoutToggle').onclick = async () => {
+  const homeLayoutToggleEl = document.getElementById('homeLayoutToggle'); // nur im Stil „Klassisch“
+  if (homeLayoutToggleEl) homeLayoutToggleEl.onclick = async () => {
     plan.homeLayoutMode = homeOnTop ? 'historyFirst' : 'default';
     await saveJSON('plan', plan);
     renderSettings();
@@ -1353,14 +1449,6 @@ function renderSettings(){
   if (trainingToolsToggleEl) trainingToolsToggleEl.onclick = async () => {
     const willBeOn = plan.trainingToolsEnabled !== true;
     plan.trainingToolsEnabled = willBeOn;
-    if (!willBeOn){
-      // Beim Ausblenden der Trainingstools auch alle darüber eingestellten,
-      // sonst unsichtbar im Hintergrund weiterlaufenden Effekte zurücksetzen — allen
-      // voran den Standard-Pausetimer (plan.defaultRestSeconds), der sonst weiterhin
-      // nach jedem abgehakten Satz automatisch eine Pause starten würde, obwohl das
-      // zugehörige Einstell-Popup (Zahnrad im Training) gar nicht mehr erreichbar ist.
-      plan.defaultRestSeconds = null;
-    }
     await saveJSON('plan', plan);
     renderSettings();
   };
@@ -1533,6 +1621,7 @@ function renderSettings(){
     // Datei auch tatsächlich irgendwo gesichert wurde, aber der beste verfügbare Anhaltspunkt.
     lastExportAt = nowISO;
     await saveJSON('lastExportAt', lastExportAt);
+    if (document.getElementById('settingsNav')) renderSettings(); // „Letzte Sicherung“ in der Übersicht
   };
   document.getElementById('btnImport').onclick = () => {
     document.getElementById('importFile').click();

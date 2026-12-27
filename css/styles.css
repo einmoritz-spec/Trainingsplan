@@ -1794,6 +1794,9 @@ html[data-theme="light"] .plan-row-edit-btn img{ filter: none; }
 }
 .progress-stat-editbtn img{ width:18px; height:18px; display:block; filter: invert(1); }
 html[data-theme="light"] .progress-stat-editbtn img{ filter: none; }
+/* Das Verlauf-Symbol ist im Original weiß (die anderen Symbole hier sind schwarz) */
+#btnBodyWeightHistory img{ filter:none; }
+html[data-theme="light"] #btnBodyWeightHistory img{ filter:invert(1); }
 /* Kompakte Checkbox-Zeile statt der zuvor genutzten großen Toggle-Switches — für Listen mit
    vielen Einträgen (bis zu 11 Statistiken) wirkten die Schalter zu klobig. Ganze Zeile tappbar,
    kleines Häkchen-Kästchen links (gleiches Muster wie .free-row-check), Rahmen färbt sich bei
@@ -3634,6 +3637,21 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .set-group > div:not(.muscle-group):not(.muscle-group-header){ padding:12px 16px; }
 .set-group > div:not(.muscle-group):not(.muscle-group-header) > .mg-name{ font-size:15px; font-weight:500; }
 .set-group .settings-row-btns .btn{ margin:0; }
+/* Titel mit kurzer Erklärung, Übersicht, Unterseiten und Suche (renderSettings(), 10-plan-settings.js) */
+.set-page[hidden], .set-page [hidden], #settingsNav[hidden], #settingsEmpty[hidden]{ display:none !important; }
+.set-text{ display:flex; flex-direction:column; gap:3px; flex:1; min-width:0; text-align:left; }
+.set-hint{ font-family:inherit; font-size:12.5px; font-weight:400; line-height:1.35; letter-spacing:0; color:var(--muted); text-transform:none; }
+.set-group .muscle-group-header{ gap:12px; }
+.set-group > .muscle-group > .muscle-group-header .mg-meta{ flex-shrink:0; max-width:42%; text-align:right; white-space:normal; line-height:1.3; }
+.set-group > .muscle-group > .muscle-group-header .mg-arrow{ flex-shrink:0; }
+.set-group .toggle-switch{ flex-shrink:0; }
+.set-group > .set-stack .set-text{ margin-bottom:12px; }
+.set-stack .mg-name{ font-size:15px; font-weight:500; }
+.set-group .settings-reset-btn{ margin:0 !important; }
+.set-value{ font-size:13.5px; color:var(--muted); }
+.set-checks{ padding:10px 16px 14px; }
+.set-search{ margin-bottom:16px; }
+.set-group > .set-first::before{ display:none; }
 
 /* ---------- Alle Einheiten v3: ruhige, flache Liste ---------- */
 .wk-hero{ background:none; border:none; padding:4px 2px 2px; }
