@@ -109,15 +109,34 @@ function allAccentSwatches(){
   return [...ACCENT_COLORS, ...favs];
 }
 
+// Jeder Stil merkt sich seine eigene Akzentfarbe (für „Weich" siehe 02b-soft-accent.js).
+function accentPlanKeys(){
+  return isSoftStyle()
+    ? { id: 'softAccentColorId', hex: 'softAccentCustomHex' }
+    : { id: 'accentColorId', hex: 'accentCustomHex' };
+}
+function defaultAccentColor(){ return isSoftStyle() ? SOFT_ACCENT_DEFAULT : ACCENT_COLORS[0]; }
+// Zur Wahl stehende App-Akzentfarben: im Stil „Weich" zusätzlich das abgestimmte Orange.
+function appAccentSwatches(){
+  return isSoftStyle() ? [SOFT_ACCENT_DEFAULT, ...allAccentSwatches()] : allAccentSwatches();
+}
+// Entfernt einen Favoriten; war er in einem der Stile gewählt, gilt dort wieder der Standard.
+function removeFavoriteAccent(hex, id){
+  plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== hex);
+  if (plan.accentColorId === id) plan.accentColorId = ACCENT_COLORS[0].id;
+  if (plan.softAccentColorId === id) plan.softAccentColorId = SOFT_ACCENT_DEFAULT.id;
+}
+
 function currentAccentColor(){
-  // Ein individuell auf der Farbpalette gewählter Ton (plan.accentColorId === 'custom')
+  // Ein individuell auf der Farbpalette gewählter Ton (accentColorId === 'custom')
   // hat Vorrang vor den festen Swatches — der Hex-Wert selbst steckt dann in
-  // plan.accentCustomHex statt in ACCENT_COLORS nachgeschlagen zu werden.
-  if (plan && plan.accentColorId === 'custom' && plan.accentCustomHex){
-    return { id: 'custom', name: 'Eigene Farbe', hex: plan.accentCustomHex };
+  // accentCustomHex statt in ACCENT_COLORS nachgeschlagen zu werden.
+  const keys = accentPlanKeys();
+  if (plan && plan[keys.id] === 'custom' && plan[keys.hex]){
+    return { id: 'custom', name: 'Eigene Farbe', hex: plan[keys.hex] };
   }
-  const id = plan && plan.accentColorId;
-  return allAccentSwatches().find(c => c.id === id) || ACCENT_COLORS[0];
+  const id = plan && plan[keys.id];
+  return appAccentSwatches().find(c => c.id === id) || defaultAccentColor();
 }
 // Eigene Hintergrundfarbe (Darstellung → Einstellungen), unabhängig von der Akzentfarbe.
 // Anders als die Akzentfarbe NICHT aus der bunten ACCENT_COLORS-Palette wählbar (knallige
@@ -445,19 +464,29 @@ function applyFontFamily(){
 
 // Stil „Weich" (Neumorphismus, css/soft.css) — als eigene Auswahl unter Einstellungen →
 // Darstellung → Stil. Das klassische Design bleibt unverändert und ist der Standard. Im Stil
-// „Weich" sind Akzent- und Hintergrundfarbe fest (Orange auf Grau, hell oder dunkel), weil
-// Licht und Schatten genau auf diese Töne abgestimmt sind; die eigenen Farben bleiben
-// gespeichert und gelten wieder, sobald man zurück auf „Klassisch" stellt.
+// „Weich" ist die Hintergrundfarbe fest (Grau, hell oder dunkel), weil Licht und Schatten genau
+// darauf abgestimmt sind; die eigene bleibt gespeichert und gilt wieder, sobald man zurück auf
+// „Klassisch" stellt. Die Akzentfarbe ist wählbar, siehe 02b-soft-accent.js.
 const SOFT_STYLE_BG = { light: '#DEE2DE', dark: '#232529' }; // = --bg in css/soft.css
 function isSoftStyle(){ return !!(plan && plan.uiStyle === 'soft'); }
 // Setzt bzw. entfernt data-style auf <html> und liefert im Stil „Weich" die Hintergrundfarbe
 // für Status-/Navigationsleiste (gleiches Format wie currentBgColor()), sonst null.
 function applySoftStyle(mode){
   const html = document.documentElement;
-  if (!isSoftStyle()){ html.removeAttribute('data-style'); return null; }
+  if (!isSoftStyle()){
+    if (html.hasAttribute('data-style')){
+      // Abstufungen von „Weich" wegräumen; --accent und Schrift gehören dann „Klassisch"
+      const keep = ['--accent', '--accent-contrast', '--accent-ink'].map(n => [n, html.style.getPropertyValue(n)]);
+      applySoftAccent(null, mode);
+      keep.forEach(([n, v]) => { if (v) html.style.setProperty(n, v); });
+      html.removeAttribute('data-style');
+    }
+    return null;
+  }
   html.setAttribute('data-style', 'soft');
   const root = html.style;
-  ['--accent', '--accent-contrast', '--bg', '--surface', '--surface-2', '--border'].forEach(v => root.removeProperty(v));
+  ['--bg', '--surface', '--surface-2', '--border'].forEach(v => root.removeProperty(v));
+  applySoftAccent(currentAccentColor().hex, mode === 'light' ? 'light' : 'dark');
   return { id: 'soft', name: 'Weich', hex: SOFT_STYLE_BG[mode === 'light' ? 'light' : 'dark'] };
 }
 // Kurzes, leichtes Vibrieren beim Antippen von Knöpfen — nur im Stil „Weich" und nur, wo das

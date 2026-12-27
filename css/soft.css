@@ -10,7 +10,7 @@
      MULDE    --press(-sm) nimmt etwas auf: Eingaben, Bilder, Kanäle, Umschalter
      SCHWEBT  --float      Dialoge, Meldungen: nur Schatten, nie Lichtkante
 
-     ORANGE = Energie. Entweder die eine wichtigste Taste einer Seite oder ein FÜLLSTAND:
+     AKZENT (Standard Orange, wählbar) = Energie. Entweder die eine wichtigste Taste einer Seite oder ein FÜLLSTAND:
      Kalorien, Wochen, Nährwerte laufen als Flüssigkeit in gefräste Kanäle.
 
    Regeln, damit es ruhig bleibt:
@@ -42,18 +42,21 @@ html[data-style="soft"]{
   --veil:rgba(74,86,79,.52);
   --groove-d:rgba(108,126,115,.30); --groove-l:rgba(255,255,255,.80);
   --tint:rgba(40,58,48,.075); --tint-hot:rgba(238,90,31,.14); --tint-gain:rgba(34,107,65,.12); --tint-loss:rgba(163,43,58,.11);
-  --thumb-on:linear-gradient(160deg,#F6DCCD 0%,#EFCDBA 100%);
+  --thumb-on:linear-gradient(160deg,var(--thumb-1) 0%,var(--thumb-2) 100%);
   --note:#1E2722; --note-text:#F3F6F3;
 
-  /* Orange: Taste und Flüssigkeit */
-  --hot:linear-gradient(180deg,#F36C31 0%,#DE4812 100%);
-  --hot-key:inset 0 1px 1px rgba(255,255,255,.42), inset 0 -2px 5px rgba(130,34,0,.24);
-  --hot-press:inset 3px 4px 9px rgba(120,32,0,.55), inset -2px -2px 5px rgba(255,190,150,.30);
+  /* Akzent: Taste und Flüssigkeit. Die Farbstufen (erste drei Zeilen) überschreibt
+     js/02b-soft-accent.js, wenn eine andere Akzentfarbe als Orange gewählt ist. */
+  --hot-1:#F36C31; --hot-2:#DE4812; --on-hot:#fff; --hot-deep:120,32,0; --hot-glint:255,190,150;
+  --liq-1:#FF9259; --liq-2:#F2632B; --liq-3:#DF4A14; --surf:#FFB48D; --calm-1:#F6BFA6; --calm-2:#EDA383;
+  --thumb-1:#F6DCCD; --thumb-2:#EFCDBA; --note-accent:#FF9A6B;
+  --hot:linear-gradient(180deg,var(--hot-1) 0%,var(--hot-2) 100%);
+  --hot-key:inset 0 1px 1px rgba(255,255,255,.42), inset 0 -2px 5px rgba(var(--hot-deep),.24);
+  --hot-press:inset 3px 4px 9px rgba(var(--hot-deep),.55), inset -2px -2px 5px rgba(var(--hot-glint),.30);
   --gloss:linear-gradient(90deg,transparent 14%,rgba(255,255,255,.42) 20%,rgba(255,255,255,.14) 32%,transparent 38%);
-  --liquid:linear-gradient(180deg,#FF9259 0%,#F2632B 45%,#DF4A14 100%);
-  --liquid-calm:linear-gradient(180deg,#F6BFA6 0%,#EDA383 100%);
-  --liquid-x:linear-gradient(180deg,rgba(255,255,255,.34) 0%,transparent 55%), linear-gradient(90deg,#FF9259 0%,#E5501A 100%);
-  --surf:#FFB48D;
+  --liquid:linear-gradient(180deg,var(--liq-1) 0%,var(--liq-2) 45%,var(--liq-3) 100%);
+  --liquid-calm:linear-gradient(180deg,var(--calm-1) 0%,var(--calm-2) 100%);
+  --liquid-x:linear-gradient(180deg,rgba(255,255,255,.34) 0%,transparent 55%), linear-gradient(90deg,var(--liq-1) 0%,var(--liq-3) 100%);
 
   --r-card:28px; --r-key:20px; --radius:20px; --gap:18px;
   --ease:cubic-bezier(.3,.7,.2,1);
@@ -77,8 +80,8 @@ html[data-style="soft"][data-theme="dark"]{
   --veil:rgba(10,11,13,.66);
   --groove-d:rgba(0,0,0,.42); --groove-l:rgba(255,255,255,.055);
   --tint:rgba(255,255,255,.07); --tint-hot:rgba(255,120,64,.16); --tint-gain:rgba(127,203,156,.14); --tint-loss:rgba(241,144,149,.14);
-  --thumb-on:linear-gradient(160deg,#54301F 0%,#40261B 100%);
-  --liquid-calm:linear-gradient(180deg,#8E4B31 0%,#6E3823 100%);
+  --thumb-1:#54301F; --thumb-2:#40261B;
+  --calm-1:#8E4B31; --calm-2:#6E3823;
   --note:#3A3D44; --note-text:#F3F4F6;
 }
 
@@ -182,8 +185,8 @@ html[data-style="soft"]{
   .toggle-knob, .pe-toggle input::after{
     top:3px; left:3px; width:24px; height:24px; background:var(--face); box-shadow:2px 2px 5px var(--dark), var(--edge); transition:transform .32s cubic-bezier(.34,1.45,.5,1);
   }
-  .toggle-switch.on, .pe-toggle input:checked{ background:var(--hot); box-shadow:inset 2px 3px 6px rgba(120,32,0,.42), inset -1px -1px 3px rgba(255,190,150,.28); }
-  .toggle-switch.on .toggle-knob, .pe-toggle input:checked::after{ transform:translateX(22px); background:#FBFBFA; box-shadow:1px 2px 5px rgba(110,30,0,.5); }
+  .toggle-switch.on, .pe-toggle input:checked{ background:var(--hot); box-shadow:inset 2px 3px 6px rgba(var(--hot-deep),.42), inset -1px -1px 3px rgba(var(--hot-glint),.28); }
+  .toggle-switch.on .toggle-knob, .pe-toggle input:checked::after{ transform:translateX(22px); background:#FBFBFA; box-shadow:1px 2px 5px rgba(var(--hot-deep),.5); }
 
   /* ---------- Auswahl-Haken ---------- */
   .stat-toggle-check, .free-row-check, .select-check{
@@ -192,7 +195,7 @@ html[data-style="soft"]{
   .stat-toggle-row.checked .stat-toggle-check, .free-row.checked .free-row-check, .select-row.checked .select-check{ background:var(--hot); box-shadow:var(--hot-key); }
   .set-check::before, .check-all-btn::before, .perf-suggest-row-confirm::before,
   :is(.stat-toggle-row.checked, .free-row.checked, .select-row.checked) :is(.stat-toggle-check, .free-row-check, .select-check)::before{
-    content:''; width:15px; height:15px; display:block; margin:auto; background:#fff;
+    content:''; width:15px; height:15px; display:block; margin:auto; background:var(--on-hot);
     -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;
             mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;
   }
@@ -203,14 +206,14 @@ html[data-style="soft"]{
   .btn-ghost{ color:var(--text); }
   .btn-danger, .settings-reset-btn, .pl-danger, .plan-edit-remove{ color:var(--loss) !important; }
   .btn.btn-primary, .btn.btn-repeat, .ft-btn-primary, .bodyweight-prompt-save, .soft-cta-main, & #btnLogBodyWeight{
-    background:var(--hot) !important; color:#fff !important; border:none !important; border-radius:999px; font-weight:600; min-height:58px;
+    background:var(--hot) !important; color:var(--on-hot) !important; border:none !important; border-radius:999px; font-weight:600; min-height:58px;
     box-shadow:-5px -5px 14px var(--lit), 7px 10px 22px var(--dark), var(--hot-key);
     transition:box-shadow .2s var(--ease), transform .2s var(--ease);
   }
   .btn.btn-primary:active, .btn.btn-repeat:active, .ft-btn-primary:active, .bodyweight-prompt-save:active, .soft-cta-main:active, & #btnLogBodyWeight:active{
     box-shadow:var(--hot-press); transform:scale(.985);
   }
-  .btn-repeat :is(img, svg){ filter:none; color:#fff; }
+  .btn-repeat :is(img, svg){ filter:none; color:var(--on-hot); }
   .btn:disabled{ opacity:.5; }
 
   /* ---------- Runde Knöpfe ---------- */
@@ -353,7 +356,7 @@ html[data-style="soft"]{
     background:linear-gradient(160deg, color-mix(in srgb,var(--day,var(--accent)) 86%,white), color-mix(in srgb,var(--day,var(--accent)) 92%,black));
     box-shadow:2px 4px 8px var(--dark), inset 0 1px 1px rgba(255,255,255,.4), inset 0 -2px 4px rgba(0,0,0,.12);
   }
-  .week-strip-day-on .week-num{ color:var(--day-fg,#fff); }
+  .week-strip-day-on .week-num{ color:var(--day-fg,var(--on-hot)); }
   .week-strip-day-today:not(.week-strip-day-on) .week-num{ color:var(--accent-ink); font-weight:700; }
   .week-strip-day-today:not(.week-strip-day-on) .week-cell{ box-shadow:inset 0 0 0 1.5px var(--accent); }
   .week-strip-day-today.week-strip-day-on .week-cell{ box-shadow:0 0 0 1.5px var(--well), 0 0 0 3px var(--accent); }
@@ -384,7 +387,7 @@ html[data-style="soft"]{
   .split-cell-label{ font-size:16px; font-weight:600; letter-spacing:-.01em; max-width:140px; }
   .split-cell-row{ gap:14px; }
   .split-cell-btn{ width:54px; height:54px; font-size:18px; font-weight:600; }
-  .split-cell-btn.split-next{ background:var(--hot); color:#fff; box-shadow:-3px -3px 8px var(--lit), 4px 5px 11px var(--dark), var(--hot-key); }
+  .split-cell-btn.split-next{ background:var(--hot); color:var(--on-hot); box-shadow:-3px -3px 8px var(--lit), 4px 5px 11px var(--dark), var(--hot-key); }
   .add-category-btn-small{ width:52px; height:52px; font-size:22px; color:var(--accent-ink); opacity:1; }
   /* eigene Kachelfarbe: ganze Kachel, Licht und Schatten aus der Farbe selbst */
   :is(.start-cell-split, .start-option).has-tile-color{
@@ -564,7 +567,7 @@ html[data-style="soft"]{
     display:flex; flex-direction:column; align-items:center; justify-content:center; isolation:isolate;
   }
   .summary-badge::before{ content:''; position:absolute; inset:13px; border-radius:50%; background:var(--liquid); z-index:-2; }
-  .summary-badge::after{ content:''; position:absolute; inset:27px; border-radius:50%; background:var(--face); box-shadow:0 3px 10px rgba(120,32,0,.42), var(--edge); z-index:-1; }
+  .summary-badge::after{ content:''; position:absolute; inset:27px; border-radius:50%; background:var(--face); box-shadow:0 3px 10px rgba(var(--hot-deep),.42), var(--edge); z-index:-1; }
   .summary-badge-number{ font-size:46px; letter-spacing:-.04em; line-height:1; color:var(--text); }
   .summary-badge-icon-img, .summary-pill-icon-img, .summary-pill-icon, .summary-row-stat-icon{ display:none; }
   .summary-badge-label{ font-size:12px; text-transform:none; letter-spacing:0; font-weight:500; margin-top:6px; }
@@ -646,7 +649,7 @@ html[data-style="soft"]{
   .time-box-rest-label{ text-transform:none; letter-spacing:0; }
   .time-box-rest-time{ color:var(--accent-ink); font-weight:600; letter-spacing:-.02em; }
   .time-box-ring rect{ stroke:var(--accent); }
-  .time-box-pause-icon{ background:var(--hot); color:#fff; }
+  .time-box-pause-icon{ background:var(--hot); color:var(--on-hot); }
   .rest-row{ max-width:230px; }
   .rest-btn{ height:36px; font-size:13px; }
 
@@ -657,7 +660,7 @@ html[data-style="soft"]{
   .thumb.active{ background:var(--thumb-on); }
   .thumb.done{ opacity:1; }
   .thumb.done .thumb-media{ opacity:.42; }
-  .thumb-check{ background:var(--hot); color:#fff; border:none; top:-5px; right:-5px; box-shadow:1px 2px 5px var(--dark); }
+  .thumb-check{ background:var(--hot); color:var(--on-hot); border:none; top:-5px; right:-5px; box-shadow:1px 2px 5px var(--dark); }
   .thumb-add{ background:var(--dip); box-shadow:var(--press-sm); color:var(--muted); }
   /* Verschieben: die Kachel hebt sich ab, darunter zeigt eine Mulde, wo sie landet. */
   .thumb-lifted{ box-shadow:0 9px 14px var(--dark), 0 2px 5px var(--dark), var(--edge); }
@@ -678,7 +681,7 @@ html[data-style="soft"]{
   .set-row.set-done input{ color:var(--muted); }
   .set-check, .check-all-btn, .perf-suggest-row-confirm{ width:32px; height:32px; font-size:0; color:transparent; }
   .set-check::before{ background:var(--muted); opacity:.55; }
-  .set-check.checked::before{ background:#fff; opacity:1; }
+  .set-check.checked::before{ background:var(--on-hot); opacity:1; }
   .set-check.checked{ background:var(--hot); box-shadow:var(--hot-press); animation:soft-press-in .38s var(--ease); }
   .check-all-btn, .perf-suggest-row-confirm{ background:var(--hot); box-shadow:-3px -3px 8px var(--lit), 4px 5px 11px var(--dark), var(--hot-key); }
   .check-all-btn:active{ box-shadow:var(--hot-press); }
@@ -854,9 +857,9 @@ html[data-style="soft"]{
     background:var(--note); color:var(--note-text); border:none; box-shadow:0 16px 36px rgba(14,22,17,.34), 0 3px 10px rgba(14,22,17,.2); border-radius:22px;
   }
   .undo-toast-text, .update-toast-text{ color:var(--note-text); font-weight:500; font-size:14px; }
-  .undo-toast-btn, .toast-undo-btn{ color:#FF9A6B; background:none; border:none; box-shadow:none; font-weight:600; }
+  .undo-toast-btn, .toast-undo-btn{ color:var(--note-accent); background:none; border:none; box-shadow:none; font-weight:600; }
   .update-toast{ left:14px; right:14px; top:calc(12px + env(safe-area-inset-top)); padding:12px 12px 12px 20px; justify-content:space-between; max-width:612px; margin:0 auto; }
-  .update-toast-btn{ background:var(--hot); color:#fff; border:none; border-radius:999px; padding:10px 16px; }
+  .update-toast-btn{ background:var(--hot); color:var(--on-hot); border:none; border-radius:999px; padding:10px 16px; }
 
   /* =======================================================================
      8. Übungsbilder

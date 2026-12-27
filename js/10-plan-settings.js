@@ -483,8 +483,11 @@ function openAccentColorPickerPrompt(tileMode, muscleGroup, onGlobalSave, bgMode
     if (isBg){
       document.documentElement.style.setProperty('--bg', hex);
     } else if (!isTile && !isMuscleGroup){
-      document.documentElement.style.setProperty('--accent', hex);
-      document.documentElement.style.setProperty('--accent-contrast', isFtAccent ? ftContrastTextColor(hex) : contrastTextColor(hex));
+      if (isSoftStyle()) applySoftAccent(hex, isFtAccent ? ftCurrentThemeMode() : currentThemeMode());
+      else {
+        document.documentElement.style.setProperty('--accent', hex);
+        document.documentElement.style.setProperty('--accent-contrast', isFtAccent ? ftContrastTextColor(hex) : contrastTextColor(hex));
+      }
     }
   }
   updateVisuals();
@@ -577,8 +580,7 @@ function openAccentColorPickerPrompt(tileMode, muscleGroup, onGlobalSave, bgMode
       if (previousBg) document.documentElement.style.setProperty('--bg', previousBg.hex);
       else document.documentElement.style.removeProperty('--bg');
     } else if (!isTile && !isMuscleGroup){
-      document.documentElement.style.setProperty('--accent', previousAccent.hex); // Vorschau zurücksetzen
-      document.documentElement.style.setProperty('--accent-contrast', contrastTextColor(previousAccent.hex));
+      applyTheme(); // Vorschau zurücksetzen
     }
     // Vorhandenen History-Eintrag wiederverwenden statt einen zweiten zu pushen — außer der
     // Eintrag wurde gerade von der Zurück-Taste verbraucht (fromBack), dann wird neu gepusht.
@@ -652,8 +654,9 @@ function openAccentColorPickerPrompt(tileMode, muscleGroup, onGlobalSave, bgMode
       ftOpenSettingsSheet();
       return;
     }
-    plan.accentColorId = 'custom';
-    plan.accentCustomHex = hsvToHex(h, s, v);
+    const accentKeys = accentPlanKeys();
+    plan[accentKeys.id] = 'custom';
+    plan[accentKeys.hex] = hsvToHex(h, s, v);
     await saveJSON('plan', plan);
     applyTheme();
     popOverlayStateIfOpen();
@@ -689,7 +692,7 @@ function wireAccentSwatchInteractions(){
 
     btn.onclick = async () => {
       if (longPressFired){ longPressFired = false; return; }
-      plan.accentColorId = btn.dataset.accentId;
+      plan[accentPlanKeys().id] = btn.dataset.accentId;
       await saveJSON('plan', plan);
       applyTheme();
       accentPickerOpen = true; // Menü bleibt nach der Auswahl offen, statt sich zu schließen
@@ -707,10 +710,7 @@ function wireAccentSwatchInteractions(){
         longPressFired = true;
         if (navigator.vibrate) navigator.vibrate(15);
         if (!await appConfirm('Diesen Favoriten entfernen?', { ok: 'Entfernen' })) { longPressFired = false; return; }
-        plan.favoriteAccentColors = favoriteAccentColors().filter(h => h !== btn.dataset.accentHex);
-        // War genau dieser Favorit gerade aktiv ausgewählt, auf den Standard zurückfallen,
-        // damit currentAccentColor() nicht auf eine nicht mehr existierende id zeigt.
-        if (plan.accentColorId === btn.dataset.accentId) plan.accentColorId = ACCENT_COLORS[0].id;
+        removeFavoriteAccent(btn.dataset.accentHex, btn.dataset.accentId);
         await saveJSON('plan', plan);
         applyTheme();
         accentPickerOpen = true;
@@ -823,7 +823,7 @@ function renderSettings(){
   // Performancemodus-Logik (siehe checkPerformanceSuggestion(), 11a-active-session.js).
   const rpeOn = rpeEnabled();
   const themeLabel = plan.themeMode === 'auto' ? 'Automatisch' : (currentThemeMode() === 'light' ? 'Hell' : 'Dunkel');
-  const darstellungBadge = isSoftStyle() ? `Weich · ${themeLabel}` : `${themeLabel} · ${currentAccentColor().name}`;
+  const darstellungBadge = isSoftStyle() ? `Weich · ${themeLabel} · ${currentAccentColor().name.replace(' (Standard)', '')}` : `${themeLabel} · ${currentAccentColor().name}`;
   const numberModeLabels = { system: 'Normale Tastatur', wheel: 'Scroll-Rad', keypad: 'Ziffernblock', combo: 'Rad + Block' };
   const zahlBadge = numberModeLabels[numberInputMode()] || '';
   const homeOnTop = homeLayoutMode() !== 'historyFirst';
@@ -871,24 +871,24 @@ function renderSettings(){
           <img src="${appSymbolUrl()}" alt="App-Symbol" width="52" height="52" style="flex-shrink:0;">
           <div style="font-size:12px; line-height:1.45; color:var(--muted);"><b style="color:var(--text);">App-Symbol</b><br>Passt sich Stil und Farbe an. Auf dem Startbildschirm wechselt es erst später, meist nach einer Rückfrage von Android.</div>
         </div>
-        <div style="display:${isSoftStyle() ? 'none' : 'block'};">
         <label style="display:block; font-size:12px; color:var(--muted); margin-bottom:10px;">Akzentfarbe</label>
         <button class="muscle-group-header" id="accentPickerToggle" type="button" style="margin-bottom:${accentPickerOpen ? '12px' : '0'};">
           <span class="mg-name" style="display:flex; align-items:center; gap:10px; font-family:inherit; font-size:14px; letter-spacing:normal;">
-            <span style="width:20px; height:20px; border-radius:7px; background:${currentAccentColor().hex}; display:inline-block; flex-shrink:0;"></span>
+            <span style="width:20px; height:20px; border-radius:7px; background:${accentDisplayHex(currentAccentColor().hex)}; display:inline-block; flex-shrink:0;"></span>
             ${currentAccentColor().name}
           </span>
           <span class="mg-meta"><span class="mg-arrow">${accentPickerOpen ? '▾' : '▸'}</span></span>
         </button>
         <div class="accent-swatch-grid" style="display:${accentPickerOpen ? 'grid' : 'none'};">
-          ${allAccentSwatches().map(c => `
-            <button class="accent-swatch ${currentAccentColor().id === c.id ? 'selected' : ''}" data-accent-id="${c.id}" data-accent-hex="${c.hex}" data-favorite="${c.isFavorite ? '1' : ''}" style="background:${c.hex};" aria-label="${c.name}"></button>
+          ${appAccentSwatches().map(c => `
+            <button class="accent-swatch ${currentAccentColor().id === c.id ? 'selected' : ''}" data-accent-id="${c.id}" data-accent-hex="${c.hex}" data-favorite="${c.isFavorite ? '1' : ''}" style="background:${accentDisplayHex(c.hex)};" aria-label="${c.name}"></button>
           `).join('')}
         </div>
         <button class="accent-custom-btn" id="accentCustomBtn" type="button" style="display:${accentPickerOpen ? 'flex' : 'none'};">
           <img class="accent-custom-btn-icon" src="${ICON_COLORWHEEL}" alt="">
           Eigene Farbe wählen
         </button>
+        <div style="display:${isSoftStyle() ? 'none' : 'block'};">
         <label style="display:block; font-size:12px; color:var(--muted); margin:18px 0 10px;">Themes</label>
         <button class="muscle-group-header" id="bgPickerToggle" type="button" style="margin-bottom:${bgPickerOpen ? '12px' : '0'};">
           <span class="mg-name" style="display:flex; align-items:center; gap:10px; font-family:inherit; font-size:14px; letter-spacing:normal;">

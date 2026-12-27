@@ -115,7 +115,7 @@ function softDialHTML(size, frac, center, sub){
   const c = size / 2, W = size * 0.085, R = size * 0.4225, f = Math.max(0, Math.min(1, frac || 0));
   const len = 2 * Math.PI * R * f;
   const ring = f > 0 ? `
-      <defs><linearGradient id="softDialGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E04A14"/><stop offset="1" stop-color="#FF9259"/></linearGradient></defs>
+      <defs><linearGradient id="softDialGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--liq-3)"/><stop offset="1" stop-color="var(--liq-1)"/></linearGradient></defs>
       <circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="url(#softDialGrad)" stroke-width="${W}" stroke-linecap="round" transform="rotate(-90 ${c} ${c})" class="soft-dial-arc" style="--len:${len.toFixed(1)}"/>` : '';
   return `<div class="soft-dial" style="width:${size}px;height:${size}px">
     <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">${ring}</svg>

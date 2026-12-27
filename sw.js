@@ -333,9 +333,10 @@
  * v208: Online-Suche: Marken als Liste lassen die Suche nicht mehr hängen, zweiter Server springt nach 2,5 s ein, Zutaten-Fenster suchen erst auf Knopfdruck.
  * v209: Latzug: Bild im Bild-Popup zeigt die Bewegung als Animation (assets/exercises/anim/, wird erst beim Ansehen geladen).
  * v210: Trainingsdetail: Datei-Export mit Pfeil nach unten, ganz rechts, leicht ausgegraut.
+ * v211: Stil „Weich“: Akzentfarbe wählbar (js/02b-soft-accent.js), App-Symbol in derselben Farbe.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v210';
+const CACHE_NAME = 'trainingsplan-cache-v211';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -347,6 +348,7 @@ const APP_SHELL = [
   './js/data/app-data.js',
   './js/01-storage.js',
   './js/02-state-theme.js',
+  './js/02b-soft-accent.js',
   './js/03-input-widgets.js',
   './js/04-utils.js',
   './js/04b-cardio.js',

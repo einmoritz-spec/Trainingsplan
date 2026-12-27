@@ -18,10 +18,10 @@ test('eigene Farben bekommen das ähnlichste Symbol, Grau behält das Original',
   assert.strictEqual(nearestSymbolId('#808080', palette), 'yellow');
 });
 
-test('jede Akzentfarbe und beide weichen Varianten haben alle Bilder', () => {
+test('jede Akzentfarbe hat in beiden Stilen alle Bilder', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'), 'utf8'));
-  const ids = [...palette.map(c => c.id).filter(id => id !== 'yellow'), 'weich-hell', 'weich-dunkel'];
-  assert.strictEqual(ids.length, 17);
+  const ids = [...palette.map(c => c.id).filter(id => id !== 'yellow'), ...['weich-hell', 'weich-dunkel'].flatMap(w => [w, ...palette.map(c => `${w}-${c.id}`)])];
+  assert.strictEqual(ids.length, 15 + 2 * 17);
   ids.forEach(id => {
     const m = manifestWithSymbol(manifest, id);
     assert.strictEqual(m.id, manifest.id);
