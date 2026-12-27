@@ -338,9 +338,10 @@
  * v211: Stil „Weich“: Akzentfarbe wählbar (js/02b-soft-accent.js), App-Symbol in derselben Farbe.
  * v212: Übungsstatistik: drei Auswertungen oben, der Rest hinter „Mehr“.
  * v213: Einstellungen: Übersicht mit Bereichen, Suche und Erklärungen, Pausentimer ohne Trainingstools.
+ * v214: Essenstracker („Weich“): fester Knopf unten mit Menü für Suche, Barcode, gespeicherte Mahlzeiten und Essensliste.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v213';
+const CACHE_NAME = 'trainingsplan-cache-v214';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

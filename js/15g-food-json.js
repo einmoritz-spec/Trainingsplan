@@ -142,7 +142,7 @@ async function ftAddFoodList(items){
     const ids = new Set(added.map(a => a.entry.id));
     added.forEach(a => { const day = ftGetDay(a.date); day[a.meal] = day[a.meal].filter(e => !ids.has(e.id)); });
     for (const iso of dates) await ftSaveDays(iso);
-    if (document.getElementById('ftFoodListBtn')) renderFoodTracker(); // nur, wenn die Tagesansicht noch offen ist
+    if (app.querySelector('.ft-day-stage')) renderFoodTracker(); // nur, wenn die Tagesansicht noch offen ist
   });
 }
 
