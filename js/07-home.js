@@ -691,12 +691,7 @@ function renderHome(){
     </div>
   `;
 
-  document.getElementById('btnStart').onclick = () => {
-    const next = isSoftStyle() ? softNextTraining() : null;
-    if (next) startSession(next.list, null, next.mode, next.variant);
-    else goStartSelect();
-  };
-  if (document.getElementById('btnSoftOther')) document.getElementById('btnSoftOther').onclick = () => goStartSelect();
+  document.getElementById('btnStart').onclick = () => goStartSelect();
   if (document.getElementById('softTodayFood')){
     document.getElementById('softTodayFood').onclick = () => ftEnsureLoaded().then(() => { ftCurrentDate = ftTodayISO(); goFoodTracker(); });
     softLoadTodayFood();
