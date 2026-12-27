@@ -14,6 +14,10 @@ const SOFT_ICON_PATHS = {
   play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/>',
   plus: '<path d="M12 6v12M6 12h12"/>',
   right: '<path d="M9.5 6l6 6-6 6"/>',
+  search: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>',
+  barcode: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12"/>',
+  bowl: '<path d="M4 11h16a8 8 0 0 1-16 0zM9 7.5c0-1.5 1.2-1.5 1.2-3M13.8 7.5c0-1.5 1.2-1.5 1.2-3"/>',
+  list: '<path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
 };
 function softIcon(name, size){
   return `<svg class="soft-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" aria-hidden="true">${SOFT_ICON_PATHS[name] || ''}</svg>`;
@@ -181,12 +185,15 @@ function softFoodMicroHTML(){
       </div>`;
   }catch(e){ return ''; }
 }
+// Fest am unteren Rand (siehe .ft-add-bar in css/soft.css), damit das Eintragen auch bei einem
+// langen Tag ohne Scrollen erreichbar ist. Liegt außerhalb von .ft-day-stage: Beim Tageswechsel
+// wandert nur der Tag, der Knopf bleibt stehen.
 function softFoodCtaHTML(){
-  return `<div class="soft-cta soft-food-cta"><button class="soft-cta-main" id="softAddFood">${softIcon('plus', 16)}<span>Lebensmittel hinzufügen</span></button></div>`;
+  return `<div class="ft-add-bar"><button class="soft-cta-main" id="softAddFood">${softIcon('plus', 16)}<span>Lebensmittel hinzufügen</span></button></div>`;
 }
 function softWireFoodExtras(){
   const add = document.getElementById('softAddFood');
-  if (add) add.onclick = () => goFtAddFood(ftCurrentMeal(ftCurrentDate) || 'snacks');
+  if (add) add.onclick = () => ftOpenAddSheet();
   document.querySelectorAll('.soft-mic-day [data-micro]').forEach(b => { b.onclick = () => goFoodMicro(b.dataset.micro); });
   const all = document.querySelector('[data-soft-micro-all]');
   if (all) all.onclick = () => goFoodStats();

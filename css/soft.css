@@ -742,7 +742,24 @@ html[data-style="soft"]{
   .soft-mic-top{ display:flex; justify-content:space-between; font-size:13px; margin-bottom:8px; }
   .soft-mic-top b{ font-weight:600; }
   .soft-mic-top b.soft-low, .ft-mic-pct.ft-mic-low, .ft-mic-pct.ft-mic-mid, .ft-mic-pct.ft-mic-high{ color:var(--accent-ink); }
-  .soft-food-cta{ margin:24px 0 0; }
+  /* Fester Eintragen-Knopf: Inhalt läuft darunter weich aus, über dem Trainings-Banner rückt er hoch */
+  .ft-add-bar{
+    position:fixed; left:0; right:0; bottom:0; z-index:20; pointer-events:none;
+    padding:30px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,transparent,var(--bg) 62%);
+  }
+  .ft-add-bar .soft-cta-main{ width:100%; max-width:604px; margin:0 auto; pointer-events:auto; }
+  & .app:has(> .ft-add-bar){ padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
+  & body:has(.ft-add-bar) :is(.toast, .undo-toast){ bottom:calc(92px + env(safe-area-inset-bottom)); }
+  & body:has(#miniPlayer:not([style*="none"])){
+    .ft-add-bar{ padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+    .app:has(> .ft-add-bar){ padding-bottom:calc(184px + env(safe-area-inset-bottom)); }
+    &:has(.ft-add-bar) :is(.toast, .undo-toast){ bottom:calc(164px + env(safe-area-inset-bottom)); }
+  }
+  .ft-add-meals button{ flex:1; padding:10px 2px; font-size:13px; }
+  .ft-add-search{ width:100%; margin:20px 0; }
+  .ft-saved-pick{ width:100%; border:none; background:none; color:var(--text); text-align:left; }
+  .ft-saved-pick :is(.result-name, .result-sub){ display:block; }
+  .ft-saved-pick .soft-ic{ color:var(--muted); }
   .ft-supp{ margin:0 0 var(--gap); padding:0; }
   .ft-supp-chip{ border-radius:999px; padding:9px 15px; color:var(--muted); }
   .ft-supp-chip.on{ background:var(--dip); box-shadow:var(--press-sm); color:var(--text); }
