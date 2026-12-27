@@ -1,4 +1,4 @@
-// Tutorialmodus (Einstellungen → Allgemein → Tutorial).
+// Tutorialmodus (Einstellungen → Daten und Hilfe → Tutorial).
 // Führt beim ersten Besuch jeder wichtigen Ansicht durch die Bedienung: das jeweilige Element
 // wird hervorgehoben (Spotlight) und eine kleine Karte erklärt es. Zwei Arten von Schritten:
 //  • Info-Schritt:     "Weiter" geht zum nächsten Schritt.
@@ -117,13 +117,12 @@ const TUTORIAL_CHAPTERS = [
     ]
   },
   {
-    id: 'settings', detect: '#tutorialToggle',
+    id: 'settings', view: 'settings', detect: '#settingsNav',
     steps: [
-      { sel: '#foodTrackerToggle', title: 'Essenstracker', text: 'Schaltet den Ernährungstracker ein – er erscheint dann oben auf der Startseite.' },
-      { sel: '#perfModeToggle', title: 'Performancemodus', text: 'Schlägt im Training automatisch vor: erst mehr Wiederholungen bis zum oberen Ende deines Bereichs, dann mehr Gewicht. Bereich und „Steigern nach“ stellst du hier ein.' },
-      { sel: '#rpeToggle', title: 'RPE', text: 'Pro Satz die gefühlte Anstrengung erfassen – fließt in die Vorschläge ein.' },
-      { sel: '#btnExport', title: 'Backup', text: 'Sichere regelmäßig deine Daten als Datei – und spiel sie bei Bedarf wieder ein.' },
-      { sel: '#tutorialToggle', title: 'Tutorial', text: 'Hier schaltest du die Tour aus – oder später wieder ein, um alles noch einmal zu sehen.' }
+      { sel: '.set-search', title: 'Suchen', text: 'Tippe ein, was du ändern willst, zum Beispiel „Pause“ oder „Farbe“. Treffer kannst du direkt umstellen.' },
+      { sel: '[data-set-nav="training"]', title: 'Training', text: 'Hier liegt unter anderem der Performancemodus: Er schlägt erst mehr Wiederholungen bis zum oberen Ende deines Bereichs vor, dann mehr Gewicht. Mit RPE erfasst du die gefühlte Anstrengung pro Satz.' },
+      { sel: '[data-set-nav="essen"]', title: 'Essen', text: 'Schaltet den Essenstracker ein. Er erscheint dann auf der Startseite.' },
+      { sel: '[data-set-nav="daten"]', title: 'Daten und Hilfe', text: 'Sichere regelmäßig deine Daten als Datei und spiel sie bei Bedarf wieder ein. Auch dieses Tutorial schaltest du hier aus oder wieder ein.' }
     ]
   },
   {

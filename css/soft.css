@@ -158,6 +158,7 @@ html[data-style="soft"]{
   .pl-search input, .ax-search input, .pe-num input, .pe-row :is(input, select), .pe-unit input, .pop-num input, .rp-date input, .ft-se-field input, .pe-name2, .pe-muscles2{
     background-color:transparent !important; box-shadow:none !important; border:none !important; border-radius:0 !important;
   }
+  .pl-search input{ background-image:none !important; }
   .pe-num:focus-within, .pl-search:focus-within, .pop-num:focus-within, .rp-date:focus-within{ box-shadow:var(--press-sm), inset 0 0 0 1.5px var(--accent); }
 
   /* ---------- Umschalter: Kanal mit gleitender Taste ---------- */
@@ -630,6 +631,10 @@ html[data-style="soft"]{
   .set-group > *, .set-group .muscle-group, .set-group > .muscle-group-header{ background-color:transparent; box-shadow:none; border:none; border-radius:0; margin:0 !important; }
   .set-group > .muscle-group:has(> .muscle-group-header:active){ background:none; box-shadow:none; }
   .set-group > * + *::before{ content:none; }
+  .set-group > .set-first{ background-image:none !important; }
+  .set-group .settings-reset-btn{ margin:0 !important; }
+  .set-group .settings-row-input{ padding:8px 14px; }
+  .set-stack .mg-name{ font-size:15px; font-weight:600; letter-spacing:-.005em; }
   .set-group > * + *{ background-size:calc(100% - 40px) 2px !important; }
   .set-group .muscle-group-header{ padding:10px 20px; min-height:62px; }
   .set-group > div:not(.muscle-group):not(.muscle-group-header){ padding:16px 20px; }

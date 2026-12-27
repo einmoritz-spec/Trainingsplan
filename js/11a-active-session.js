@@ -494,7 +494,7 @@ function autoCheckSetAfterTimer(entry, ei, si){
   if (entry.sets[si].done) return;
   entry.sets[si].done = true;
   afterSetChecked(entry, ei);
-  if (plan.trainingToolsEnabled === true && plan.defaultRestSeconds) startRest(plan.defaultRestSeconds);
+  if (plan.defaultRestSeconds) startRest(plan.defaultRestSeconds);
 }
 
 /* ---------------------------------------------------
