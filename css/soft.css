@@ -365,13 +365,6 @@ html[data-style="soft"]{
 
   .soft-cta{ display:flex; gap:16px; align-items:center; margin:6px 0 24px; }
   .soft-cta-main{ flex:1; height:62px; display:flex; align-items:center; justify-content:center; gap:10px; font-size:16.5px; letter-spacing:-.01em; }
-  .soft-today-food{ display:flex; flex-direction:column; width:100%; padding:17px 20px 20px; margin:0 0 22px; text-align:left; color:var(--text); font:inherit; }
-  .soft-today-food:active{ box-shadow:var(--press); transform:scale(.985); }
-  .soft-today-top{ display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:500; color:var(--muted); }
-  .soft-today-nums{ display:flex; justify-content:space-between; align-items:baseline; gap:12px; margin-top:7px; font-size:13.5px; color:var(--muted); }
-  .soft-today-nums b{ font-size:25px; font-weight:700; letter-spacing:-.035em; line-height:1.1; color:var(--text); margin-right:3px; }
-  .soft-today-rest{ font-weight:600; color:var(--text); white-space:nowrap; }
-  .soft-today-food .soft-bar{ margin-top:13px; }
   .soft-round-btn{ width:44px; height:44px; }
   .soft-cta-side.soft-round-btn{ width:62px; height:62px; flex:none; box-shadow:var(--raise); }
   .soft-tiles{ display:flex; gap:14px; }
