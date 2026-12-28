@@ -23,46 +23,8 @@ function softIcon(name, size){
   return `<svg class="soft-ic" width="${size || 18}" height="${size || 18}" viewBox="0 0 24 24" aria-hidden="true">${SOFT_ICON_PATHS[name] || ''}</svg>`;
 }
 
-// Texte und Füllstand der Kalorienkarte. goal darf fehlen (kein Ziel eingetragen).
-function softKcalStatus(kcal, goal){
-  const f = n => n.toLocaleString('de-DE');
-  if (!goal) return { of: 'kcal', rest: '', pct: null };
-  const left = Math.round(goal - kcal);
-  return {
-    of: `von ${f(goal)} kcal`,
-    rest: left > 0 ? `noch ${f(left)}` : left < 0 ? `${f(-left)} darüber` : 'Ziel erreicht',
-    pct: Math.max(0, Math.min(100, kcal / goal * 100)),
-  };
-}
-
-// Inhalt der Kalorienkarte. Das Essensmodul wird erst nachgeladen (softLoadTodayFood()); bis dahin
-// steht ein Platzhalter in gleicher Höhe, damit darunter nichts springt.
-function softTodayFoodInnerHTML(){
-  const loaded = isFoodTrackerDataLoaded();
-  const kcal = loaded ? ftComputeTotals(ftTodayISO()).kcal : 0;
-  const st = loaded ? softKcalStatus(kcal, ftGoals.kcal) : { of: 'kcal', rest: '', pct: 0 };
-  return `
-    <span class="soft-today-top"><span>Heute gegessen</span>${softIcon('right', 16)}</span>
-    <span class="soft-today-nums">
-      <span><b>${loaded ? kcal.toLocaleString('de-DE') : '–'}</b> ${st.of}</span>
-      <span class="soft-today-rest">${st.rest}</span>
-    </span>
-    ${st.pct === null ? '' : `<span class="soft-bar"><i style="width:${st.pct ? Math.max(4, st.pct).toFixed(1) : 0}%"></i></span>`}`;
-}
-function softRefreshTodayFood(){
-  const card = document.getElementById('softTodayFood');
-  if (card) card.innerHTML = softTodayFoodInnerHTML();
-}
-// Erst nach dem ersten Zeichnen laden, damit der App-Start nicht auf das Essensmodul wartet.
-function softLoadTodayFood(){
-  if (!document.getElementById('softTodayFood') || isFoodTrackerDataLoaded()) return;
-  setTimeout(() => ftEnsureLoaded().then(softRefreshTodayFood).catch(() => {}), 150);
-}
-// App bleibt oft über Nacht offen: beim Zurückkehren den Stand des neuen Tages zeigen.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) softRefreshTodayFood(); });
-
-// Startseite im Stil „Weich": Wochenleiste, großer Startknopf (+ = freies
-// Training), Kalorienstand, Einstiege und die letzten Einheiten. Verlauf/Mahlzeiten-Akkordeons der
+// Startseite im Stil „Weich": Begrüßung, Wochenleiste, großer Startknopf (+ = freies
+// Training), drei Einstiege und die letzten Einheiten. Verlauf/Mahlzeiten-Akkordeons der
 // klassischen Startseite entfallen hier bewusst (Einstiege stattdessen über die Kacheln).
 function softHomeHTML({ backupReminderHTML, foodOn }){
   const recent = sessions.slice().reverse().slice(0, 3);
@@ -79,7 +41,6 @@ function softHomeHTML({ backupReminderHTML, foodOn }){
         <button class="soft-cta-main" id="btnStart">${softIcon('play', 15)}<span>Training starten</span></button>
         <button class="soft-round-btn soft-cta-side" id="btnSoftFree" aria-label="Freies Training">${softIcon('plus', 20)}</button>
       </div>
-      ${foodOn ? `<button class="soft-card soft-today-food" id="softTodayFood" type="button">${softTodayFoodInnerHTML()}</button>` : ''}
       <div class="soft-tiles">
         ${tiles.map(([id, ic, label]) => `<button class="soft-tile" id="${id}">${softIcon(ic, 21)}<span>${label}</span></button>`).join('')}
         <button class="soft-tile soft-tile-icon" id="btnSettings" aria-label="Einstellungen">${softIcon('gear', 21)}</button>
