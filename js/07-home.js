@@ -486,7 +486,7 @@ function historyRowHTML(s){
     <div class="history-row${compareClass}" data-id="${s.id}" role="button" tabindex="0" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;">
       <div style="-webkit-user-select:none; user-select:none;">
         <div class="history-date" style="-webkit-user-select:none; user-select:none;">${fmtDate(s.date)}</div>
-        <div class="history-meta" style="-webkit-user-select:none; user-select:none;">${s.entries.length} Übungen · ${totalSets} Sätze</div>
+        <div class="history-meta" style="-webkit-user-select:none; user-select:none;">${s.entries.length} ${s.entries.length === 1 ? 'Übung' : 'Übungen'} · ${totalSets} Sätze</div>
       </div>
       ${freiTag}
       <div class="history-meta" style="-webkit-user-select:none; user-select:none;">${fmtDuration(s.durationSec)}</div>

@@ -254,7 +254,9 @@ function renderStatsChart(metric){
   const heroFmt = isDistance ? fmtDistanceKm : (isTime ? (v => fmtDuration(Math.round(v))) : (v => Math.round(v).toLocaleString('de-DE') + ' kg'));
   const heroValueParts = isDistance
     ? (heroSum >= 1 ? [dashFmt(heroSum, heroSum >= 10 ? 1 : 2), 'km'] : [dashFmt(Math.round(heroSum * 1000)), 'm'])
-    : isTime ? [dashFmt(heroSum / 3600, 1), 'h'] : [dashFmt(Math.round(heroSum)), 'kg'];
+    : isTime ? [dashFmt(heroSum / 3600, 1), 'h']
+    // „Weich“: ab 100 t in Tonnen, sonst rutscht die letzte Angabe allein in eine zweite Zeile
+    : isSoftStyle() && heroSum >= 100000 ? [dashFmt(heroSum / 1000, 1), 't'] : [dashFmt(Math.round(heroSum)), 'kg'];
   const heroHTML = sdHeroHTML({
     label: periodDaysHero ? (isSoftStyle() ? `Letzte ${periodDaysHero} Tage` : `${PERIOD_LABELS[statsPeriod]} · letzte ${periodDaysHero} Tage`) : 'Insgesamt',
     value: heroValueParts[0], unit: heroValueParts[1],
@@ -277,7 +279,7 @@ function renderStatsChart(metric){
     ${widgetHTML}
     ${bodyWeightTrendHTML}
     ${distanceBreakdownHTML}
-    ${groupChartsHTML ? `<div class="dash-label">Nach Muskelgruppe</div>${groupChartsHTML}` : ''}
+    ${groupChartsHTML ? `<div class="dash-label">Nach Muskelgruppe</div>${isSoftStyle() ? `<div class="ex-stats-card">${groupChartsHTML}</div>` : groupChartsHTML}` : ''}
     ${isTime ? timeDonutSectionHTML(statsPeriodToDays(statsPeriod)) : ''}
   `;
 
@@ -323,9 +325,9 @@ function renderBodyWeightChart(){
   const bwDelta = points.length > 1 ? Math.round((points[points.length - 1].value - points[0].value) * 10) / 10 : null;
   const bwColor = (typeof isSoftStyle === 'function' && isSoftStyle()) ? cssVar('--accent') : muscleGroupColor('Schultern');
   const heroHTML = sdHeroHTML({
-    label: bodyWeightChartPeriod === 'total' ? 'Aktuell' : `Aktuell · Veränderung im ${PERIOD_LABELS[bodyWeightChartPeriod]}`,
+    label: bodyWeightChartPeriod === 'total' || isSoftStyle() ? 'Aktuell' : `Aktuell · Veränderung im ${PERIOD_LABELS[bodyWeightChartPeriod]}`,
     value: current != null ? dashFmt(current, 1) : '–', unit: 'kg',
-    delta: bwDelta != null ? dashDeltaHTML(bwDelta, `${formatGermanNumber(Math.abs(bwDelta))} kg`, 'flat') : '',
+    delta: bwDelta != null ? dashDeltaHTML(bwDelta, `${formatGermanNumber(Math.abs(bwDelta))} kg${isSoftStyle() ? (bodyWeightChartPeriod === 'total' ? ' insgesamt' : ` im ${PERIOD_LABELS[bodyWeightChartPeriod]}`) : ''}`, 'flat') : '',
     smalls: pv.length ? [
       { v: dashFmt(Math.min(...pv), 1), l: 'Tief' },
       { v: dashFmt(Math.max(...pv), 1), l: 'Hoch' },
@@ -626,6 +628,49 @@ function hasAllTimeRecord(comparison){
   return Object.values(comparison).some(m => m.allTimePct !== null || m.isNewAllTime);
 }
 
+// Stil „Weich“: jede Kennzahl einmal, Bestwert und Schnitt nebeneinander (statt je einer Zeile
+// für „Max“ und „Ø“). Das Gesamtvolumen steht groß im Kopf der Karte.
+const EXERCISE_SESSION_ROWS = [
+  ['weight', 'Gewicht'], ['reps', 'Wiederholungen'], ['volume', 'Volumen je Satz'],
+  ['rm1', '1RM geschätzt'], ['rm10', '10RM geschätzt'], ['seconds', 'Haltezeit']
+];
+function exerciseSessionTableHTML({ current, comparison }, isCardio, session, img, name){
+  // Einheit klein hinter die Zahl, Tausenderpunkt auch unter 10.000
+  const val = key => {
+    const m = comparison[key];
+    if (!m || m.value === null || m.value === undefined) return '–';
+    if (!METRIC_UNITS[key]) return fmtMetricValue(key, m.value);
+    return `${m.value.toLocaleString('de-DE', { maximumFractionDigits: key === 'volume' ? 0 : 1 })}<small>${METRIC_UNITS[key]}</small>`;
+  };
+  // Höchstens eine Veränderung je Zahl: Rekord hat Vorrang vor der Steigerung zum letzten Mal.
+  const badge = key => {
+    const m = comparison[key];
+    if (!m) return '';
+    if (m.allTimePct !== null) return `<span class="xs-badge y">+${m.allTimePct} %</span>`;
+    if (m.isNewAllTime) return '<span class="xs-badge y">Neu</span>';
+    return m.lastPct !== null ? `<span class="xs-badge g">+${m.lastPct} %</span>` : '';
+  };
+  const rows = EXERCISE_SESSION_ROWS.filter(([k]) => comparison[k + 'Max']);
+  // Kardio hat immer genau einen Satz, Schnitt und Bestwert wären dieselbe Zahl.
+  const showAvg = !isCardio && rows.some(([k]) => comparison[k + 'Avg']);
+  const cell = (key, hideBadge) => `<span class="xs-val">${val(key)}${hideBadge ? '' : badge(key)}</span>`;
+  const setsText = `${current.setsCount} ${current.setsCount === 1 ? 'Satz' : 'Sätze'}`;
+  const date = new Date(session.date);
+  const dateText = date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })
+    + ' · ' + date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return `<div class="metric-card xs-card${showAvg ? '' : ' xs-single'}">
+    <div class="xs-top">
+      ${img ? `<img class="ex-session-img" src="${img}" alt="">` : `<span class="metric-card-thumb-fallback">${initials(name)}</span>`}
+      <div>
+        <div class="xs-total">${comparison.volume ? `${val('volume')}<small>bewegt</small>${badge('volume')}` : setsText}</div>
+        <div class="xs-sub">${comparison.volume ? `${setsText} · ` : ''}${dateText}</div>
+      </div>
+    </div>
+    ${showAvg ? '<div class="xs-row xs-head"><span></span><span>Bestwert</span><span>Schnitt</span></div>' : ''}
+    ${rows.map(([k, label]) => `<div class="xs-row"><span>${k === 'seconds' && isCardio ? 'Zeit' : label}</span>${cell(k + 'Max')}${showAvg ? cell(k + 'Avg', !!badge(k + 'Max')) : ''}</div>`).join('')}
+  </div>`;
+}
+
 function renderExerciseSessionDetail(sessionId, exerciseId){
   const session = sessions.find(s => s.id === sessionId);
   if (!session) return goHome(false);
@@ -671,18 +716,19 @@ function renderExerciseSessionDetail(sessionId, exerciseId){
         `;
       }).join('')}
     `;
-    bodyHTML = `<div class="metric-card">${rowsHTML}</div>`;
+    bodyHTML = isSoftStyle() ? exerciseSessionTableHTML(result, isCardioEntry, session, img, name) : `<div class="metric-card">${rowsHTML}</div>`;
   }
+  const softTable = isSoftStyle() && bodyHTML.includes('xs-card');
 
   app.innerHTML = `
-    ${sdHeaderHTML('Übungsdetail')}
-    <div class="metric-card-header">
+    ${sdHeaderHTML(softTable ? exerciseNameHTML(name) : 'Übungsdetail')}
+    ${softTable ? '' : `<div class="metric-card-header">
       ${img ? `<img class="metric-card-thumb" src="${img}" alt="">` : `<span class="metric-card-thumb-fallback">${initials(name)}</span>`}
       <div>
         <div class="metric-card-title">${name}</div>
         <div class="metric-card-subtitle">${fmtDate(session.date)}${planEx && planEx.mainMuscle ? ' · ' + planEx.mainMuscle : ''}</div>
       </div>
-    </div>
+    </div>`}
     ${bodyHTML}
   `;
 

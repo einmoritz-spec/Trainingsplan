@@ -345,9 +345,11 @@
  * v218: Essenstracker („Weich“): Supplements unter eigener Überschrift in einer Reihe.
  * v219: Trainingsplan bearbeiten: Übungen und Muskelgruppen verschieben wie im laufenden Training (Vibration, Zielmulde, Mitscrollen).
  * v220: „Weich“: lose Texte aufgeräumt (Info-Fenster, Statistik-Auswahl, Performancemodus, Trainingstools, Bewegtes Gewicht); Gewichte ohne Rechenreste.
+ * v221: „Weich“: Muskelgruppen und Lebensmittel als eine Liste je Karte, Übung einer Einheit als Tabelle, ruhigerer Monatsbericht,
+ *   ein Menü statt vier Knöpfen in der Einheit, leere Monate ohne Knöpfe; „Größte Steigerungen“ nennt jede Übung nur einmal.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v220';
+const CACHE_NAME = 'trainingsplan-cache-v221';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
