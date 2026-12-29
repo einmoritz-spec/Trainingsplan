@@ -1,18 +1,16 @@
 /*
  * Service Worker für "Trainingsplan"
- * Strategie: Network-first für den App-Shell (HTML/CSS/JS), damit Updates nach
- * einem Deploy sofort ankommen, sobald Netz verfügbar ist. Fällt nur bei
- * fehlendem Netz auf den zuletzt gecachten Stand zurück (Offline-Fähigkeit
- * bleibt erhalten). Icons/Bilder bleiben cache-first, da sie sich praktisch
- * nie ändern und so weiterhin blitzschnell laden.
+ * Strategie: Die App startet immer aus dem gespeicherten Stand (Cache), ohne auf das Netz zu
+ * warten. Neue Fassungen lädt der Browser im Hintergrund: Ändert sich diese Datei, installiert
+ * er sie, legt dabei einen vollständigen neuen Cache an und die App zeigt „Aktualisieren".
  * Alle Pfade sind relativ, damit das auch unter einem GitHub-Pages-Projektpfad
  * (https://user.github.io/repo/) funktioniert.
  *
- * WICHTIG: CACHE_NAME bei jeder inhaltlichen Änderung an sw.js selbst
- * hochzählen (v2, v3, ...) — nur dann erkennt der Browser ein Update dieser
- * Datei und installiert den neuen Service Worker (der dann automatisch alle
- * App-Shell-Dateien frisch vom Netz holt). Für Änderungen an styles.css/js/*
- * ist das dank der Network-first-Strategie unten NICHT mehr nötig.
+ * WICHTIG: Nach JEDER Änderung an einer App-Datei `node tools/offline-liste.js` ausführen.
+ * Das trägt unten Prüfsummen und Cache-Namen ein — nur dadurch ändert sich diese Datei und das
+ * Handy bekommt die Änderung. Beim Update werden nur Dateien mit neuer Prüfsumme geladen.
+ *
+ * Verlauf bis v220 (bis dahin wurde der Cache-Name von Hand hochgezählt, Network-first):
  *
  * v3: jsPDF liegt nicht mehr auf cdnjs, sondern lokal unter js/vendor/ (siehe
  * index.html) und wird wie der Rest der App-Shell vorab gecacht — der
@@ -345,11 +343,141 @@
  * v218: Essenstracker („Weich“): Supplements unter eigener Überschrift in einer Reihe.
  * v219: Trainingsplan bearbeiten: Übungen und Muskelgruppen verschieben wie im laufenden Training (Vibration, Zielmulde, Mitscrollen).
  * v220: „Weich“: lose Texte aufgeräumt (Info-Fenster, Statistik-Auswahl, Performancemodus, Trainingstools, Bewegtes Gewicht); Gewichte ohne Rechenreste.
- * v221: „Weich“: Muskelgruppen und Lebensmittel als eine Liste je Karte, Übung einer Einheit als Tabelle, ruhigerer Monatsbericht,
- *   ein Menü statt vier Knöpfen in der Einheit, leere Monate ohne Knöpfe; „Größte Steigerungen“ nennt jede Übung nur einmal.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v221';
+// <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
+const CACHE_NAME = 'trainingsplan-cache-cdc494218f43';
+const FILE_HASHES = {
+  './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
+  './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
+  './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
+  './css/styles.css': '80910b23fad64c2deb89d18964b3eff347041854ddbc22b6fad385f41636b891',
+  './css/soft.css': 'ea10b9ca61341c4f76a8797978f9de9b2f45774c5c91e9b2f9b777d34ab3ba61',
+  './js/data/app-data.js': '2567c53f5bf7d12ddafd05ae5cbe7d3f48c3b1f5e0929661faae8c9706e34eb4',
+  './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
+  './js/02-state-theme.js': '32e623d78a5e30063edb76519fb4d8341ee1cf9417a5efaa81c87806f912ef4b',
+  './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
+  './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
+  './js/04-utils.js': '3e1ea75e6008c994b56374dd641ab00568e5a744f6bbeb01f89bfd59a75eed84',
+  './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
+  './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
+  './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
+  './js/06b-dialog.js': '8952e3cd58f8617ccaf331d589ca3ab5802faf42d9fb4607b14a6a68777eb034',
+  './js/07-home.js': '7b1136ddabca6b1e2a9073c5e3badf92ae37807cee252cdc1c5eb3bdc36fb62a',
+  './js/08a-stats-progress-charts.js': 'aeba28c424be575044eddbb45d6b48c810477f0c78f843a4c3a8dbc6fcffbd41',
+  './js/08b-stats-muscle-balance.js': '6de09f89e39c7b10d2d873971aeed7659c11e57e3712eaa1a35eb5aa502a7406',
+  './js/08c-stats-progress-list.js': '28e55000a80b3ec4316ada97e7bee5e98ec06bc210cb1c9dacad2b5b5c35525e',
+  './js/08d-stats-dashboard.js': 'bb5d0c2c1cd2cf17b6c88ee21959ff6e54318a04f16b37cde8b981e5604a7bdc',
+  './js/08e-stats-dashboard-food.js': 'ff30d1c49d43303d7c47d78d48adfa83b4e5b57a08109d8f0a18fb17b2ea4c0e',
+  './js/08f-stats-detail-ui.js': 'fcf667cc1189fdbae80c452dbe5d1126d7d591c0e7bbfac3dc71a76d3ab55a60',
+  './js/08g-stats-cardio.js': '19cd0633aa1cdd85663846c5be31ad059eaacfd473818ddae9405e6999197371',
+  './js/09a-start-select.js': '465ec382307a698bd956253c978b5e32366b99c326bf7b9a729e477aceeed380',
+  './js/09b-start-select-mode-settings.js': '16d94ac74eb8ad7831487d67d1a9fc4024f2261c69d415011967bf86f35d0439',
+  './js/09c-start-select-tiles.js': 'ce842f5ae4939737e92cc24e0341fc258eec4787a84b3ff363c4ce70c84393bd',
+  './js/10-plan-settings.js': 'dfc244eb7c9a124e059efa8348240019914ea1c66001c6d0fb603463867d0ffa',
+  './js/11a-active-session.js': '9a921ac9713632dcf5fb993cbec29a0879763cdeb65c3bbc56788702b2cff283',
+  './js/11b-active-session-render.js': '1617840c268d7e14d85f21a4e6507ab078c3138baf821d27eb848e9a30dffde6',
+  './js/11c-active-session-rest.js': '0b764b548f4c16dd5661186ba178cbc7562e2a1961885a2892062e8fc3f0a26e',
+  './js/12-session-summary.js': 'e133e42139304a32f37fb0c07fbac233ac08bafc3f1f6175ee1836845cce0fc9',
+  './js/13-session-detail-pdf.js': '252d42f7a49a0a981f7e61e2ca5be65d5590d06a5ab3ae7fcfe9997c3c56e432',
+  './js/data/food-data.js': '3048692cad36ab83f958365a0be0a18db91e1a3706346563fe86102d72aeadfc',
+  './js/15a-food-core.js': '020e5e1086865cd30cb21c0edc7ace7165ae5a7e0f8262eb44701d6c068c900f',
+  './js/15b-food-day.js': '7dc771b544d8795dbb04140eb84ddf98ebfef57d199fdd845ddf8d5b130bb8b2',
+  './js/15c-food-add.js': '3b9e0869493839222b7cbb58d296e5723879382fcb00de93d51eb8cd21f4326e',
+  './js/15d-food-stats.js': '42eaa688bba9d03f9ec0f17e9c9ef1586d541a7e9176785c0b706ab2e7a80198',
+  './js/data/micro-data.js': '10018e47c2038a0e1dd02b23e945a7e17d2ec89929fd21001eab0a8a3685c4d9',
+  './js/15e-food-micros.js': '5f7f4280812af9e71c5386d43f458555a16062b01c527f914e415c60e7f44579',
+  './js/15f-food-supplements.js': 'abe82517a302dcffe8eb20731831ee81fbcd1ee0af80aab1358a6792149103a6',
+  './js/15g-food-json.js': '0433cb6002fcd3eb3d45d1dd5dae8062452b6712fb7856325de4395ef754e226',
+  './js/15h-food-photo.js': '18d45e943aa99a0a7e094d96fb849b71d48fece33881949a9c911e4f3defd1ce',
+  './js/16-period-pdf.js': '705bf651297ed71ee32ac5b00b8a198b52871c0cc0a24d272d9a4d402432c3aa',
+  './js/14-app-init.js': '6f714fce230aff2c6f719290f2b839c73f58d0860cc43071a62602d3e3bef719',
+  './js/17-tutorial.js': 'a91028f5c724fc4c73e6e52dec43c52181b1d56be22eb79d57ff46e20b282ec1',
+  './js/18-stats-report-pdf.js': '4a8a1cc8bb3872810e6b8b876a051578dd06c0ed46ac88674d040b0797f4d2e5',
+  './js/19-pdf-documents.js': '1c97fd473f79e6734bbb68d4381b95bb8eb4eea8b900e947baf1515a5b72f0ee',
+  './js/20-installhinweis.js': '418a3cabcf8680b6cd8836fcfe4929291691ce9609e23b37f2c847f6a8228790',
+  './js/21-soft-ui.js': 'd480100a568ed108055ad25e8873f6ed23daac68918d4fa501cbcdb2fc12d0eb',
+  './js/22-gyms.js': '4f673b29db9cc72615c9f4ac112546be4b7c631eba5e420fb176edf1add72d1c',
+  './js/23-app-symbol.js': 'e8d96b47320b1570909be88b84c43985a03d6730c790ca9cc7ff2d321253cc52',
+  './js/vendor/jspdf.umd.min.js': '98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875',
+  './assets/icons/favicon.png': 'c40d5e0be9ea181540d6bfcedabc0f0b92f11f6fdc3873e6eb8051a7fcc83495',
+  './assets/icons/apple-touch-icon.png': 'ffeef8b5217227e4833ade47f49e959f0358fac7b55fd26c41b7364d376a5650',
+  './assets/icons/icon-192.png': '12aa69e13b8c7f8c616e3de8f1aedbaf86794ea1d3d0d4ee7499a6c9ce5c7e3d',
+  './assets/icons/icon-512.png': 'fada0778106541e81a891d30c432357fc592897e2b47a5e85a6e40ed2a5d1c6b',
+  './assets/icons/icon-512-maskable.png': '37e87664ae29d3fe4fcfd589ce87a4bd4e6477f4b7733f763d02191f5a9f8e76',
+  './assets/icons/fork-knife.png': 'f0a9cc2204d6a548195032a58e8e2f2cbd072be07bf91169405e226cbfd9d08c',
+  './assets/exercises/e1.webp': 'c70445c2e5846c646cca7ae53bd67ca941d1db00ba7334ff3c4d6d40fc0f2135',
+  './assets/exercises/e2.webp': '4eb26a005d79328d42073cafd5b20db9c030cc9045dc91d6505dc56540a498f1',
+  './assets/exercises/e3.webp': '637ec033ae5dd2d59b8da702cdb62dfa7c8ab4f6f2d1340d4a187f9e7c31d85a',
+  './assets/exercises/e4.webp': '45bb80f4adb8b7f4bebab05cc47ecaa781f700f91f490c7ed078f09e6a706852',
+  './assets/exercises/e5.webp': '73b3f9a3ed874c8a374eec338e37795e5c2c76578aaeb7e3b2ffc67919b9f24f',
+  './assets/exercises/e6.webp': 'c96e7dece1afac32ac43f8b4c1f821f827c1fbcc2132a4a2f4da398343120aca',
+  './assets/exercises/e7.webp': '2591618fc9311c1f3d90addf16aa16af05f03ba75028e0df949a589d01bafe6b',
+  './assets/exercises/e8.webp': '2e8769e4caa9fce5715eea7dc26c4830942ebd9f8a9dd046c51c1f8175734a10',
+  './assets/exercises/e9.webp': '2f3afd5d3fbbd48b09cd2eb88c04673bc941164975603ffa285180c027d45323',
+  './assets/exercises/e10.webp': '376fbb9a28b3e566e60e2ac08d4cf13850662f760c5a47074caa0ab3eea67fc2',
+  './assets/exercises/e11.webp': '44200d1f62a1bb44f1a545881a50210b295b8584231f12176453f4d6008905a2',
+  './assets/exercises/e12.webp': 'fe07000d07d0bdd4ce4fbb570d0ae6c828392610b4d719b52e1c25e34ac51463',
+  './assets/exercises/e13.webp': '3a49f2192ecf6207485bf05deb3bfbf66cac2e258d284ae0ad3fc1e75e1aae69',
+  './assets/exercises/e14.webp': '10c260bc0206b990205535efb71c053286831143995fe7a0abafc76ff2fa88f6',
+  './assets/exercises/e15.webp': '09234a1a5ab57efa8f4e9777506d5df313265b1e8d7a44fd24778e05f2d77a4b',
+  './assets/exercises/e16.webp': '2e70f8fb659ca5516d6ffca04497bba64bf9fccd0f1b8297cae76cafb40859b0',
+  './assets/exercises/e17.webp': '719173ee327f1729d64bb50f7ecf2336d093237c1bb9bee8d303bcea337533de',
+  './assets/exercises/e18.webp': '3f2766e875ef5dab50c4acdacd8e14d42c6e44f5d7e331a5dd19bfac77bb4cd0',
+  './assets/exercises/e19.webp': '16195be547f1bf160c735f9e4a9a18d41ae6dcca4822ab8aab81d7fc770a9749',
+  './assets/exercises/e20.webp': '1cbe0df0c551dc5e7e243d7076c0062370d8847580040644b88498c273d87208',
+  './assets/exercises/e21.webp': '5776528843574ff474eecde0a186393bc900e2ad99a7561080a77c5c7625799d',
+  './assets/exercises/e26.webp': 'b4b16f6080dc13fa41f4894268bef04d939f5fcceea9a1c7e1e856406d78e268',
+  './assets/exercises/e28.webp': '9d80b83108d4b5ddf4c4144500fe06435b8267440e4186d2626fae609e257237',
+  './assets/exercises/e30.webp': '2ed40dea84647f9cdd2a2cde2e3f94eb482a4ba054d9f8f09fcb405c8d1c9a55',
+  './assets/exercises/e78.webp': '535e7fb00b29c40afe45fab1201c20c3a7ef2b7d123a505f7e8b576c49adf430',
+  './assets/exercises/e79.webp': 'c8a95c06062bf2343fa1b705e3fafee7ed953f94db28c4af9c7fa78d3c2bbf8c',
+  './assets/exercises/e80.webp': '02a48512f957243776a04db993097bf67d50613a806a673a1779d513d79b6b5a',
+  './assets/exercises/e81.webp': 'cd66fca9f8e66706180a3183e2513659f3f81de8692282323393e596834634a7',
+  './assets/exercises/e82.webp': 'cd9c98e5051475044f3b1865ca7014392bc1c5edfe498d0c7d9b67dd8f8704b0',
+  './assets/exercises/e83.webp': '79f67326430c17eb116eed7b5f8f26d8add6ddbe0e7aa9443ad486c35ffc3780',
+  './assets/exercises/e84.webp': '14bfa0d80754afd9da271e2281fe51f00cb0f48f56fd04da77e69b7c04f27e15',
+  './assets/exercises/e85.webp': '96c760a2cf636dc90b8bc4f7be058cafc931b503224c089b9c7d2203b4e3643e',
+  './assets/exercises/e86.webp': 'bc6a7f2dcecc672145a46e03d06d0453de0a8f24ea9904a5b0e2c528e5982048',
+  './assets/exercises/e87.webp': '9c02eb0c8ce0a6069aa9f3bcefeb1a4558afc46bc882a7bc5a81a176afd8ec19',
+  './assets/exercises/e88.webp': 'cbfb2a86bb9cb88b011c3d4c35f680691f82a5f6b44858f30adac9ca0372300a',
+  './assets/exercises/e89.webp': '3c0c79d6a73719ab5fcd5f663906e5fb974f02ab94ab975442d32a5e2bc27513',
+  './assets/exercises/e90.webp': 'a2e24d0aed39939c3100cccb5c182e20cb21b12e2fbdc9436f8b2c1fb4b262f3',
+  './assets/exercises/e91.webp': '12ae95157e2a0a6a0e25c3f626f6c4baff732ea22c9a06158f15367e8e13d8d0',
+  './assets/exercises/e92.webp': 'e276773e7b51915746aa56d14fe7f26d479fc27c8a4630c8620e0835dae7539f',
+  './assets/exercises/e93.webp': 'c09b00d1b9cbcf9bf672b722551d6b347380fcb28125fbe241ae0170753f48d5',
+  './assets/exercises/e94.webp': 'c58fcd3baa8c88ebf1cbf98adb64b3238351b76ed19eb0b3d104f52c94e8a057',
+  './assets/exercises/e95.webp': '57fc0289583d81030eeb634da353244c2350950e128b7b561e607cd9efa0e60d',
+  './assets/exercises/e96.webp': '8d8d13a0d9c6818eb4ccf1a38c3a8d4c0c22342ebbcaaa4cb9c7aed84cdfe7af',
+  './assets/exercises/e97.webp': 'ff911e19669ea343d0f062e4ce4b357c8f6aaed9336864b997ce999d7c61d556',
+  './assets/exercises/e98.webp': '8761609f99025953fd69fe41c3f71aa2a243152ba00e430170d49c8f502bfb12',
+  './assets/exercises/e100.webp': '238d5860c6467b0b40acc13f6dad6acde3c20db1447ff93efacd9646d856c7d0',
+  './assets/exercises/e101.webp': '6204811e2934acc50c1ddcff292d7e066b005d33dc599b3457aff46ad099ace1',
+  './assets/exercises/e102.webp': 'ef069f2efc312bbb712af98047e607cc582f28e0566d16a6ec550af6c623710b',
+  './assets/exercises/e103.webp': 'd1ac2f971c0c5f82ad6ca54168f6a7d49912af500e47fc48d6de0e3c1460fb32',
+  './assets/exercises/e104.webp': 'b2b10a10f8270fbaf408fd90f8406a65014edee5025f5485582668c517a1325b',
+  './assets/exercises/e105.webp': '2df7b35208493122a804183a5e486fb6d8df36cbcb14a02c1744cb0da05e4cf2',
+  './assets/exercises/e106.webp': 'daa3ff7ab89ad6534952ac7cbbb9e835f44bfa84627a8522ceba147faff1d44b',
+  './assets/exercises/e35.webp': '23ff1750b6aa3c88183f82cadc8430d6429904e2bbd34a0b6b20ce86ac138f76',
+  './assets/exercises/e38.webp': '03ae6f7b1c8af36ee16d7a5a727a50e609d54fb45f8e77564cb288d7ff2d4442',
+  './assets/exercises/e41.webp': '114d520168c55b20ad1616d55183c303087b7bc7b6037941b1ca70ec4ef45cec',
+  './assets/exercises/e45.webp': '9f098d5adcacb5410cef0046b5eda67bb7f15688f8fd7841405cbac0ed892ffe',
+  './assets/exercises/e47.webp': 'be2edec0ad1ab7dc387694a66530b2d425a9f66834527c89eb69703154c17215',
+  './assets/exercises/e52.webp': '4a179f3113a00282b047fe91c8a33e01ab0964ae9a3c417264e4cceff6ea3f8f',
+  './assets/exercises/e53.webp': 'b254bdd3aeca85bd96189480efb0a491e76090778d58587c6757d928c0d392f9',
+  './assets/exercises/e54.webp': '8731c4f2b12db8e51dc5dcd05c27ddc9733fc9abd2208fe9ac17698cdcbea39d',
+  './assets/exercises/e60.webp': 'f9b73f85101165968cef96dc75779d06b2f6f25615d2e45e7c8a871c683381cc',
+  './assets/exercises/e61.webp': 'e5d7318b04576924bc07574b87de330c92daa01f7d3f269af78adeac0c6e6f09',
+  './assets/exercises/e62.webp': '01cafe0758b971867139eb9b8eb7c5ced07d003c4b3e67bde4c2095b16b40b16',
+  './assets/exercises/e66.webp': 'a3c1b942f9165ef78fdf7607c17975f4b4462cde63c168982ef39b6fd9938890',
+  './assets/exercises/e69.webp': 'b00c89023f8ad051deaa91719cf5935f95d29e2f46aace3e1d99f54d5e411f8a',
+  './assets/exercises/e71.webp': '09dd218565ffcd0fe4b8b995651bd35cf4678998c1f440c085be789dd3a8e860',
+  './assets/exercises/e72.webp': '919302a8555068fc1ce50b84d06cbd61c9c54deef6c54d46bb355f922868bf2b',
+  './assets/exercises/e73.webp': '2409756989174d992e63300e6665bdc062c1d6d24f1277bb9f65dd64440f5811',
+  './assets/exercises/e76.webp': '454fc41be1592f05aa5b6af005f987102df4b6fc74f50aa9d18712af6b943472',
+  './assets/exercises/e77.webp': '96a4909d2ca57d3ea0759353533af489c3fcf5dbbcd1471630fe56eb8586b404',
+};
+// </Prüfsummen>
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
@@ -536,7 +664,7 @@ function manifestWithSymbol(manifest, id){
   };
 }
 async function respondWithManifest(event){
-  const res = await networkFirst(event).catch(() => null);
+  const res = await shellFirst(event, './manifest.json').catch(() => null);
   if (!res || !res.ok) return res || Response.error();
   const id = await readAppSymbolId();
   if (!id) return res;
@@ -558,10 +686,29 @@ async function respondWithManifest(event){
 const CORE_FILES = APP_SHELL.filter((url) => !isCacheFirstAsset(new URL(url, self.location.href)));
 const IMAGE_FILES = APP_SHELL.filter((url) => isCacheFirstAsset(new URL(url, self.location.href)));
 
+async function sha256(res){
+  const hash = await crypto.subtle.digest('SHA-256', await res.arrayBuffer());
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Unveränderte Dateien aus einem vorhandenen Cache übernehmen statt sie neu zu laden. Verglichen
+// wird der tatsächliche Inhalt, eine alte Fassung kann so nicht durchrutschen.
+async function reuseStored(cache, url){
+  for (const key of await caches.keys()){
+    if (key === FONT_CACHE_NAME) continue;
+    const stored = await (await caches.open(key)).match(url);
+    if (!stored || await sha256(stored.clone()) !== FILE_HASHES[url]) continue;
+    if (key !== CACHE_NAME) await cache.put(url, stored);
+    return true;
+  }
+  return false;
+}
+
 // cache:'reload' umgeht den HTTP-Cache des Browsers – sonst kann beim Update eine alte Fassung
 // einer Datei (z. B. ein ersetztes Übungsbild) im neuen Cache landen.
 // Ergebnis: true = gespeichert, false = Datei gibt es nicht (404); sonst Fehler.
 async function precache(cache, url){
+  if (await reuseStored(cache, url)) return true;
   const res = await fetch(new Request(url, { cache: 'reload' }));
   if (res.status === 404) return false;
   if (!isCacheableResponse(res)) throw new Error(`${url}: Status ${res.status}`);
@@ -614,6 +761,18 @@ async function matchCached(request){
   return (await cache.match(request)) || caches.match(request);
 }
 
+// Dateien der App: sofort aus dem Cache dieser Version. Das Netz ist nur gefragt, wenn dort
+// etwas fehlt. Bewusst kein Nachladen einzelner Dateien im Hintergrund — sonst mischen sich alte
+// und neue Skripte. Neue Fassungen kommen immer vollständig über die Installation oben.
+const CORE_BY_HREF = new Map(CORE_FILES.map((url) => [new URL(url, self.location.href).href, url]));
+function shellUrlFor(url){
+  return CORE_BY_HREF.get(url.origin + url.pathname); // ohne ?shortcut=… / ?resume=…
+}
+async function shellFirst(event, shellUrl){
+  const cached = await (await caches.open(CACHE_NAME)).match(shellUrl);
+  return cached || networkFirst(event);
+}
+
 // Ein Netz, das zwar "da" ist, aber nicht antwortet (Funkloch, Studio-WLAN), lässt fetch()
 // minutenlang hängen, ohne zu scheitern. Deshalb nur kurz warten und dann den gespeicherten
 // Stand nehmen. Nach einem Zeitlimit gehen weitere Anfragen kurz direkt an den Cache, sonst
@@ -652,10 +811,9 @@ async function networkFirst(event){
 //   ändert sich praktisch nie, muss also nicht bei jedem Laden neu vom Netz
 //   geholt werden, und bleibt so garantiert offline verfügbar.
 // - Icons/Bilder: Cache-first (unverändert, für Geschwindigkeit + Offline).
-// - Alles andere (HTML/CSS/JS): Network-first, damit ein neues Deploy sofort
-//   sichtbar wird, sobald Netz da ist — nur ohne Netz greift der zuletzt
-//   gecachte Stand (Offline-Fallback, inkl. index.html bei Navigationen). „Ohne Netz" heißt
-//   auch: keine Antwort innerhalb von NETWORK_TIMEOUT_MS, siehe networkFirst().
+// - Dateien der App (HTML/CSS/JS aus APP_SHELL): sofort aus dem Cache, siehe shellFirst().
+// - Alles andere: Network-first; ohne Netz oder ohne Antwort innerhalb von NETWORK_TIMEOUT_MS
+//   der gespeicherte Stand, siehe networkFirst().
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -712,7 +870,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(networkFirst(event));
+  const shellUrl = shellUrlFor(url);
+  event.respondWith(shellUrl ? shellFirst(event, shellUrl) : networkFirst(event));
 });
 
 /* ---------------------------------------------------

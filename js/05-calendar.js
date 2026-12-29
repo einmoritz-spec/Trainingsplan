@@ -126,12 +126,23 @@ function goMonthOverviewMonthOffset(offset){
   return { year: d.getFullYear(), month: d.getMonth() };
 }
 
+// Trainings nach Tag ('2026-11-29', Monat ab 0 gezählt) und die Farben der Übersicht, einmal je
+// Aufbau der Seite — sonst liefe für jeden Kalendertag eine Schleife über alle Trainings.
+let monthOverviewIndex = null;
+function buildMonthOverviewIndex(){
+  const byDay = new Map();
+  sessions.forEach(s => {
+    const sd = new Date(s.date);
+    const key = `${sd.getFullYear()}-${sd.getMonth()}-${sd.getDate()}`;
+    if (byDay.has(key)) byDay.get(key).push(s); else byDay.set(key, [s]);
+  });
+  const colors = {};
+  return { byDay, color: name => colors[name] || (colors[name] = cssVar(name)) };
+}
+
 function monthOverviewDayMarker(year, month, day){
   const d = new Date(year, month, day);
-  const sessionsOnDay = sessions.filter(s => {
-    const sd = new Date(s.date);
-    return sd.getFullYear() === d.getFullYear() && sd.getMonth() === d.getMonth() && sd.getDate() === d.getDate();
-  });
+  const sessionsOnDay = monthOverviewIndex.byDay.get(`${year}-${month}-${day}`) || [];
   let color = null;
   if (sessionsOnDay.length){
     const last = sessionsOnDay[sessionsOnDay.length - 1];
@@ -139,9 +150,9 @@ function monthOverviewDayMarker(year, month, day){
     // Stil „Weich“: ohne eigene Kachelfarbe trotzdem nach Trainingsart unterscheiden
     // (Oberkörper Orange, Unterkörper Graphit/Hellgrau, alles andere neutral)
     const softFallback = (typeof isSoftStyle === 'function' && isSoftStyle())
-      ? cssVar(last.mode === 'oberkoerper' ? '--mg-1' : last.mode === 'unterkoerper' ? '--mg-4' : '--mg-5')
+      ? monthOverviewIndex.color(last.mode === 'oberkoerper' ? '--mg-1' : last.mode === 'unterkoerper' ? '--mg-4' : '--mg-5')
       : null;
-    color = tileColor ? tileColor.hex : (softFallback || cssVar('--accent'));
+    color = tileColor ? tileColor.hex : (softFallback || monthOverviewIndex.color('--accent'));
   }
   const today = new Date();
   today.setHours(0,0,0,0);
@@ -597,9 +608,9 @@ function openSessionExclusionPrompt(session, onDone){
 // 12 Monate) — erscheint oben in der Monatsübersicht, aber erst sobald das jeweilige Jahr
 // tatsächlich vorbei ist (year < aktuelles Jahr), und nur wenn in diesem Jahr überhaupt
 // trainiert wurde. Klappt rein clientseitig auf/zu (kein Re-Render), damit der bereits per
-// Infinite-Scroll geladene Monatsverlauf darunter erhalten bleibt.
+// Infinite-Scroll geladene Monatsverlauf darunter erhalten bleibt. Die Monate selbst entstehen
+// erst beim ersten Aufklappen (fillYearAccordion()), sonst bremsen sie das Öffnen der Seite.
 function yearAccordionHTML(year){
-  const monthsHTML = Array.from({ length: 12 }, (_, m) => monthOverviewBlockHTML(year, m)).join('');
   return `
     <div class="muscle-group month-overview-year-accordion">
       <button class="muscle-group-header" data-year-accordion="${year}" type="button" aria-expanded="false">
@@ -607,16 +618,40 @@ function yearAccordionHTML(year){
         <span class="mg-meta"><span class="mg-arrow">▸</span></span>
       </button>
       <div class="muscle-group-body" style="display:none; padding:0;">
-        ${monthsHTML}
       </div>
     </div>
   `;
+}
+
+function fillYearAccordion(body, year){
+  body.innerHTML = Array.from({ length: 12 }, (_, m) => monthOverviewBlockHTML(year, m)).join('');
+  body.querySelectorAll('[data-day-popup]').forEach(btn => {
+    btn.onclick = () => {
+      const [y, m, d] = btn.dataset.dayPopup.split('-').map(Number);
+      openDayTrainingPopup(y, m, d);
+    };
+  });
+  body.querySelectorAll('[data-report-month]').forEach(btn => {
+    btn.onclick = () => {
+      const [y, m] = btn.dataset.reportMonth.split('-').map(Number);
+      goMonthReport(y, m);
+    };
+  });
+  // Die Monate abgeschlossener Jahre stecken in den Akkordeons und laufen NICHT durch
+  // appendMonthOverviewMonth() — ihr PDF-Button muss deshalb hier separat verdrahtet werden.
+  body.querySelectorAll('[data-pdf-month]').forEach(btn => {
+    btn.onclick = () => {
+      const [y, m] = btn.dataset.pdfMonth.split('-').map(Number);
+      ensurePeriodPdfLoaded().then(() => openPeriodExportPopup('training', y, m));
+    };
+  });
 }
 
 function renderMonthOverview(){
   const now = new Date();
   monthOverviewBase = { year: now.getFullYear(), month: now.getMonth() };
   monthOverviewNextOffset = 1;
+  monthOverviewIndex = buildMonthOverviewIndex();
 
   if (monthOverviewObserver){ monthOverviewObserver.disconnect(); monthOverviewObserver = null; }
 
@@ -642,32 +677,12 @@ function renderMonthOverview(){
       const body = btn.parentElement.querySelector('.muscle-group-body');
       const arrow = btn.querySelector('.mg-arrow');
       const isOpen = body.style.display !== 'none';
+      if (!isOpen && !body.childElementCount) fillYearAccordion(body, Number(btn.dataset.yearAccordion));
       body.style.display = isOpen ? 'none' : 'block';
       arrow.textContent = isOpen ? '▸' : '▾';
       btn.setAttribute('aria-expanded', String(!isOpen));
     };
   });
-  app.querySelectorAll('.month-overview-year-accordion [data-day-popup]').forEach(btn => {
-    btn.onclick = () => {
-      const [y, m, d] = btn.dataset.dayPopup.split('-').map(Number);
-      openDayTrainingPopup(y, m, d);
-    };
-  });
-  app.querySelectorAll('.month-overview-year-accordion [data-report-month]').forEach(btn => {
-    btn.onclick = () => {
-      const [y, m] = btn.dataset.reportMonth.split('-').map(Number);
-      goMonthReport(y, m);
-    };
-  });
-  // Die Monate abgeschlossener Jahre stecken in den Akkordeons und laufen NICHT durch
-  // appendMonthOverviewMonth() — ihr PDF-Button muss deshalb hier separat verdrahtet werden.
-  app.querySelectorAll('.month-overview-year-accordion [data-pdf-month]').forEach(btn => {
-    btn.onclick = () => {
-      const [y, m] = btn.dataset.pdfMonth.split('-').map(Number);
-      ensurePeriodPdfLoaded().then(() => openPeriodExportPopup('training', y, m));
-    };
-  });
-
   // WICHTIG (Bugfix "startet ganz unten"): Zuerst wird NUR der aktuelle Monat plus drei
   // Folgemonate gerendert, und die Seite auf 0 gescrollt. Der aktuelle Monat steht damit
   // garantiert oben — ohne jede Positionsberechnung, die danebengehen kann.

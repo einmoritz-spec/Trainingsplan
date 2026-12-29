@@ -2,12 +2,12 @@
    Utils
 --------------------------------------------------- */
 // Diagnose-Stempel: wird unten in den Einstellungen angezeigt (renderSettings()) und macht
-// sichtbar, welche Code-Version wirklich läuft. Bei einer PWA bedient der Service Worker
-// (sw.js, Cache-First) nach einem Update oft noch mehrere Starts lang die ALTE Fassung —
+// sichtbar, welche Code-Version wirklich läuft. Die App startet aus dem Speicher
+// des Service Workers (sw.js) und zeigt eine neue Fassung erst nach deren Installation —
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
-// und wird bei jeder Auslieferung zusammen mit CACHE_NAME in sw.js neu gesetzt.
-const BUILD_STAMP = '29.12.26, 13:45';
+// und wird von tools/offline-liste.js zusammen mit den Prüfsummen in sw.js neu gesetzt.
+const BUILD_STAMP = '29.12.26, 14:13';
 
 /* ---------------------------------------------------
    HTML-Escaping
@@ -892,10 +892,7 @@ function validateFullExportPayload(data){
    Ablauf von runHardUpdate():
      1. Backup: kompletter Datenexport wird automatisch als JSON heruntergeladen,
         BEVOR irgendetwas angefasst wird. Reine Sicherheitsnetz-Maßnahme.
-     2. HTTP-Cache des Browsers umgehen: jede App-Shell-Datei einmal mit
-        {cache:'reload'} nachladen — ein location.reload() allein könnte JS/CSS je
-        nach Cache-Control-Header von GitHub Pages (max-age) noch alt bedienen.
-     3. Neu laden. Der neue Service Worker ist zu diesem Zeitpunkt schon fertig
+     2. Neu laden. Der neue Service Worker ist zu diesem Zeitpunkt schon fertig
         installiert (vorher erscheint das Banner nicht).
 
    Service Worker und Cache Storage bleiben bestehen, damit die App auch dann
@@ -934,23 +931,6 @@ async function exportAllDataToFile(filePrefix){
   return nowISO;
 }
 
-// Liste der eigenen App-Shell-Dateien, direkt aus dem DOM abgeleitet statt als zweite,
-// pflegebedürftige Kopie der APP_SHELL-Liste aus sw.js. Cross-Origin-Ressourcen (Google
-// Fonts) bleiben außen vor — die ändern sich nicht und ein {cache:'reload'} darauf würde
-// bei fehlgeschlagenem CORS nur unnötig Fehler produzieren.
-function appShellUrlsFromDocument(){
-  const urls = ['./', 'index.html', 'manifest.json'];
-  document.querySelectorAll('script[src]').forEach(el => {
-    const src = el.getAttribute('src');
-    if (src && !/^https?:/i.test(src)) urls.push(src);
-  });
-  document.querySelectorAll('link[rel="stylesheet"]').forEach(el => {
-    const href = el.getAttribute('href');
-    if (href && !/^https?:/i.test(href)) urls.push(href);
-  });
-  return Array.from(new Set(urls));
-}
-
 async function runHardUpdate(){
   const btn = document.getElementById('updateToastBtn');
   if (btn){ btn.disabled = true; btn.textContent = 'Lädt…'; }
@@ -958,14 +938,8 @@ async function runHardUpdate(){
     try{ await exportAllDataToFile('trainingsplan-backup-vor-update'); }catch(e){ /* Download blockiert: Update trotzdem durchziehen, Daten bleiben ja unangetastet */ }
     try{ localStorage.setItem(HARD_UPDATE_MARKER, '1'); }catch(e){ /* Banner nach dem Neustart entfällt dann, Update selbst läuft normal */ }
 
-    // Service Worker und Caches bleiben BEWUSST bestehen: Das Banner erscheint erst, wenn der
-    // neue Stand vollständig gespeichert ist. Früher wurde hier beides gelöscht — ohne Netz
-    // (oder wenn die App gleich wieder geschlossen wurde) ließ sie sich danach nicht mehr öffnen.
-    // Hier wird nur der HTTP-Cache des Browsers aufgefrischt, mit Zeitlimit gegen hängendes Netz.
-    const signal = AbortSignal.timeout(8000);
-    await Promise.all(appShellUrlsFromDocument().map(u =>
-      fetch(u, { cache: 'reload', signal }).catch(() => {})
-    ));
+    // Mehr ist nicht nötig: Das Banner erscheint erst, wenn der neue Stand vollständig
+    // gespeichert ist, und die Seite lädt immer aus diesem Speicher (sw.js).
   }catch(e){
     // Auch bei einem Fehler in einem der Schritte neu laden: schlimmstenfalls landet der
     // Nutzer auf dem alten Stand und kann es erneut versuchen, statt auf einem toten Banner

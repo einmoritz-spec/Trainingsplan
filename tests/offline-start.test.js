@@ -13,13 +13,13 @@ function loadSw(net, { onLine = true } = {}){
   const open = async (name) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const m = stores.get(name);
-    return { match: async (r) => m.get(abs(r)), put: async (r, res) => { m.set(abs(r), res); } };
+    return { match: async (r) => copy(m.get(abs(r))), put: async (r, res) => { m.set(abs(r), res); } };
   };
   const caches = {
     open,
     keys: async () => [...stores.keys()],
     delete: async (k) => stores.delete(k),
-    match: async (r) => { for (const m of stores.values()) if (m.has(abs(r))) return m.get(abs(r)); }
+    match: async (r) => { for (const m of stores.values()) if (m.has(abs(r))) return copy(m.get(abs(r))); }
   };
   const handlers = {};
   const state = { skipped: false };
@@ -31,7 +31,7 @@ function loadSw(net, { onLine = true } = {}){
   const ctx = vm.createContext({
     self, caches, URL, AbortSignal, Date, Promise, console: { warn(){} }, setTimeout, clearTimeout,
     Request: class { constructor(u){ this.url = abs(u); } },
-    Response, fetch: (r) => net(abs(r))
+    Response, crypto, Uint8Array, fetch: (r) => net(abs(r))
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8'), ctx);
   const run = async (type, extra = {}) => {
@@ -40,8 +40,10 @@ function loadSw(net, { onLine = true } = {}){
     if (type === 'fetch') return answer;
     await Promise.all(waits);
   };
-  return { stores, state, run, current: vm.runInContext('CACHE_NAME', ctx) };
+  return { stores, state, run, current: vm.runInContext('CACHE_NAME', ctx), hashes: vm.runInContext('FILE_HASHES', ctx) };
 }
+// Der Browser-Cache liefert bei jedem match() eine neue, lesbare Antwort
+const copy = (res) => res && ok(res.clone().body);
 const ok = (body) => { const r = new Response(body); Object.defineProperty(r, 'type', { value: 'basic' }); return r; };
 const page = { request: { method: 'GET', mode: 'navigate', url: BASE + '?shortcut=training' } };
 const hang = () => new Promise(() => {});
@@ -81,14 +83,31 @@ test('Hängendes, fehlendes und kaputtes Netz: gespeicherte Startseite', async (
     await sw.run('install');
     net = broken;
     const res = await sw.run('fetch', page);
-    assert.equal(await res.text(), BASE + 'index.html');
+    assert.equal(await res.text(), BASE);
   }
 });
 
-test('Mit Netz kommt der frische Stand', async () => {
-  let v = 'alt';
-  const sw = loadSw(async () => ok(v));
+test('Start kommt sofort aus dem Speicher, ohne das Netz zu fragen', async () => {
+  let calls = 0;
+  const sw = loadSw(async (u) => { calls++; return ok(u); });
   await sw.run('install');
-  v = 'neu';
-  assert.equal(await (await sw.run('fetch', page)).text(), 'neu');
+  calls = 0;
+  assert.equal(await (await sw.run('fetch', page)).text(), BASE);
+  assert.equal(await (await sw.run('fetch', { request: { method: 'GET', url: BASE + 'js/07-home.js' } })).text(), BASE + 'js/07-home.js');
+  assert.equal(calls, 0);
+});
+
+test('Update lädt nur geänderte Dateien, auch aus dem Cache der Vorversion', async () => {
+  const file = (u) => fs.readFileSync(path.join(__dirname, '..', u === BASE ? 'index.html' : u.slice(BASE.length)));
+  const loaded = [];
+  const sw = loadSw(async (u) => { loaded.push(u); return ok(file(u)); });
+  const old = new Map();
+  for (const f of Object.keys(sw.hashes)) old.set(abs(f), ok(file(abs(f))));
+  old.set(BASE + 'css/soft.css', ok('alte Fassung'));
+  sw.stores.set('trainingsplan-cache-v220', old);
+  await sw.run('install');
+  await sw.run('message', { data: { type: 'cache-images' } });
+  assert.deepEqual(loaded, [BASE + 'css/soft.css']);
+  assert.deepEqual([...sw.stores.keys()], [sw.current]);
+  assert.equal(sw.stores.get(sw.current).size, Object.keys(sw.hashes).length);
 });

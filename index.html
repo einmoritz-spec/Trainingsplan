@@ -218,8 +218,8 @@
   und bei jedem Zurückholen in den Vordergrund ein registration.update().
 
   WICHTIG: Der Browser erkennt ein Update nur, wenn sich sw.js selbst BYTEWEISE ändert.
-  Deshalb muss CACHE_NAME in sw.js bei jedem Deploy hochgezählt werden — sonst erscheint
-  das Banner nie, egal wie viel sich an js/ oder css/ geändert hat.
+  Das erledigt `node tools/offline-liste.js` (Prüfsummen in sw.js) — ohne den Aufruf erscheint
+  das Banner nie und die Änderung kommt nicht an, egal wie viel sich an js/ oder css/ geändert hat.
 
   hadControllerBefore verhindert, dass der ganz normale Erstbesuch (bei dem ebenfalls ein
   Worker neu installiert wird) fälschlich als "Update verfügbar" gemeldet wird.
