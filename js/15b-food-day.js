@@ -528,12 +528,11 @@ function ftMealHTML(meal){
   `;
 }
 // Kopf einer Mahlzeit im Stil „Weich": Name und Inhalt links, Kalorien als Spalte rechts, flaches
-// Plus. Bewusst ohne Pfeil, die ganze Zeile klappt auf und zu.
+// Plus (orange bei der aktuellen Mahlzeit). Bewusst ohne Pfeil, die ganze Zeile klappt auf und zu.
 function softMealHeadHTML({ meal, entries, collapsed, isCurrent, hasAnyContent, splitTarget, splitSourceMeal, splitBtnHTML }){
-  let sub, more = '', now = false;
+  let sub, more = '';
   if (!hasAnyContent){
-    now = isCurrent;
-    sub = now ? 'Jetzt dran' : (ftCurrentDate === ftTodayISO() ? 'Noch nichts' : 'Nichts eingetragen');
+    sub = ftCurrentDate === ftTodayISO() ? 'Noch nichts' : 'Nichts eingetragen';
   } else if (!collapsed && entries.length){
     const group = entries.some(e => e.kind === 'mealGroup');
     sub = `${entries.length} ${group ? (entries.length === 1 ? 'Eintrag' : 'Einträge') : 'Lebensmittel'}`;
@@ -549,7 +548,7 @@ function softMealHeadHTML({ meal, entries, collapsed, isCurrent, hasAnyContent, 
     <div class="meal-head soft-meal-head" id="mealHead_${meal}">
       <div class="soft-meal-text">
         <div class="soft-meal-name">${FT_MEAL_LABELS[meal]}</div>
-        <div class="soft-meal-sub${now ? ' now' : ''}"><span>${ftEscapeHTML(sub)}</span>${more ? `<b>${more}</b>` : ''}</div>
+        <div class="soft-meal-sub"><span>${ftEscapeHTML(sub)}</span>${more ? `<b>${more}</b>` : ''}</div>
         ${splitTarget && collapsed ? `<div class="soft-meal-sub">Rest bei ${FT_MEAL_LABELS[splitTarget]}</div>` : ''}
       </div>
       ${splitBtnHTML}
