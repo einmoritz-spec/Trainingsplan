@@ -95,6 +95,36 @@ function renderExerciseRowHTML(ex, i){
   `;
 }
 
+// Zerlegt die freie Muskelangabe („Latissimus (breiter Rückenmuskel), Bizeps unterstützend") in kurze
+// Etiketten: { name, support }. Klammern, Hinweise nach „—" und Angaben zum Kabelzug stehen nur im
+// vollen Text, der beim Antippen zum Bearbeiten erscheint.
+function muscleTags(text){
+  const short = [
+    [/^ischiocrurale Muskulatur$/i, 'Hintere Oberschenkel'], [/Oberschenkelmuskulatur$/i, 'Oberschenkel'],
+    [/^Rücken- und Beinmuskulatur$/i, 'Rücken und Beine'], [/Beinmuskulatur$/i, 'Beine'],
+    [/Unterarmmuskulatur$/i, 'Unterarme'], [/Wadenmuskulatur$/i, 'Waden'], [/Bauchmuskulatur$/i, 'Bauchmuskeln'],
+    [/Trapezmuskulatur$/i, 'Trapez'], [/^Herz-Kreislauf-System$/i, 'Herz-Kreislauf'], [/(Brust|Schulter|Gesäß)muskulatur$/i, '$1']
+  ];
+  const tags = [];
+  String(text || '').replace(/\([^)]*\)/g, '').split(' — ')[0].split(',').forEach(part => {
+    const support = /\s(unterstützend|stabilisierend)\s*$/i.test(part);
+    const clean = part.replace(/\s(unterstützend|stabilisierend)\s*$/i, '').trim();
+    if (!clean || /^Kabelzug /i.test(clean)) return;
+    // „Trizeps und Schultern" sind zwei Muskeln, „Mittlerer und breiter Rückenmuskel" ist einer.
+    const names = /^\S*(er|-) und /.test(clean) ? [clean] : clean.split(' und ');
+    names.forEach(n => {
+      const name = short.reduce((t, [re, to]) => t.replace(re, to), n.trim());
+      if (name) tags.push({ name: name[0].toUpperCase() + name.slice(1), support });
+    });
+  });
+  return tags;
+}
+function muscleTagsHTML(text){
+  const tags = muscleTags(text);
+  if (!tags.length) return `<span class="pe-mus-tag add">${esc(String(text || '').trim()) || '+ Muskeln'}</span>`;
+  return tags.map(t => `<span class="pe-mus-tag${t.support ? ' support' : ''}">${esc(t.name)}</span>`).join('');
+}
+
 // Baut die vollständigen Detail-Felder einer Übung (bisher Teil von renderExerciseRowHTML) —
 // wird jetzt innerhalb von openPlanRowEditPopup() ins Popup gerendert statt direkt in die Liste.
 function renderExerciseEditFieldsHTML(ex, i){
@@ -128,6 +158,7 @@ function renderExerciseEditFieldsHTML(ex, i){
       </div>
       <div class="pe-top-main">
         <textarea class="pe-name2" rows="1" data-field="name" aria-label="Übungsname">${esc(ex.name)}</textarea>
+        <button type="button" class="pe-mus">${muscleTagsHTML(ex.muscles)}</button>
         <textarea class="pe-muscles2" rows="1" data-field="muscles" placeholder="Muskeln" aria-label="Muskeln">${esc(ex.muscles || '')}</textarea>
       </div>
     </div>
@@ -323,6 +354,18 @@ function openPlanRowEditPopup(i, onSaved){
       requestAnimationFrame(fit); setTimeout(fit, 120);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
     });
+    // Muskel-Etiketten (Stil „Weich"): Antippen zeigt den vollen Text zum Bearbeiten, danach wieder Etiketten.
+    const musBtn = body.querySelector('.pe-mus'), musText = body.querySelector('.pe-muscles2');
+    musBtn.onclick = () => {
+      musBtn.parentElement.classList.add('mus-edit');
+      musText.oninput();
+      musText.focus();
+      musText.setSelectionRange(musText.value.length, musText.value.length);
+    };
+    musText.onblur = () => {
+      musBtn.innerHTML = muscleTagsHTML(musText.value);
+      musBtn.parentElement.classList.remove('mus-edit');
+    };
     const typeSelect = body.querySelector('.type-select');
     if (typeSelect) typeSelect.onchange = () => {
       collectInto();
