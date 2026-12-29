@@ -763,6 +763,8 @@ html[data-style="soft"]{
   }
   .ft-add-meals button{ flex:1; padding:10px 2px; font-size:13px; }
   .ft-add-search{ width:100%; margin:20px 0; }
+  .ft-add-tiles{ display:grid; grid-template-columns:1fr 1fr; }
+  .ft-photo-amount input{ border:none; border-radius:14px; background:var(--dip); box-shadow:var(--press-sm); }
   .ft-saved-pick{ width:100%; border:none; background:none; color:var(--text); text-align:left; }
   .ft-saved-pick :is(.result-name, .result-sub){ display:block; }
   .ft-saved-pick .soft-ic{ color:var(--muted); }

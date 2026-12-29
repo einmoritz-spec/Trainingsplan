@@ -7,7 +7,7 @@
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
 // und wird bei jeder Auslieferung zusammen mit CACHE_NAME in sw.js neu gesetzt.
-const BUILD_STAMP = '27.12.26, 20:30';
+const BUILD_STAMP = '29.12.26, 10:30';
 
 /* ---------------------------------------------------
    HTML-Escaping
@@ -749,6 +749,7 @@ const FOOD_TRACKER_SCRIPT_URLS = [
   // Vitamine & Mineralstoffe (Datenbasis + Auswertung) — braucht Funktionen aus 15a–15d.
   'js/data/micro-data.js', 'js/15e-food-micros.js',
   'js/15g-food-json.js', // Essensliste einfügen; 15f muss die letzte Datei bleiben (siehe unten)
+  'js/15h-food-photo.js', // Mahlzeiten per Foto, nutzt Prüfung und Eintragen aus 15g
   'js/15f-food-supplements.js',
 ];
 let foodTrackerScriptsLoadPromise = null;

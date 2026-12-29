@@ -123,6 +123,8 @@ function ftWireDayContent(){
   if (copyPrevBtn) copyPrevBtn.onclick = ftOpenCopyPrevDayPrompt;
   const foodListBtn = document.getElementById('ftFoodListBtn'); // nur „Klassisch“, sonst im Eintragen-Menü
   if (foodListBtn) foodListBtn.onclick = () => ftOpenFoodListSheet();
+  const foodPhotoBtn = document.getElementById('ftFoodPhotoBtn');
+  if (foodPhotoBtn) foodPhotoBtn.onclick = () => ftOpenPhotoSheet(ftSuggestedMeal(ftCurrentDate));
   FT_MEAL_KEYS.forEach(meal=>{
     document.getElementById('addBtn_'+meal).onclick = (ev)=>{ ev.stopPropagation(); goFtAddFood(meal); };
     const splitBtn = document.getElementById('splitBtn_'+meal);

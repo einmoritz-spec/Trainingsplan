@@ -147,7 +147,8 @@ async function ftAddFoodList(items){
 }
 
 function ftFoodListButtonHTML(){
-  return `<button class="ft-copy-prev-btn" id="ftFoodListBtn" type="button">Essensliste einfügen</button>`;
+  return `<button class="ft-copy-prev-btn" id="ftFoodListBtn" type="button">Essensliste einfügen</button>
+    <button class="ft-copy-prev-btn" id="ftFoodPhotoBtn" type="button">Mahlzeit fotografieren</button>`;
 }
 function ftOpenFoodListSheet(initialText){
   ftOpenOverlay(`

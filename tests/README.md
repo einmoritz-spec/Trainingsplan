@@ -54,6 +54,8 @@ bewusst nicht Teil dieses leichtgewichtigen Setups.
 | Datei | Testet | Aus |
 |---|---|---|
 | `food-list.test.js` | Essensliste prüfen (auch Vitamine), Dubletten, Zuordnung zum echten Lebensmittel | `js/15g-food-json.js` |
+| `food-photo-worker.test.js` | Server für Mahlzeiten per Foto: Kopplung, Unterschrift, Limits, Kosten, Fehler | `worker/index.mjs` |
+| `food-photo.test.js` | Nährwerte auf eine andere Menge umrechnen, keine Schlüssel im Code | `js/15h-food-photo.js` |
 | `weight-grid.test.js` | `weightStepFor`, `weightBaseFor`, `roundToWeightGrid` — inkl. Regressionstest für den dokumentierten Beinpresse-Rundungsbug | `js/02-state-theme.js` |
 | `estimates.test.js` | `estimate1RM`, `estimate10RM` (Epley-Formel) | `js/08a-stats-progress-charts.js` |
 | `effective-set-weight.test.js` | `effectiveSetWeight` — unterstützte/Eigenkörpergewicht-Übungen, inkl. Kniebeugen (volles Körpergewicht) und Multipresse-Gerätegewicht | `js/04-utils.js` |
