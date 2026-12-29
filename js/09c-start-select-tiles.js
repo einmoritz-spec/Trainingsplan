@@ -277,119 +277,286 @@ function fullGroupOrder(mode){
   return base;
 }
 
-// Generischer Long-Press-Drag für Muskelgruppen-Akkordeons (Kopfzeilen), analog zum Muster
-// von wireModeRowDrag()/wireFreeRowDrag() für einzelne Übungszeilen — nur eine Ebene höher.
-// Sobald der Long-Press greift, werden ALLE Gruppen eingeklappt (einheitliche Kopfzeilenhöhe
-// nötig für die Positions-Mathematik) und der Container neu gerendert; danach wird per
-// window-weiten Pointer-Listenern weitergezogen (unabhängig von den beim Neu-Rendern
-// ausgetauschten DOM-Knoten). Ein einfaches Antippen ohne Halten klappt die Gruppe wie gewohnt
-// auf/zu. opts: { openSet: Set<string>, rerender: () => void, commitOrder: (newVisibleOrder: string[]) => void }
+// ---------- Umsortieren per Gedrückthalten in senkrechten Listen ----------
+// Gegenstück zu wireThumbDrag() (Kachelleiste im laufenden Training) mit demselben Gefühl:
+// gleiche Vibration (thumbHaptic()), gleiche Wechselschwelle (thumbInsertIndex()), Zielmulde im
+// Stil „Weich", automatisches Weiterscrollen am Rand und weiches Ablegen.
+let activeListDrag = null;
+
+// Hebt `el` aus der Liste `els` (Geschwister in Anzeige-Reihenfolge) heraus. `fingerY` ist die
+// Fingerposition beim Anheben, `baseOffset` gleicht einen Versatz aus, falls die Liste dabei neu
+// aufgebaut wurde. Höhen und Abstände werden gemessen, weil sie je nach Stil verschieden sind.
+function startListDrag(els, el, fingerY, baseOffset = 0){
+  const EDGE_SCROLL_PX = 90;        // Randzone oben/unten, ab der die Seite mitscrollt
+  const EDGE_SCROLL_MAX_SPEED = 14; // px pro Frame direkt an der Kante
+  const parent = el.parentElement;
+  const from = els.indexOf(el);
+  let target = from;
+  let lastY = fingerY;
+  let moved = false;
+  let frameId = null;
+
+  parent.classList.add('row-drag-list'); // Bezugspunkt für offsetTop und die Mulde
+  // offsetTop/offsetHeight statt getBoundingClientRect(): unabhängig von Transforms und Scrollen.
+  const metrics = els.map(t => ({ top: t.offsetTop, height: t.offsetHeight }));
+  const own = metrics[from];
+  const gap = els.length > 1 ? metrics[1].top - metrics[0].top - metrics[0].height : 0;
+  const slotTop = k => k > from ? metrics[k].top + metrics[k].height - own.height : metrics[k].top;
+  const slotCenters = metrics.map((m, k) => slotTop(k) + own.height / 2);
+  const startScroll = window.scrollY;
+
+  let slotEl = null;
+  if (isSoftStyle()){
+    slotEl = document.createElement('span');
+    slotEl.className = 'row-slot';
+    slotEl.setAttribute('aria-hidden', 'true');
+    slotEl.style.cssText = `left:${el.offsetLeft}px; width:${el.offsetWidth}px; height:${own.height}px; top:${own.top}px;`;
+    parent.appendChild(slotEl);
+  }
+  el.classList.add('row-lifted');
+  el.style.zIndex = 5;
+  el.style.transition = 'transform .1s ease';
+  el.style.transform = `translateY(${baseOffset}px) scale(1.03)`;
+  els.forEach(t => { if (t !== el) t.style.transition = 'transform .18s ease'; });
+  thumbHaptic('lift');
+
+  const update = () => {
+    const dy = lastY - fingerY + window.scrollY - startScroll + baseOffset;
+    el.style.transform = `translateY(${dy}px) scale(1.03)`;
+    const next = thumbInsertIndex(slotCenters, slotCenters[from] + dy, target, 0.6);
+    if (next === target) return;
+    target = next;
+    thumbHaptic('tick');
+    if (slotEl) slotEl.style.top = `${slotTop(target)}px`;
+    els.forEach((t, i) => {
+      if (i === from) return;
+      let offset = 0;
+      if (i > from && i <= target) offset = -(own.height + gap);
+      else if (i < from && i >= target) offset = own.height + gap;
+      t.style.transform = offset ? `translateY(${offset}px)` : '';
+    });
+  };
+
+  // Scrollt nur so weit, wie die Liste selbst reicht — sonst liefe die Seite beim Ziehen ans
+  // Ende von „Ausgewählt" einfach in „Alle Übungen" weiter.
+  const autoScroll = () => {
+    if (!el.isConnected){ finish(); return; }
+    const parentTop = parent.getBoundingClientRect().top;
+    const last = metrics[metrics.length - 1];
+    let speed = 0;
+    if (lastY < EDGE_SCROLL_PX && parentTop + metrics[0].top < EDGE_SCROLL_PX){
+      speed = -Math.min(1, (EDGE_SCROLL_PX - lastY) / EDGE_SCROLL_PX);
+    } else if (lastY > innerHeight - EDGE_SCROLL_PX && parentTop + last.top + last.height > innerHeight - EDGE_SCROLL_PX / 2){
+      speed = Math.min(1, (lastY - innerHeight + EDGE_SCROLL_PX) / EDGE_SCROLL_PX);
+    }
+    if (speed){
+      const before = window.scrollY;
+      window.scrollBy(0, speed * EDGE_SCROLL_MAX_SPEED);
+      if (window.scrollY !== before) update();
+    }
+    frameId = requestAnimationFrame(autoScroll);
+  };
+
+  const finish = () => {
+    cancelAnimationFrame(frameId);
+    if (slotEl) slotEl.remove();
+    parent.classList.remove('row-drag-list');
+    el.classList.remove('row-lifted');
+    els.forEach(t => { t.style.transform = ''; t.style.transition = ''; t.style.zIndex = ''; });
+    if (activeListDrag === drag) activeListDrag = null;
+  };
+
+  const drag = {
+    el,
+    move(y){
+      lastY = y;
+      if (!moved){
+        moved = true;
+        el.style.transition = 'none';
+        frameId = requestAnimationFrame(autoScroll);
+      }
+      update();
+    },
+    // Beendet das Ziehen und meldet Start- und Zielplatz sowie die letzte sichtbare Position.
+    drop(){
+      const rect = el.getBoundingClientRect();
+      finish();
+      thumbHaptic('drop');
+      return { from, to: target, rect };
+    },
+    cancel: finish
+  };
+  activeListDrag = drag;
+  return drag;
+}
+
+// Lässt die abgelegte Zeile von der Fingerposition weich in ihren Platz gleiten.
+function settleDroppedRow(el, fromRect){
+  if (!el || !el.animate) return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const dy = fromRect.top + fromRect.height / 2 - (el.getBoundingClientRect().top + el.offsetHeight / 2);
+  el.animate([
+    { transform: `translateY(${dy}px) scale(1.03)`, zIndex: 5 },
+    { transform: 'scale(.99)', zIndex: 5, offset: .7 },
+    { transform: 'none', zIndex: 5 }
+  ], { duration: 240, easing: 'cubic-bezier(.3,.7,.2,1)' });
+}
+
+// Überträgt eine Verschiebung in der sichtbaren Liste auf `arr`, das zusätzlich ausgeblendete
+// Einträge enthalten kann (Suche aktiv, gelöschte Übung).
+function moveVisibleItem(arr, visibleIds, from, to){
+  if (from === to) return;
+  const id = visibleIds[from], neighbour = visibleIds[to];
+  arr.splice(arr.indexOf(id), 1);
+  arr.splice(arr.indexOf(neighbour) + (to > from ? 1 : 0), 0, id);
+}
+
+// Tippen, Scrollen und Verschieben auf einer Übungszeile. opts:
+//   siblings: () => Zeilen, zwischen denen verschoben wird (leer = nicht verschiebbar)
+//   manualScroll: true, wenn die Zeile touch-action:none hat und das Scrollen hier passiert
+//   onTap: () => void, onDrop: (visibleIds, from, to) => void (baut die Liste neu auf)
+//   findRow: () => Zeile nach dem Neuaufbau
+function wireRowReorder(el, opts){
+  const LONG_PRESS_MS = 350;
+  const MOVE_CANCEL_PX = 18;
+  let drag = null;
+
+  // Ohne das übernähme der Browser bei touch-action:pan-y die Bewegung als Scrollen und bräche
+  // das Ziehen ab (preventDefault() auf pointermove verhindert das nicht).
+  el.addEventListener('touchmove', (ev) => { if (drag && ev.cancelable) ev.preventDefault(); }, { passive: false });
+
+  el.addEventListener('pointerdown', (e) => {
+    if (activeListDrag && activeListDrag.el.isConnected) return; // zweiter Finger
+    const startX = e.clientX, startY = e.clientY;
+    let lastY = startY;
+    let scrolling = false;
+
+    const timer = setTimeout(() => {
+      const els = opts.siblings();
+      if (!els.includes(el)) return;
+      try{ el.setPointerCapture(e.pointerId); }catch(err){}
+      drag = startListDrag(els, el, lastY);
+    }, LONG_PRESS_MS);
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const dyStep = ev.clientY - lastY;
+      lastY = ev.clientY;
+      if (drag){ ev.preventDefault(); drag.move(ev.clientY); return; }
+      if (!scrolling && (Math.abs(ev.clientX - startX) > MOVE_CANCEL_PX || Math.abs(ev.clientY - startY) > MOVE_CANCEL_PX)){
+        scrolling = true;
+        clearTimeout(timer);
+      }
+      if (scrolling && opts.manualScroll) window.scrollBy(0, -dyStep);
+    };
+    const stop = () => {
+      clearTimeout(timer);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerup', onUp);
+      el.removeEventListener('pointercancel', onCancel);
+    };
+    const onUp = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      stop();
+      if (drag){
+        const ids = opts.siblings().map(t => t.dataset.id);
+        const { from, to, rect } = drag.drop();
+        drag = null;
+        if (from !== to) opts.onDrop(ids, from, to);
+        settleDroppedRow(opts.findRow(), rect);
+      } else if (!scrolling){
+        opts.onTap();
+      }
+    };
+    const onCancel = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      stop();
+      if (drag){ drag.cancel(); drag = null; }
+    };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerup', onUp);
+    el.addEventListener('pointercancel', onCancel);
+  });
+}
+
+// Dasselbe für Muskelgruppen-Akkordeons (Kopfzeilen), eine Ebene höher.
+// Sobald der Long-Press greift, werden ALLE Gruppen eingeklappt und der Container neu gerendert;
+// danach wird per window-weiten Pointer-Listenern weitergezogen (unabhängig von den beim
+// Neu-Rendern ausgetauschten DOM-Knoten). Ein einfaches Antippen ohne Halten klappt die Gruppe
+// wie gewohnt auf/zu.
+// opts: { openSet: Set<string>, rerender: () => void, commitOrder: (newVisibleOrder: string[]) => void }
 function wireMuscleGroupReorder(containerSelector, opts){
   const LONG_PRESS_MS = 350;
   const MOVE_CANCEL_PX = 18;
   const container = document.querySelector(containerSelector);
   if (!container) return;
+  const groupEls = () => Array.from(container.querySelectorAll(':scope > .muscle-group'));
+  const findGroup = g => {
+    const header = container.querySelector(`.muscle-group-header[data-group="${CSS.escape(g)}"]`);
+    return header ? header.closest('.muscle-group') : null;
+  };
 
   container.querySelectorAll(':scope > .muscle-group > .muscle-group-header').forEach(header => {
     const group = header.dataset.group;
-    let pressTimer = null;
-    let pointerId = null;
-    let startX = 0, startY = 0, lastX = 0, lastY = 0;
-    let mode = 'pending';
-    let fromIndex = -1, targetIndex = -1;
-    let rowHeight = 0;
-    let dragEl = null;
-    let visibleOrder = null;
-
-    const cleanupListeners = () => {
-      clearTimeout(pressTimer);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-    };
-
-    const onMove = (ev) => {
-      if (ev.pointerId !== pointerId) return;
-      const dyStep = ev.clientY - lastY;
-      lastX = ev.clientX; lastY = ev.clientY;
-
-      if (mode === 'pending'){
-        const dx = ev.clientX - startX, dy = ev.clientY - startY;
-        if (Math.abs(dx) > MOVE_CANCEL_PX || Math.abs(dy) > MOVE_CANCEL_PX){
-          mode = 'scrolling';
-          clearTimeout(pressTimer);
-          window.scrollBy(0, -dyStep);
-        }
-        return;
-      }
-      if (mode === 'scrolling'){ window.scrollBy(0, -dyStep); return; }
-      if (mode !== 'dragging' || !dragEl) return;
-      ev.preventDefault();
-      const dy = ev.clientY - startY;
-      dragEl.style.transform = `translateY(${dy}px) scale(1.01)`;
-      dragEl.style.boxShadow = '0 8px 16px rgba(0,0,0,0.4)';
-      const shift = Math.round(dy / rowHeight);
-      const newTarget = Math.max(0, Math.min(visibleOrder.length - 1, fromIndex + shift));
-      if (newTarget !== targetIndex){
-        targetIndex = newTarget;
-        const groupEls = Array.from(container.querySelectorAll(':scope > .muscle-group'));
-        groupEls.forEach((t, i) => {
-          if (t === dragEl) return;
-          let offset = 0;
-          if (fromIndex < targetIndex && i > fromIndex && i <= targetIndex) offset = -rowHeight;
-          else if (fromIndex > targetIndex && i < fromIndex && i >= targetIndex) offset = rowHeight;
-          t.style.transform = offset ? `translateY(${offset}px)` : '';
-        });
-      }
-    };
-
-    const onUp = (ev) => {
-      if (ev.pointerId !== pointerId) return;
-      cleanupListeners();
-      if (mode === 'dragging' && dragEl){
-        const groupEls = Array.from(container.querySelectorAll(':scope > .muscle-group'));
-        groupEls.forEach(t => { t.style.transform=''; t.style.transition=''; t.style.boxShadow=''; t.style.zIndex=''; });
-        if (targetIndex !== fromIndex && visibleOrder){
-          const arr = visibleOrder.slice();
-          const [moved] = arr.splice(fromIndex, 1);
-          arr.splice(targetIndex, 0, moved);
-          opts.commitOrder(arr);
-        } else {
-          opts.rerender();
-        }
-      } else if (mode !== 'scrolling'){
-        if (opts.openSet.has(group)) opts.openSet.delete(group); else opts.openSet.add(group);
-        opts.rerender();
-      }
-    };
-    const onCancel = (ev) => { if (ev.pointerId !== pointerId) return; cleanupListeners(); };
 
     header.addEventListener('pointerdown', (e) => {
-      pointerId = e.pointerId;
-      startX = e.clientX; startY = e.clientY;
-      lastX = startX; lastY = startY;
-      mode = 'pending';
-      fromIndex = -1; targetIndex = -1;
-      dragEl = null; visibleOrder = null;
+      if (activeListDrag && activeListDrag.el.isConnected) return; // zweiter Finger
+      const startX = e.clientX, startY = e.clientY;
+      let lastY = startY;
+      let scrolling = false;
+      let drag = null;
 
-      pressTimer = setTimeout(() => {
-        if (mode !== 'pending') return;
+      const timer = setTimeout(() => {
+        if (!header.isConnected) return;
+        const oldTop = header.getBoundingClientRect().top;
         opts.openSet.clear();
         opts.rerender();
-        const freshHeader = container.querySelector(`.muscle-group-header[data-group="${CSS.escape(group)}"]`);
-        dragEl = freshHeader ? freshHeader.closest('.muscle-group') : null;
-        if (!dragEl) return;
-        visibleOrder = Array.from(container.querySelectorAll(':scope > .muscle-group'))
-          .map(g => g.querySelector('.muscle-group-header').dataset.group);
-        fromIndex = visibleOrder.indexOf(group);
-        targetIndex = fromIndex;
-        mode = 'dragging';
-        dragEl.style.transition = 'none';
-        dragEl.style.zIndex = 5;
-        rowHeight = dragEl.getBoundingClientRect().height + 10;
-        Array.from(container.querySelectorAll(':scope > .muscle-group')).forEach(t => { if (t !== dragEl) t.style.transition = 'transform .18s ease'; });
-        if (navigator.vibrate) navigator.vibrate(10);
+        const el = findGroup(group);
+        if (!el) return;
+        // Durch das Einklappen rutscht die Kopfzeile: unter dem Finger halten, erst per
+        // Scrollen, einen Rest (Seitenanfang/-ende) über den Startversatz.
+        window.scrollBy(0, el.getBoundingClientRect().top - oldTop);
+        drag = startListDrag(groupEls(), el, lastY, oldTop - el.getBoundingClientRect().top);
       }, LONG_PRESS_MS);
+
+      const onMove = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        const dyStep = ev.clientY - lastY;
+        lastY = ev.clientY;
+        if (drag){ ev.preventDefault(); drag.move(ev.clientY); return; }
+        if (!scrolling && (Math.abs(ev.clientX - startX) > MOVE_CANCEL_PX || Math.abs(ev.clientY - startY) > MOVE_CANCEL_PX)){
+          scrolling = true;
+          clearTimeout(timer);
+        }
+        if (scrolling) window.scrollBy(0, -dyStep);
+      };
+      const stop = () => {
+        clearTimeout(timer);
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onCancel);
+      };
+      const onUp = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        stop();
+        if (drag){
+          const order = groupEls().map(g => g.querySelector('.muscle-group-header').dataset.group);
+          const { from, to, rect } = drag.drop();
+          if (from !== to){
+            moveVisibleItem(order, order.slice(), from, to);
+            opts.commitOrder(order);
+          }
+          settleDroppedRow(findGroup(group), rect);
+        } else if (!scrolling){
+          if (opts.openSet.has(group)) opts.openSet.delete(group); else opts.openSet.add(group);
+          opts.rerender();
+        }
+      };
+      const onCancel = (ev) => {
+        if (ev.pointerId !== e.pointerId) return;
+        stop();
+        if (drag) drag.cancel();
+      };
 
       window.addEventListener('pointermove', onMove);
       window.addEventListener('pointerup', onUp);
@@ -548,111 +715,34 @@ function renderModeEdit(mode, startTab){
   }
 
   function wireModeRowDrag(state){
-    const LONG_PRESS_MS = 350;
-    const MOVE_CANCEL_PX = 18;
-    const rowStep = 68;
+    const rowsOf = group => Array.from(document.querySelectorAll(`#modeEditRows .free-row[data-group="${CSS.escape(group)}"]`));
 
     document.querySelectorAll('#modeEditRows .free-row').forEach(el => {
-      el.addEventListener('pointerdown', (e) => {
-        const group = el.dataset.group;
-        const id = el.dataset.id;
-        if (group === '_sel') state.order = state.order.filter(x => state.selected.has(x));
-        const arr = group === '_sel' ? state.order : state.groups[group];
-        // Sortieren nur dort, wo die Reihenfolge tatsächlich zählt: flache Liste (ungruppiert)
-        // bzw. oben in "Ausgewählt" — in den Akkordeons wird nur an-/abgewählt.
-        const draggable = state.ungrouped || group === '_sel';
-        const fromIndex = arr.indexOf(id);
-        let targetIndex = fromIndex;
-        const startX = e.clientX, startY = e.clientY;
-        let lastX = startX, lastY = startY;
-        let mode2 = 'pending';
-
-        const groupEls = () => Array.from(document.querySelectorAll(`#modeEditRows .free-row[data-group="${CSS.escape(group)}"]`));
-
-        const longPressTimer = setTimeout(() => {
-          if (mode2 !== 'pending' || !draggable) return;
-          mode2 = 'armed';
-          try{ el.setPointerCapture(e.pointerId); }catch(err){}
-          el.style.transition = 'transform .1s ease';
-          el.style.transform = 'scale(1.02)';
-          if (navigator.vibrate) navigator.vibrate(10);
-        }, LONG_PRESS_MS);
-
-        const onMove = (ev) => {
-          const dyStep = ev.clientY - lastY;
-          const dxStep = ev.clientX - lastX;
-          lastX = ev.clientX; lastY = ev.clientY;
-
-          if (mode2 === 'pending'){
-            const dx = ev.clientX - startX, dy = ev.clientY - startY;
-            if (Math.abs(dx) > MOVE_CANCEL_PX || Math.abs(dy) > MOVE_CANCEL_PX){
-              mode2 = 'scrolling';
-              clearTimeout(longPressTimer);
-              window.scrollBy(0, -dyStep);
-            }
-            return;
+      const group = el.dataset.group;
+      const id = el.dataset.id;
+      // Sortieren nur dort, wo die Reihenfolge tatsächlich zählt: flache Liste (ungruppiert)
+      // bzw. oben in "Ausgewählt" — in den Akkordeons wird nur an-/abgewählt.
+      const draggable = state.ungrouped || group === '_sel';
+      wireRowReorder(el, {
+        manualScroll: true, // touch-action:none, siehe #modeEditRows .free-row in styles.css
+        siblings: () => draggable ? rowsOf(group) : [],
+        findRow: () => rowsOf(group).find(t => t.dataset.id === id),
+        onDrop: (visibleIds, from, to) => {
+          moveVisibleItem(group === '_sel' ? state.order : state.groups[group], visibleIds, from, to);
+          persistModeEdit();
+          renderRows();
+        },
+        onTap: () => {
+          state.order = state.order.filter(x => x !== id);
+          if (state.selected.has(id)){
+            state.selected.delete(id);
+          } else {
+            state.selected.add(id);
+            state.order.push(id);
           }
-          if (mode2 === 'scrolling'){
-            window.scrollBy(0, -dyStep);
-            return;
-          }
-          if (mode2 === 'armed'){
-            mode2 = 'dragging';
-            el.style.transition = 'none';
-            el.style.zIndex = 5;
-            groupEls().forEach(t => { if (t !== el) t.style.transition = 'transform .18s ease'; });
-          }
-          ev.preventDefault();
-          const dy = ev.clientY - startY;
-          el.style.transform = `translateY(${dy}px) scale(1.03)`;
-          el.style.boxShadow = '0 8px 16px rgba(0,0,0,0.4)';
-
-          const shift = Math.round(dy / rowStep);
-          const newTarget = Math.max(0, Math.min(arr.length - 1, fromIndex + shift));
-          if (newTarget !== targetIndex){
-            targetIndex = newTarget;
-            groupEls().forEach((t, i) => {
-              if (t === el) return;
-              let offset = 0;
-              if (fromIndex < targetIndex && i > fromIndex && i <= targetIndex) offset = -rowStep;
-              else if (fromIndex > targetIndex && i < fromIndex && i >= targetIndex) offset = rowStep;
-              t.style.transform = offset ? `translateY(${offset}px)` : '';
-            });
-          }
-        };
-
-        const finish = () => {
-          clearTimeout(longPressTimer);
-          el.removeEventListener('pointermove', onMove);
-          el.removeEventListener('pointerup', onUp);
-          el.removeEventListener('pointercancel', onCancel);
-          groupEls().forEach(t => { t.style.transform = ''; t.style.transition = ''; t.style.boxShadow = ''; t.style.zIndex = ''; });
-        };
-        const onUp = () => {
-          const finalMode = mode2;
-          finish();
-          if (finalMode === 'dragging' && targetIndex !== fromIndex){
-            const [moved] = arr.splice(fromIndex, 1);
-            arr.splice(targetIndex, 0, moved);
-            persistModeEdit();
-            renderRows();
-          } else if (finalMode !== 'scrolling'){
-            if (state.selected.has(id)){
-              state.selected.delete(id);
-              state.order = state.order.filter(x => x !== id);
-            } else {
-              state.selected.add(id);
-              state.order = state.order.filter(x => x !== id).concat(id);
-            }
-            persistModeEdit();
-            renderRows();
-          }
-        };
-        const onCancel = () => { finish(); };
-
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', onUp);
-        el.addEventListener('pointercancel', onCancel);
+          persistModeEdit();
+          renderRows();
+        }
       });
     });
   }
@@ -780,103 +870,23 @@ function renderFreeSelect(){
   }
 
   function wireFreeRowDrag(){
-    const LONG_PRESS_MS = 350;
-    const MOVE_CANCEL_PX = 18;
-    const rowStep = 68; // Zeilenhöhe (60px) + Abstand (8px), muss zur CSS-Lücke passen
+    const rowsOf = group => Array.from(document.querySelectorAll(`#freeRows .free-row[data-group="${CSS.escape(group)}"]`));
 
-    document.querySelectorAll('.free-row').forEach(el => {
-      el.addEventListener('pointerdown', (e) => {
-        const group = el.dataset.group;
-        const id = el.dataset.id;
-        const arr = freeGroups[group];
-        const fromIndex = arr.indexOf(id);
-        let targetIndex = fromIndex;
-        const startX = e.clientX, startY = e.clientY;
-        let lastX = startX, lastY = startY;
-        let mode = 'pending'; // pending -> armed -> dragging, oder pending -> scrolling
-
-        const groupEls = () => Array.from(document.querySelectorAll(`.free-row[data-group="${CSS.escape(group)}"]`));
-
-        const longPressTimer = setTimeout(() => {
-          if (mode !== 'pending') return;
-          mode = 'armed';
-          try{ el.setPointerCapture(e.pointerId); }catch(err){}
-          el.style.transition = 'transform .1s ease';
-          el.style.transform = 'scale(1.02)';
-          if (navigator.vibrate) navigator.vibrate(10);
-        }, LONG_PRESS_MS);
-
-        const onMove = (ev) => {
-          const dyStep = ev.clientY - lastY;
-          const dxStep = ev.clientX - lastX;
-          lastX = ev.clientX; lastY = ev.clientY;
-
-          if (mode === 'pending'){
-            // Solange die Zeile noch nicht "gehalten" wird (Long-Press-Schwelle nicht
-            // erreicht), lässt touch-action:pan-y auf .free-row den Browser das vertikale
-            // Scrollen bereits selbst nativ übernehmen (inkl. Momentum) — hier wird nur noch
-            // erkannt, WANN sich die Geste als Scrollen entpuppt, um den Drag-Timer abzubrechen.
-            const dx = ev.clientX - startX, dy = ev.clientY - startY;
-            if (Math.abs(dx) > MOVE_CANCEL_PX || Math.abs(dy) > MOVE_CANCEL_PX){
-              mode = 'scrolling';
-              clearTimeout(longPressTimer);
-            }
-            return;
-          }
-          if (mode === 'scrolling'){
-            // Native Fortsetzung des Scrollens durch den Browser selbst (touch-action:pan-y) —
-            // hier ist nichts mehr zu tun.
-            return;
-          }
-          if (mode === 'armed'){
-            mode = 'dragging';
-            el.style.transition = 'none';
-            el.style.zIndex = 5;
-            groupEls().forEach(t => { if (t !== el) t.style.transition = 'transform .18s ease'; });
-          }
-          ev.preventDefault();
-          const dy = ev.clientY - startY;
-          el.style.transform = `translateY(${dy}px) scale(1.03)`;
-          el.style.boxShadow = '0 8px 16px rgba(0,0,0,0.4)';
-
-          const shift = Math.round(dy / rowStep);
-          const newTarget = Math.max(0, Math.min(arr.length - 1, fromIndex + shift));
-          if (newTarget !== targetIndex){
-            targetIndex = newTarget;
-            groupEls().forEach((t, i) => {
-              if (t === el) return;
-              let offset = 0;
-              if (fromIndex < targetIndex && i > fromIndex && i <= targetIndex) offset = -rowStep;
-              else if (fromIndex > targetIndex && i < fromIndex && i >= targetIndex) offset = rowStep;
-              t.style.transform = offset ? `translateY(${offset}px)` : '';
-            });
-          }
-        };
-
-        const finish = () => {
-          clearTimeout(longPressTimer);
-          el.removeEventListener('pointermove', onMove);
-          el.removeEventListener('pointerup', onUp);
-          el.removeEventListener('pointercancel', onCancel);
-          groupEls().forEach(t => { t.style.transform = ''; t.style.transition = ''; t.style.boxShadow = ''; t.style.zIndex = ''; });
-        };
-        const onUp = () => {
-          const finalMode = mode;
-          finish();
-          if (finalMode === 'dragging' && targetIndex !== fromIndex){
-            const [moved] = arr.splice(fromIndex, 1);
-            arr.splice(targetIndex, 0, moved);
-            renderRows();
-          } else if (finalMode !== 'scrolling'){
-            if (freeSelected.has(id)) freeSelected.delete(id); else freeSelected.add(id);
-            renderRows();
-          }
-        };
-        const onCancel = () => { finish(); };
-
-        el.addEventListener('pointermove', onMove);
-        el.addEventListener('pointerup', onUp);
-        el.addEventListener('pointercancel', onCancel);
+    document.querySelectorAll('#freeRows .free-row').forEach(el => {
+      const group = el.dataset.group;
+      const id = el.dataset.id;
+      wireRowReorder(el, {
+        manualScroll: false, // touch-action:pan-y, der Browser scrollt selbst
+        siblings: () => rowsOf(group),
+        findRow: () => rowsOf(group).find(t => t.dataset.id === id),
+        onDrop: (visibleIds, from, to) => {
+          moveVisibleItem(freeGroups[group], visibleIds, from, to);
+          renderRows();
+        },
+        onTap: () => {
+          if (freeSelected.has(id)) freeSelected.delete(id); else freeSelected.add(id);
+          renderRows();
+        }
       });
     });
   }

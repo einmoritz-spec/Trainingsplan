@@ -674,6 +674,12 @@ html[data-style="soft"]{
     position:absolute; border-radius:20px; background:var(--dip); box-shadow:var(--press-sm);
     pointer-events:none; transition:left .18s var(--ease);
   }
+  /* Dasselbe für Zeilen (Übungen im Plan). !important, weil :active die Zeile sonst eindrückt. */
+  .row-lifted{ background:var(--face) !important; box-shadow:0 9px 14px var(--dark), 0 2px 5px var(--dark), var(--edge) !important; }
+  .row-slot{
+    position:absolute; border-radius:var(--r-key); background:var(--dip); box-shadow:var(--press-sm);
+    pointer-events:none; transition:top .18s var(--ease);
+  }
 
   .exercise-card{ padding:18px 16px 18px; }
   .exercise-title{ font-size:17px; font-weight:600; letter-spacing:-.015em; }

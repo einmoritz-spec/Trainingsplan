@@ -343,9 +343,10 @@
  * v216: Essenstracker: Essensliste in eigenen Worten schreiben, Auswertung über denselben Server.
  * v217: Essenstracker („Weich“): Mahlzeitenliste ruhiger, Kalorien rechts als Spalte, flaches Plus, ohne Pfeile.
  * v218: Essenstracker („Weich“): Supplements unter eigener Überschrift in einer Reihe.
+ * v219: Trainingsplan bearbeiten: Übungen und Muskelgruppen verschieben wie im laufenden Training (Vibration, Zielmulde, Mitscrollen).
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v218';
+const CACHE_NAME = 'trainingsplan-cache-v219';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [
