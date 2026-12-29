@@ -256,7 +256,7 @@ function renderStatsChart(metric){
     ? (heroSum >= 1 ? [dashFmt(heroSum, heroSum >= 10 ? 1 : 2), 'km'] : [dashFmt(Math.round(heroSum * 1000)), 'm'])
     : isTime ? [dashFmt(heroSum / 3600, 1), 'h'] : [dashFmt(Math.round(heroSum)), 'kg'];
   const heroHTML = sdHeroHTML({
-    label: periodDaysHero ? `${PERIOD_LABELS[statsPeriod]} · letzte ${periodDaysHero} Tage` : 'Insgesamt',
+    label: periodDaysHero ? (isSoftStyle() ? `Letzte ${periodDaysHero} Tage` : `${PERIOD_LABELS[statsPeriod]} · letzte ${periodDaysHero} Tage`) : 'Insgesamt',
     value: heroValueParts[0], unit: heroValueParts[1],
     delta: pd.label ? dashDeltaHTML(pd.diff, `${pd.label} ${SD_PREV_LABEL[periodDaysHero] || ''}`) : '',
     smalls: [
@@ -300,6 +300,7 @@ function renderStatsChart(metric){
   });
   if (isTime && document.getElementById('mainLegend')) wireTimeDonutSection(statsPeriodToDays(statsPeriod));
   wireLineCharts(app);
+  if (isSoftStyle()) sdFitHero(app.querySelector('.sd-hero'));
 }
 
 // Körpergewichts-VERLAUF (plan.bodyWeightLog, siehe logBodyWeight() in 04-utils.js und die

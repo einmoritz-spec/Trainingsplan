@@ -26,6 +26,19 @@ function sdHeroHTML({ label, value, unit, delta, smalls, chip }){
   </div>`;
 }
 
+// Hält alle Kennzahlen der Kopfkarte in EINER Reihe: Die große Zahl wird nur so weit kleiner,
+// dass die Nebenwerte daneben passen. Reicht auch das nicht, bricht die Reihe wie bisher um.
+const SD_HERO_MIN_PX = 20;
+function sdFitHero(hero){
+  const nums = hero && hero.querySelector('.dash-hero-nums');
+  const value = nums && nums.querySelector('.dash-hero-value');
+  if (!value) return;
+  nums.classList.add('is-row');
+  let px = parseFloat(getComputedStyle(value).fontSize);
+  while (nums.scrollWidth > nums.clientWidth && px > SD_HERO_MIN_PX) value.style.fontSize = `${--px}px`;
+  if (nums.scrollWidth > nums.clientWidth){ nums.classList.remove('is-row'); value.style.fontSize = ''; }
+}
+
 function sdPeriodHTML(labels, current){
   return `<div class="sd-seg">${Object.keys(labels).map(p =>
     `<button class="period-btn sd-seg-btn ${current === p ? 'active' : ''}" data-period="${p}" type="button">${labels[p]}</button>`).join('')}</div>`;

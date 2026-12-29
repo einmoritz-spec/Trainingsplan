@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { loadFunctions } = require('./extract.js');
 
-const { effectiveSetWeight, setVolumeKg } = loadFunctions('04-utils.js', ['effectiveSetWeight', 'setVolumeKg']);
+const { effectiveSetWeight, setVolumeKg } = loadFunctions('04-utils.js', ['roundKg', 'effectiveSetWeight', 'setVolumeKg']);
 Object.assign(global, { effectiveSetWeight, setVolumeKg });
 // Schwelle aus dem Quelltext lesen, damit der Test nicht mit einer Kopie arbeitet.
 const src = fs.readFileSync(path.join(__dirname, '../js/08a-stats-progress-charts.js'), 'utf8');

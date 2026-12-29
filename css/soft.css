@@ -461,6 +461,8 @@ html[data-style="soft"]{
   .dash-value:not(.dash-hero-value){ font-size:27px; letter-spacing:-.035em; margin-top:12px; }
   .dash-unit{ font-size:13.5px; font-weight:500; margin-left:5px; }
   .sd-hero .dash-hero-nums{ column-gap:18px; row-gap:14px; }
+  .sd-hero .dash-hero-nums.is-row{ flex-wrap:nowrap; column-gap:16px; }
+  .sd-hero .dash-hero-nums.is-row > *{ flex:none; white-space:nowrap; }
   .dash-hero-top .dash-title{ min-width:0; }
   .dash-tile .dash-title{ font-size:14.5px; letter-spacing:-.025em; padding-right:12px; }
   .dash-hero-top{ align-items:flex-start; }
@@ -886,6 +888,19 @@ html[data-style="soft"]{
   .pe-mus{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; width:100%; min-height:28px; padding:0; border:none; background:none; box-shadow:none; text-align:left; }
   .pe-mus-tag{ max-width:100%; padding:4px 9px; border-radius:999px; background:var(--tint-hot); color:var(--accent-ink); font-size:11.5px; font-weight:600; line-height:1.3; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pe-mus-tag:is(.support, .add){ background:var(--tint); color:var(--muted); font-weight:500; }
+  /* Info-Fenster einer Übung (exerciseInfoHTML): Etiketten, darunter Tipps als Zeilen mit Rille */
+  .exercise-image-popup-info{ margin-top:14px; padding:0; border:none; background:none; box-shadow:none; color:var(--text); }
+  .exercise-image-popup-info:empty{ display:none; }
+  .ex-info-tags{ display:flex; flex-wrap:wrap; gap:6px; }
+  .ex-info-tips{ list-style:none; counter-reset:tip; margin:8px 0 0; padding:0; }
+  .ex-info-tips li{ counter-increment:tip; display:flex; gap:12px; padding:10px 0; font-size:13.5px; line-height:1.4; }
+  .ex-info-tips li + li{ border-top:1px solid var(--groove-d); box-shadow:inset 0 1px 0 var(--groove-l); }
+  .ex-info-tips li::before{ content:counter(tip); flex:none; min-width:9px; font-weight:700; color:var(--accent-ink); }
+  .modal-title-sub{ display:block; margin-top:3px; font-size:13px; font-weight:400; letter-spacing:0; color:var(--muted); }
+  .tools-section-title-group{ flex-direction:column; align-items:flex-start; gap:2px; }
+  .perf-slider{ padding:10px 16px 16px; }
+  .perf-slider input{ display:block; width:100%; margin:0; accent-color:var(--accent); }
+  .ex-all-head{ display:none; }
   .pe-top-main.mus-edit .pe-mus, .pe-top-main:not(.mus-edit) .pe-muscles2{ display:none; }
   /* Sätze/Wdh/kg: eine gemeinsame flache Mulde statt einzelner Kästen, Spalten durch senkrechte Rillen getrennt */
   .pe-nums{ gap:0; margin-bottom:14px; border-radius:14px; background:var(--dip); box-shadow:var(--press-sm); }

@@ -270,16 +270,17 @@ function openProgressStatsEditPrompt(type, order, labels, exerciseName, onToggle
   const overlay = document.createElement('div');
   overlay.className = 'add-exercise-overlay centered-overlay';
   overlay.id = 'progressStatsEditOverlay';
+  const soft = isSoftStyle();
   overlay.innerHTML = `
     <div class="add-exercise-modal">
       <div class="add-exercise-modal-header">
-        <div class="add-exercise-modal-title">Statistiken auswählen</div>
+        <div class="add-exercise-modal-title">Statistiken auswählen${soft ? `<span class="modal-title-sub">Nur für ${esc(exerciseName)}</span>` : ''}</div>
         <button class="add-exercise-modal-close" id="progressStatsEditClose" aria-label="Schließen">✕</button>
       </div>
       <div class="new-exercise-modal-body">
-        <div class="history-empty" style="margin-bottom:2px; padding:0 2px; text-align:left; background:none; border:none;">
+        ${soft ? '' : `<div class="history-empty" style="margin-bottom:2px; padding:0 2px; text-align:left; background:none; border:none;">
           <span style="font-size:11px; color:var(--muted);">Gilt nur für diese Übung. Die Grundauswahl für alle Übungen legst du in den Einstellungen fest.</span>
-        </div>
+        </div>`}
         ${rowsHTML}
       </div>
     </div>

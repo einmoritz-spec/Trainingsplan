@@ -358,14 +358,16 @@ function effectiveSetWeight(planEx, setWeight){
   if (!planEx) return w;
   const bw = plan && plan.bodyWeight;
   if (planEx.assisted && bw){
-    return Math.max(0, bw - w);
+    return roundKg(Math.max(0, bw - w));
   }
   if (planEx.bodyweightExercise && bw){
     const factor = planEx.bodyWeightFactor != null ? planEx.bodyWeightFactor : 1;
-    return (bw * factor) + (planEx.machineWeightKg || 0) + w;
+    return roundKg((bw * factor) + (planEx.machineWeightKg || 0) + w);
   }
   return w;
 }
+// Rechenreste wie 78,4 − 40 = 38,400000000000006 abschneiden (auf 10 g genau).
+function roundKg(kg){ return Math.round(kg * 100) / 100; }
 
 // Volumen (Wdh × Gewicht) EINES Satzes — nutzt effectiveSetWeight() für das Gewicht (siehe
 // oben) und verdoppelt zusätzlich bei einseitigen/wechselseitigen Übungen (planEx.unilateral,
