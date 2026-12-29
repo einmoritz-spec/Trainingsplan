@@ -341,9 +341,10 @@
  * v214: Essenstracker („Weich“): fester Knopf unten mit Menü für Suche, Barcode, gespeicherte Mahlzeiten und Essensliste.
  * v215: Essenstracker: Mahlzeiten per Foto (js/15h-food-photo.js, Server in worker/).
  * v216: Essenstracker: Essensliste in eigenen Worten schreiben, Auswertung über denselben Server.
+ * v217: Essenstracker („Weich“): Mahlzeitenliste ruhiger, Kalorien rechts als Spalte, flaches Plus, ohne Pfeile.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v216';
+const CACHE_NAME = 'trainingsplan-cache-v217';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

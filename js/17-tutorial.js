@@ -133,7 +133,7 @@ const TUTORIAL_CHAPTERS = [
       { sel: '#ftStatsBtn', title: 'Tagesübersicht', text: 'Kalorien und Makros von heute. Antippen öffnet die Statistik.' },
       { sel: '#ftCopyPrevBtn', title: 'Wie gestern', text: 'Übernimmt die Einträge vom Vortag mit einem Tipp.', when: () => !!tutorialFind('#ftCopyPrevBtn') },
       { sel: '#settingsBtn', title: 'Ziele', text: 'Kalorien- und Makroziele festlegen, Daten sichern.' },
-      { sel: '.meal-add', do: 'tap', title: 'Essen eintragen', text: 'Tippe bei einer Mahlzeit auf +.' }
+      { sel: '.meal-add, .soft-meal-add', do: 'tap', title: 'Essen eintragen', text: 'Tippe bei einer Mahlzeit auf +.' }
     ]
   },
   {
