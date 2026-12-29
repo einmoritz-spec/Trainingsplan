@@ -3,7 +3,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadFunctions } = require('./extract.js');
 
-const { effectiveSetWeight } = loadFunctions('04-utils.js', ['effectiveSetWeight']);
+const { effectiveSetWeight } = loadFunctions('04-utils.js', ['roundKg', 'effectiveSetWeight']);
 
 // effectiveSetWeight liest den globalen `plan` (für plan.bodyWeight) — im Browser von
 // 02-state-theme.js bereitgestellt, hier als einfacher Stub.
@@ -31,6 +31,14 @@ test('effectiveSetWeight: unterstützte Übung (Klimmzugmaschine) zieht das eing
     assert.equal(effectiveSetWeight({ assisted: true }, 20), 60);
     // Nie unter 0 (mehr Unterstützung als Körpergewicht ergibt rechnerisch keinen Sinn).
     assert.equal(effectiveSetWeight({ assisted: true }, 100), 0);
+  });
+});
+
+test('effectiveSetWeight: Körpergewicht mit Komma ergibt keine Rechenreste', () => {
+  withBodyWeight(78.4, () => {
+    assert.equal(effectiveSetWeight({ assisted: true }, 40), 38.4);
+    assert.equal(effectiveSetWeight({ assisted: true }, 62.5), 15.9);
+    assert.equal(effectiveSetWeight({ bodyweightExercise: true, bodyWeightFactor: 0.65 }, 0), 50.96);
   });
 });
 

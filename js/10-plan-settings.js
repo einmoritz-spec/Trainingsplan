@@ -1147,9 +1147,18 @@ function renderSettings(){
           <span><input type="number" inputmode="numeric" min="1" max="50" class="inline-plain-input" id="perfRepsMinInput" enterkeyhint="done" value="${perfRepsRange().min}"> – <input type="number" inputmode="numeric" min="1" max="50" class="inline-plain-input" id="perfRepsMaxInput" enterkeyhint="done" value="${perfRepsRange().max}"></span>
         </div>
         <div class="perf-setting-row">
-          <span>Steigern nach</span>
+          <span>${isSoftStyle() ? 'Kraft steigern nach' : 'Steigern nach'}</span>
           <span><input type="number" inputmode="numeric" min="1" max="20" class="inline-plain-input" id="perfRepeatInput" enterkeyhint="done" value="${perfRepeatCount()}"> × gleich</span>
         </div>
+        ${isSoftStyle() ? `<div class="perf-setting-row">
+          <span>Kardio steigern nach</span>
+          <span><input type="number" inputmode="numeric" min="2" max="20" step="1" class="inline-plain-input" id="perfThresholdInput" enterkeyhint="done" value="${perfThreshold}"> × gleich</span>
+        </div>
+        <div class="perf-setting-row">
+          <span>Übungen mit Vorschlag</span>
+          <span id="perfPercentageValue">${perfPercentage}%</span>
+        </div>
+        <div class="perf-slider"><input type="range" id="perfPercentageSlider" min="10" max="100" step="10" value="${perfPercentage}" aria-label="Übungen mit Vorschlag pro Training"></div>` : `
         <div style="padding:6px 16px 14px; text-align:left; font-size:14px; line-height:1.6;">
           Bei Kardio-Übungen: Steigerung vorschlagen ab <input type="number" inputmode="numeric" min="2" max="20" step="1" class="inline-plain-input" id="perfThresholdInput" enterkeyhint="done" value="${perfThreshold}"> mal gleicher Dauer.
         </div>
@@ -1159,7 +1168,7 @@ function renderSettings(){
             <input type="range" id="perfPercentageSlider" min="10" max="100" step="10" value="${perfPercentage}" style="flex:1; accent-color: var(--accent);">
             <span style="font-size:13px; color:var(--text); min-width:38px; text-align:right;" id="perfPercentageValue">${perfPercentage}%</span>
           </div>
-        </div>
+        </div>`}
       </div>
       </div>
       ${settingsToggleHTML('rpeToggle', 'RPE-Erfassung', 'Anstrengung von 6 bis 10 je Satz', 'intensität belastung', rpeOn)}

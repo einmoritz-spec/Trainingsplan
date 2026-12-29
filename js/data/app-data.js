@@ -846,6 +846,12 @@ const EXERCISE_INFO = {
 // Fällt auf den bisherigen Platzhaltertext zurück, falls für die Übung (noch) keine Info hinterlegt ist.
 function exerciseInfoHTML(ex){
   const info = ex && EXERCISE_INFO[ex.id];
+  if (isSoftStyle()){
+    // Stil „Weich": Muskeln als Etiketten, darunter die Tipps als nummerierte Zeilen.
+    const muscles = ex && muscleTags(ex.muscles).length ? `<div class="ex-info-tags">${muscleTagsHTML(ex.muscles)}</div>` : '';
+    const tips = info && info.tips && info.tips.length ? `<ol class="ex-info-tips">${info.tips.map(t => `<li>${t}</li>`).join('')}</ol>` : '';
+    return muscles + tips;
+  }
   if (!info) return 'Infos zur Übung folgen hier.';
   const tipsHTML = (info.tips || []).map(t => `<li>${t}</li>`).join('');
   return `

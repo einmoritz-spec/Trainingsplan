@@ -5,7 +5,7 @@ const { loadFunctions } = require('./extract.js');
 
 // setVolumeKg ruft effectiveSetWeight() auf, muss also zusammen mit dieser geladen werden
 // (siehe Kommentar in extract.js zu Funktionen, die sich gegenseitig referenzieren).
-const { setVolumeKg } = loadFunctions('04-utils.js', ['effectiveSetWeight', 'setVolumeKg']);
+const { setVolumeKg } = loadFunctions('04-utils.js', ['roundKg', 'effectiveSetWeight', 'setVolumeKg']);
 
 function withBodyWeight(bw, fn){
   global.plan = { bodyWeight: bw };
