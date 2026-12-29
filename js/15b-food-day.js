@@ -432,7 +432,8 @@ function ftMealHTML(meal){
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3L18 21"></path><path d="M18 3L14 8"></path><path d="M6 21l4-5"></path></svg>
     </button>
   ` : '';
-  const headHTML = `
+  const soft = typeof isSoftStyle === 'function' && isSoftStyle();
+  const headHTML = soft ? softMealHeadHTML({ meal, entries, collapsed, isCurrent, hasAnyContent, splitTarget, splitSourceMeal, splitBtnHTML }) : `
     <div class="meal-head" id="mealHead_${meal}">
       <div class="meal-title"><span>${FT_MEAL_LABELS[meal]}</span> ${kcalBadgeHTML}</div>
       <div class="meal-head-actions">
@@ -473,6 +474,8 @@ function ftMealHTML(meal){
   // eine einzelne Trennlinie dazwischen (.meal-section.has-body), Zutaten selbst trennen sich
   // nur noch durch die normale .food-row-Unterstreichung — keine doppelten/verschachtelten
   // Rahmen mehr.
+  // „Weich": Der Kopf enthält die Vorschau schon, und eine leere Mahlzeit hat nichts aufzuklappen.
+  if (soft && (collapsed || !hasAnyContent)) return `<div class="meal-section" data-meal="${meal}">${headHTML}</div>`;
   if (collapsed){
     // Kompakte Vorschau statt der vollen Zutatenliste — dasselbe Muster wie das "Mahlzeiten"-
     // Akkordeon auf der Startseite (homeMealsAccordionBodyHTML(), 07-home.js): nur die ersten
@@ -521,6 +524,37 @@ function ftMealHTML(meal){
       </div>
       ${splitNoteHTML}
       ${entries.length && !hasMealGroup && canSaveAsMeal ? `<button class="save-meal-btn" id="saveMeal_${meal}">Als Mahlzeit speichern</button>` : ''}
+    </div>
+  `;
+}
+// Kopf einer Mahlzeit im Stil „Weich": Name und Inhalt links, Kalorien als Spalte rechts, flaches
+// Plus. Bewusst ohne Pfeil, die ganze Zeile klappt auf und zu.
+function softMealHeadHTML({ meal, entries, collapsed, isCurrent, hasAnyContent, splitTarget, splitSourceMeal, splitBtnHTML }){
+  let sub, more = '', now = false;
+  if (!hasAnyContent){
+    now = isCurrent;
+    sub = now ? 'Jetzt dran' : (ftCurrentDate === ftTodayISO() ? 'Noch nichts' : 'Nichts eingetragen');
+  } else if (!collapsed && entries.length){
+    const group = entries.some(e => e.kind === 'mealGroup');
+    sub = `${entries.length} ${group ? (entries.length === 1 ? 'Eintrag' : 'Einträge') : 'Lebensmittel'}`;
+  } else {
+    // Höchstens zwei Namen, ohne Zusatz in Klammern (Marke). „+N" bleibt auch bei langen Namen sichtbar.
+    const names = ftSortedByKcal(entries).map(e => e.name.replace(/\s*\([^()]*\)\s*$/, '') || e.name);
+    if (splitSourceMeal) names.unshift(`Hälfte von ${FT_MEAL_LABELS[splitSourceMeal]}`);
+    const shown = names.length > 1 && (names[0] + names[1]).length <= 26 ? 2 : 1;
+    sub = names.slice(0, shown).join(', ');
+    if (names.length > shown) more = `+${names.length - shown}`;
+  }
+  return `
+    <div class="meal-head soft-meal-head" id="mealHead_${meal}">
+      <div class="soft-meal-text">
+        <div class="soft-meal-name">${FT_MEAL_LABELS[meal]}</div>
+        <div class="soft-meal-sub${now ? ' now' : ''}"><span>${ftEscapeHTML(sub)}</span>${more ? `<b>${more}</b>` : ''}</div>
+        ${splitTarget && collapsed ? `<div class="soft-meal-sub">Rest bei ${FT_MEAL_LABELS[splitTarget]}</div>` : ''}
+      </div>
+      ${splitBtnHTML}
+      ${hasAnyContent ? `<div class="soft-meal-kcal">${ftMealTotal(ftCurrentDate, meal)}<span>kcal</span></div>` : ''}
+      <button class="soft-meal-add${isCurrent ? ' now' : ''}" id="addBtn_${meal}" type="button" aria-label="${FT_MEAL_LABELS[meal]} hinzufügen">${softIcon('plus', 20)}</button>
     </div>
   `;
 }
@@ -618,6 +652,9 @@ function ftWireMealHeadPressHandlers(headEl, meal){
 
   headEl.onclick = () => {
     if (longPressFired){ longPressFired = false; return; }
+    // „Weich": Eine leere Mahlzeit hat nichts aufzuklappen, ein Tipp trägt dort direkt etwas ein
+    const addBtn = document.getElementById('addBtn_' + meal);
+    if (isSoftStyle() && addBtn && !headEl.querySelector('.soft-meal-kcal')){ addBtn.click(); return; }
     const key = ftCurrentDate + '_' + meal;
     ftMealCollapseOverride[key] = !ftMealIsCollapsed(meal, ftCurrentDate);
     saveJSON('food:mealCollapse', ftMealCollapseOverride).catch(() => {});
@@ -626,7 +663,7 @@ function ftWireMealHeadPressHandlers(headEl, meal){
 
   headEl.addEventListener('contextmenu', (ev) => ev.preventDefault());
   headEl.addEventListener('touchstart', (ev) => {
-    if (ev.target.closest('.meal-add, .meal-split-btn')) return; // eigene Buttons, nicht überlagern
+    if (ev.target.closest('.meal-add, .soft-meal-add, .meal-split-btn')) return; // eigene Buttons, nicht überlagern
     longPressFired = false;
     const t = ev.touches[0];
     startX = t.clientX; startY = t.clientY;

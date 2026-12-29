@@ -7,7 +7,7 @@
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
 // und wird bei jeder Auslieferung zusammen mit CACHE_NAME in sw.js neu gesetzt.
-const BUILD_STAMP = '29.12.26, 11:15';
+const BUILD_STAMP = '29.12.26, 12:22';
 
 /* ---------------------------------------------------
    HTML-Escaping

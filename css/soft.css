@@ -722,17 +722,24 @@ html[data-style="soft"]{
   .soft-tube-val{ font-size:13px; font-weight:600; margin-top:11px; letter-spacing:-.01em; }
   .soft-tube-lbl{ font-size:11px; color:var(--muted); margin-top:3px; }
 
-  .soft-meals{ padding:4px 20px; margin-bottom:var(--gap); }
+  /* Zeilen mit flachem Plus (44 px Tippfläche), darum rechts weniger Innenabstand als links */
+  .soft-meals{ padding:6px 10px 6px 22px; margin-bottom:var(--gap); }
   .soft-meals .meal-section{ margin:0; background-color:transparent; box-shadow:none; border-radius:0; overflow:visible; }
   .soft-meals .meal-section:first-child{ background:none; }
-  .soft-meals .meal-section > .meal-head{ padding:16px 0 5px; border:none; background:none; }
-  .soft-meals .meal-section:not(.has-body) > .meal-head{ padding-bottom:16px; }
-  .meal-title{ font-size:15px; font-weight:600; }
-  .meal-kcal{ font-size:13px; font-weight:400; }
-  .meal-section.current .meal-title > span:first-child{ color:var(--accent-ink); }
+  .soft-meals .meal-section + .meal-section{ background-size:calc(100% - 12px) 2px !important; background-position:left top !important; }
+  .soft-meals .meal-section > .soft-meal-head{ gap:6px; min-height:74px; padding:0; border:none; background:none; }
+  .soft-meal-text{ flex:1; min-width:0; padding:12px 6px 12px 0; }
+  .soft-meal-name{ font-size:16px; font-weight:600; letter-spacing:-.015em; }
+  .soft-meal-sub{ display:flex; gap:4px; margin-top:4px; font-size:13px; color:var(--muted); }
+  .soft-meal-sub span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .soft-meal-sub b{ font-weight:400; }
+  .soft-meal-sub.now, .soft-meal-add.now{ color:var(--accent-ink); }
+  .soft-meal-kcal{ font-size:17px; font-weight:600; letter-spacing:-.025em; white-space:nowrap; }
+  .soft-meal-kcal span{ margin-left:3px; font-size:12px; font-weight:400; letter-spacing:0; color:var(--muted); }
+  .soft-meal-add{ display:flex; align-items:center; justify-content:center; flex:none; width:44px; height:44px; padding:0; border:none; border-radius:50%; background:none; color:var(--muted); }
+  .soft-meal-add:active{ background:var(--dip); box-shadow:var(--press-sm); }
   .meal-add{ width:38px; height:38px; }
-  .meal-collapsed-items{ padding:0 0 16px; font-size:12.5px; line-height:1.45; }
-  .soft-meals .food-list{ border-radius:20px; margin:12px 0 8px; padding:4px 14px 4px 16px; }
+  .soft-meals .food-list{ border-radius:20px; margin:0 12px 8px 0; padding:4px 14px 4px 16px; }
   .food-row{ padding:13px 0; }
   .food-row-name{ font-size:14px; }
   .food-row-sub{ font-size:12px; }
