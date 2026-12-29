@@ -2028,13 +2028,17 @@ html[data-theme="light"] #btnBodyWeightHistory img{ filter:invert(1); }
   background: var(--surface); border:1px solid var(--border); border-radius: var(--radius);
   margin-bottom:8px; user-select: none; position:relative;
   /* pan-y statt none: erlaubt dem Browser natives, träges (Momentum-)Vertikal-Scrollen der
-     Liste. Der Long-Press-Handler in wireFreeRowDrag() erkennt trotzdem zuverlässig den
+     Liste. Der Long-Press-Handler in wireRowReorder() erkennt trotzdem zuverlässig den
      Moment, in dem eine Zeile stattdessen zum Umsortieren "gehalten" wird (siehe dortiger
-     "pending"-Modus) und ruft dann selbst preventDefault() auf dem jeweiligen Move-Event auf. */
+     touchmove-Listener) und ruft dann selbst preventDefault() auf dem Touch-Event auf. */
   touch-action: pan-y;
 }
 .free-row.checked{ border-color: var(--accent); }
-/* Im Übungs-Editor (A/B je Kategorie) übernimmt wireModeRowDrag() das Scrollen während des
+/* Umsortieren per Gedrückthalten (startListDrag()): angehobene Zeile und Bezugspunkt der Liste. */
+.row-drag-list{ position:relative; }
+.muscle-group.row-lifted{ position:relative; }
+.row-lifted{ box-shadow:0 8px 16px rgba(0,0,0,.4); }
+/* Im Übungs-Editor (A/B je Kategorie) übernimmt wireRowReorder() das Scrollen während des
    Haltens manuell per JS (window.scrollBy) statt es dem Browser zu überlassen — dafür muss
    touch-action hier auf none stehen, sonst kapert der Browser die Geste sofort nativ (per
    pan-y von .free-row) und der JS-Long-Press-Drag kommt nie zum Zug. */
