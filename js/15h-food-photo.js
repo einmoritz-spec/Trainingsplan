@@ -1,8 +1,8 @@
 /* ---------------------------------------------------
    15h-food-photo.js
    ---------------------------------------------------
-   Essenstracker: Mahlzeit fotografieren. Das Foto geht verkleinert und ohne Standort an den
-   eigenen Server (worker/index.mjs), der es von Claude Sonnet schätzen lässt. Eingetragen wird
+   Essenstracker: Mahlzeit fotografieren oder beschreiben (Textfeld der Essensliste, 15g). Das Foto geht verkleinert und ohne Standort an den
+   eigenen Server (worker/index.mjs), der Foto oder Text von Claude Sonnet schätzen lässt. Eingetragen wird
    erst nach der Vorschau, über denselben Weg wie die Essensliste (15g-food-json.js).
 
    Die App ist öffentlich: Hier darf NIE ein API-Key oder Kopplungscode stehen. Das Handy weist
@@ -14,7 +14,7 @@ const FT_PHOTO_DEVICE_KEY = 'fotoGeraet';
 const FT_PHOTO_MAX_EDGE = 1024; // mehr Pixel kosten mehr, ohne dass die Schätzung merklich besser wird
 const FT_PHOTO_TIMEOUT_MS = 90000;
 const FT_PHOTO_ERRORS = {
-  offline: 'Keine Verbindung. Für die Foto-Analyse brauchst du Internet.',
+  offline: 'Keine Verbindung. Dafür brauchst du Internet.',
   timeout: 'Die Analyse hat zu lange gedauert. Bitte versuch es noch einmal.',
   not_paired: 'Dieses Handy ist nicht mehr gekoppelt. Kopple es in den Einstellungen unter „Essen“ neu.',
   clock: 'Die Uhrzeit deines Handys weicht ab. Stell sie auf automatisch und versuch es noch einmal.',
@@ -26,11 +26,17 @@ const FT_PHOTO_ERRORS = {
   bad_image: 'Dieses Bild lässt sich nicht lesen. Nimm bitte ein anderes.',
   too_large: 'Dieses Bild ist zu groß. Nimm bitte ein anderes.',
 };
+// Abweichende Meldungen, wenn Text statt eines Fotos ausgewertet wird
+const FT_TEXT_ERRORS = {
+  daily_limit: 'Das Tageslimit für Texte ist erreicht. Morgen geht es weiter.',
+  no_food: 'Darin habe ich kein Essen gefunden. Schreib zum Beispiel „Mittags Nudeln mit Pesto“.',
+  text_too_long: 'Das ist zu viel auf einmal. Teil es bitte auf.',
+};
 const FT_PHOTO_ERROR_FALLBACK = 'Die Analyse hat nicht geklappt. Bitte versuch es später noch einmal.';
 // Fertiges Ergebnis, dessen Fenster inzwischen geschlossen wurde: bezahlt, also nicht wegwerfen
 let ftPhotoWaiting = null;
 
-function ftPhotoErrorText(code){ return FT_PHOTO_ERRORS[code] || FT_PHOTO_ERROR_FALLBACK; }
+function ftPhotoErrorText(code, forText){ return (forText && FT_TEXT_ERRORS[code]) || FT_PHOTO_ERRORS[code] || FT_PHOTO_ERROR_FALLBACK; }
 // Alle Nährwerte eines Eintrags auf eine andere Menge umrechnen. Gerechnet wird immer vom
 // ursprünglichen Eintrag aus, damit mehrfaches Ändern keine Rundungsfehler ansammelt.
 function ftPhotoScaleItem(item, amountG){
@@ -183,13 +189,7 @@ async function ftOpenPhotoSheet(meal){
     let error = '';
     try{
       const { entries } = await ftPhotoCall('/analyze', { image: dataUrl.slice(dataUrl.indexOf(',') + 1), hint: byId('ftPhotoHint').value });
-      // Dieselbe strenge Prüfung wie bei einer eingefügten Liste
-      const parsed = ftParseFoodList(JSON.stringify({ type: FT_LIST_TYPE, version: 1, entries: entries.map(e => ({ ...e, date, meal })) }), date);
-      if (parsed.items && parsed.items.every(i => i.amountG > 0)){
-        if (sheet.isConnected && sheet.classList.contains('open')) ftOpenPhotoResult(parsed.items);
-        else { ftPhotoWaiting = parsed.items; ftToast('Foto-Analyse fertig. Tippe wieder auf „Foto“.'); }
-        return;
-      }
+      if (ftPhotoShowEntries(entries.map(e => ({ ...e, date, meal })), sheet, 'Foto')) return;
     }catch(e){ error = e.message; }
     if (!sheet.isConnected) return;
     controls.forEach(el => { el.disabled = false; });
@@ -198,12 +198,21 @@ async function ftOpenPhotoSheet(meal){
   };
 }
 
+// Prüft die Antwort so streng wie eine eingefügte Liste und zeigt sie. false = unbrauchbar.
+// Wurde das Fenster inzwischen geschlossen, wartet das Ergebnis auf den nächsten Tipp.
+function ftPhotoShowEntries(entries, sheet, tile){
+  const { items } = ftParseFoodList(JSON.stringify({ type: FT_LIST_TYPE, version: 1, entries }), ftTodayISO());
+  if (!items || !items.every(i => i.amountG > 0)) return false;
+  if (sheet.isConnected && sheet.classList.contains('open')) ftOpenPhotoResult(items);
+  else { ftPhotoWaiting = items; ftToast(`Auswertung fertig. Tippe wieder auf „${tile}“.`); }
+  return true;
+}
+
 // Vorschau: Mengen ändern, Falsches entfernen, dann eintragen
 function ftOpenPhotoResult(originals){
-  let rows = originals.map(item => ({ item, now: item }));
-  const { date, meal } = originals[0];
+  const order = i => i.date + FT_MEAL_KEYS.indexOf(i.meal);
+  let rows = [...originals].sort((a, b) => order(a).localeCompare(order(b))).map(item => ({ item, now: item }));
   ftOpenOverlay(ftPhotoSheetHTML('ftPhotoResult', 'Erkannt', `
-    <div class="ft-section-label">${ftDateLabel(date)} · ${FT_MEAL_LABELS[meal]}</div>
     <div class="ft-list-note">Die Werte sind geschätzt. Passt eine Menge nicht, ändere sie, der Rest rechnet sich um.</div>
     <div id="ftPhotoRows"></div>
     <div class="ft-list-note" id="ftPhotoMicro"></div>
@@ -220,6 +229,7 @@ function ftOpenPhotoResult(originals){
   };
   const draw = () => {
     byId('ftPhotoRows').innerHTML = rows.map((r, n) => `
+      ${n && order(rows[n - 1].item) === order(r.item) ? '' : `<div class="ft-section-label">${ftDateLabel(r.item.date)} · ${FT_MEAL_LABELS[r.item.meal]}</div>`}
       <div class="ft-list-row ft-photo-row">
         <div class="ft-photo-main">
           <div class="ft-list-name">${ftEscapeHTML(r.item.name)}</div>
@@ -256,8 +266,8 @@ async function ftOpenPhotoAccessSheet(afterPairing){
   const device = await ftPhotoLoadDevice();
   if (!device){
     ftOpenOverlay(ftPhotoSheetHTML('ftPhotoAccess', 'Handy koppeln', `
-      <div class="ft-list-note">Fotos analysieren kostet ein paar Cent. Damit nur du das kannst, koppelst du dein Handy einmal mit einem Einmalcode. Den Code bekommst du von Claude im Projekt.</div>
-      <div class="ft-list-note">Zur Analyse gehen die Fotos verkleinert und ohne Standort an Cloudflare und den Anbieter von Claude. Die App und dein Server speichern sie nicht.</div>
+      <div class="ft-list-note">Fotos und Texte auswerten kostet jedes Mal ein paar Cent. Damit nur du das kannst, koppelst du dein Handy einmal mit einem Einmalcode. Den Code bekommst du von Claude im Projekt.</div>
+      <div class="ft-list-note">Dazu gehen deine Texte und die Fotos, verkleinert und ohne Standort, an Cloudflare und den Anbieter von Claude. Die App und dein Server speichern sie nicht.</div>
       <label class="field-label" for="ftPhotoCode">Einmalcode</label>
       <input class="text-input" id="ftPhotoCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
       <button class="ft-btn-primary" id="ftPhotoPair" type="button">Koppeln</button>
@@ -281,9 +291,10 @@ async function ftOpenPhotoAccessSheet(afterPairing){
     };
     return;
   }
-  ftOpenOverlay(ftPhotoSheetHTML('ftPhotoAccess', 'Mahlzeiten per Foto', `
+  ftOpenOverlay(ftPhotoSheetHTML('ftPhotoAccess', 'Mahlzeiten per Foto und Text', `
     <div class="ft-list-note">Dieses Handy ist gekoppelt.</div>
     <div class="ft-list-row"><div class="ft-list-name">Fotos heute</div><div class="ft-list-kcal" id="ftPhotoToday">…</div></div>
+    <div class="ft-list-row"><div class="ft-list-name">Texte heute</div><div class="ft-list-kcal" id="ftPhotoTexts">…</div></div>
     <div class="ft-list-row"><div class="ft-list-name">Kosten diesen Monat</div><div class="ft-list-kcal" id="ftPhotoMonth">…</div></div>
     <div class="ft-list-error" id="ftPhotoError" role="alert"></div>
     <button class="ft-btn-ghost" id="ftPhotoUnpair" type="button">Handy trennen</button>`));
@@ -305,11 +316,12 @@ async function ftOpenPhotoAccessSheet(afterPairing){
     if (!sheet.isConnected) return;
     const usd = n => n.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     document.getElementById('ftPhotoToday').textContent = `${usage.photosToday} von ${usage.photosPerDay}`;
+    document.getElementById('ftPhotoTexts').textContent = `${usage.textsToday} von ${usage.textsPerDay}`;
     document.getElementById('ftPhotoMonth').textContent = `${usd(usage.monthUsd)} von ${usd(usage.monthLimitUsd)} $`;
   }catch(e){
     if (e.message === 'not_paired') await ftPhotoForgetDevice();
     if (!sheet.isConnected) return;
-    ['ftPhotoToday', 'ftPhotoMonth'].forEach(id => { document.getElementById(id).textContent = '–'; });
+    ['ftPhotoToday', 'ftPhotoTexts', 'ftPhotoMonth'].forEach(id => { document.getElementById(id).textContent = '–'; });
     document.getElementById('ftPhotoError').textContent = e.message === 'offline' ? 'Keine Verbindung. Der Verbrauch lässt sich gerade nicht laden.' : ftPhotoErrorText(e.message);
   }
 }

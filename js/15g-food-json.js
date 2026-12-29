@@ -1,7 +1,8 @@
 /* ---------------------------------------------------
    15g-food-json.js
    ---------------------------------------------------
-   Essenstracker: Essensliste einfügen. Moritz zählt Claude oder Gemini auf, was es zu welcher
+   Essenstracker: Essensliste. Entweder in eigenen Worten schreiben, was es gab (Auswertung über
+   den eigenen Server, 15h-food-photo.js), oder eine fertige Liste einfügen: Moritz zählt Claude oder Gemini auf, was es zu welcher
    Mahlzeit gab, die KI schätzt die Werte und liefert ein kleines JSON, das hier per
    Zwischenablage, Textfeld oder Datei ZUSÄTZLICH zu den vorhandenen Einträgen eingetragen wird.
 
@@ -147,25 +148,29 @@ async function ftAddFoodList(items){
 }
 
 function ftFoodListButtonHTML(){
-  return `<button class="ft-copy-prev-btn" id="ftFoodListBtn" type="button">Essensliste einfügen</button>
+  return `<button class="ft-copy-prev-btn" id="ftFoodListBtn" type="button">Essensliste schreiben oder einfügen</button>
     <button class="ft-copy-prev-btn" id="ftFoodPhotoBtn" type="button">Mahlzeit fotografieren</button>`;
 }
-function ftOpenFoodListSheet(initialText){
+// initialText: fertige Liste, draft: selbst geschriebener Text (z. B. nach dem Koppeln)
+function ftOpenFoodListSheet(initialText, draft){
+  if (ftPhotoWaiting && !initialText){ const waiting = ftPhotoWaiting; ftPhotoWaiting = null; ftOpenPhotoResult(waiting); return; }
   ftOpenOverlay(`
     <div class="sheet" id="ftFoodListSheet">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
-        <div class="sheet-title">Essensliste einfügen</div>
+        <div class="sheet-title">Essensliste</div>
         <button class="sheet-close" id="ftListClose" aria-label="Schließen">${ftIconX()}</button>
       </div>
       <div class="sheet-body">
         <div id="ftListInput">
-          <div class="ft-list-note">Sag Claude oder Gemini, was es zu welcher Mahlzeit gab, und kopiere die Liste aus der Antwort.</div>
-          <button class="ft-btn-primary" id="ftListPaste">Aus Zwischenablage einfügen</button>
-          <button class="ft-btn-ghost" id="ftListFileBtn">Datei auswählen</button>
+          <label class="field-label" for="ftListText">Was gab es?</label>
+          <textarea class="text-input" id="ftListText" rows="5" maxlength="20000" placeholder="z. B. Mittags Spaghetti Bolognese, nachmittags ein Stück Apfelkuchen, gestern Abend zwei Brote mit Käse" autocomplete="off"></textarea>
+          <button class="ft-btn-primary" id="ftListGo" type="button" disabled>Auswerten</button>
+          <div class="ft-list-note ft-photo-status" id="ftListStatus" role="status"></div>
+          <div class="field-label">Fertige Liste aus Claude oder Gemini</div>
+          <button class="ft-btn-ghost" id="ftListPaste" type="button">Aus Zwischenablage einfügen</button>
+          <button class="ft-btn-ghost" id="ftListFileBtn" type="button">Datei auswählen</button>
           <input type="file" id="ftListFile" accept=".json,application/json,text/plain" class="hidden">
-          <div class="field-label">Oder hier einfügen</div>
-          <textarea class="text-input" id="ftListText" rows="4" aria-label="Essensliste als Text" autocomplete="off" spellcheck="false"></textarea>
         </div>
         <div class="ft-list-error" id="ftListError" role="alert"></div>
         <div id="ftListPreview"></div>
@@ -194,10 +199,38 @@ function ftOpenFoodListSheet(initialText){
       byId('ftListPreview').innerHTML = '';
       byId('ftListInput').style.display = '';
       textEl.value = '';
+      byId('ftListGo').disabled = true;
     };
   };
+  const analyze = async () => {
+    const text = textEl.value.trim(), sheet = byId('ftFoodListSheet');
+    if (!text) return;
+    byId('ftListGo').disabled = true; // sofort, sonst startet ein Doppeltipp zwei Auswertungen
+    byId('ftListError').textContent = '';
+    if (!await ftPhotoLoadDevice()){ ftOpenPhotoAccessSheet(() => ftOpenFoodListSheet('', text)); return; }
+    const controls = [...byId('ftListInput').querySelectorAll('button, textarea')];
+    controls.forEach(el => { el.disabled = true; });
+    byId('ftListStatus').textContent = 'Dein Text wird ausgewertet. Das dauert meist ein paar Sekunden.';
+    let error = '';
+    try{
+      const date = ftCurrentDate || ftTodayISO();
+      const { entries } = await ftPhotoCall('/text', { text, date, meal: ftSuggestedMeal(date) });
+      if (ftPhotoShowEntries(entries, sheet, 'Essensliste')) return;
+    }catch(e){ error = e.message; }
+    if (!sheet.isConnected) return;
+    controls.forEach(el => { el.disabled = false; });
+    byId('ftListStatus').textContent = '';
+    byId('ftListError').textContent = ftPhotoErrorText(error, true);
+  };
+  byId('ftListGo').onclick = analyze;
   byId('ftListClose').onclick = ftCloseOverlay;
-  textEl.oninput = () => show(textEl.value);
+  // Eine fertige Liste wird sofort erkannt, alles andere wartet auf „Auswerten“
+  textEl.oninput = () => {
+    byId('ftListError').textContent = '';
+    byId('ftListGo').disabled = !textEl.value.trim();
+    if (/^\s*(```\w*\s*)?\{/.test(textEl.value)) show(textEl.value);
+  };
+  if (draft){ textEl.value = draft; byId('ftListGo').disabled = false; }
   byId('ftListPaste').onclick = async () => {
     let text = '';
     try{ text = await navigator.clipboard.readText(); }

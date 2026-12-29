@@ -340,9 +340,10 @@
  * v213: Einstellungen: Übersicht mit Bereichen, Suche und Erklärungen, Pausentimer ohne Trainingstools.
  * v214: Essenstracker („Weich“): fester Knopf unten mit Menü für Suche, Barcode, gespeicherte Mahlzeiten und Essensliste.
  * v215: Essenstracker: Mahlzeiten per Foto (js/15h-food-photo.js, Server in worker/).
+ * v216: Essenstracker: Essensliste in eigenen Worten schreiben, Auswertung über denselben Server.
  */
 
-const CACHE_NAME = 'trainingsplan-cache-v215';
+const CACHE_NAME = 'trainingsplan-cache-v216';
 const FONT_CACHE_NAME = 'trainingsplan-fonts-v1';
 
 const APP_SHELL = [

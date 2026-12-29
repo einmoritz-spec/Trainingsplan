@@ -1,5 +1,5 @@
 'use strict';
-// Server für „Mahlzeiten per Foto“ (worker/index.mjs) gegen eine echte SQLite-Datenbank und ein nachgestelltes Modell.
+// Server für Mahlzeiten per Foto und Text (worker/index.mjs) gegen eine echte SQLite-Datenbank und ein nachgestelltes Modell.
 const { test, before } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -51,7 +51,7 @@ test('Analyse: Ergebnis, feste Vorgaben und echte Kosten', async () => {
   const r = await call(d.env, await signed(d, '/analyze', { image: JPEG, hint: 'viel Öl', model: 'anderes', max_tokens: 99999 }));
   assert.equal(r.status, 200);
   assert.deepEqual(r.body.entries, [ENTRY]);
-  assert.deepEqual(r.body.usage, { photosToday: 1, photosPerDay: 10, monthUsd: 0.026, monthLimitUsd: 5 });
+  assert.deepEqual(r.body.usage, { photosToday: 1, photosPerDay: 10, textsToday: 0, textsPerDay: 20, monthUsd: 0.026, monthLimitUsd: 5 });
   const [model, input, opts] = d.env.calls[0];
   assert.equal(model, 'anthropic/claude-sonnet-5.6');
   assert.equal(input.max_tokens, 6000);
@@ -101,8 +101,8 @@ test('Tageslimit, auch bei gleichzeitigen Anfragen, und Rücksetzung am nächste
 });
 test('Monatslimit sperrt vor dem Aufruf', async () => {
   const d = await paired();
-  const add = cost => d.env.db.prepare("INSERT INTO requests VALUES (?, '2026-12-01', '2026-12', ?, 'done')").run('r' + cost, cost);
-  add(W.MONTHLY_MICRO_USD - W.RESERVE_MICRO_USD);
+  const add = cost => d.env.db.prepare("INSERT INTO requests VALUES (?, '2026-12-01', '2026-12', ?, 'done', 'photo')").run('r' + cost, cost);
+  add(W.MONTHLY_MICRO_USD - W.reserveMicroUsd('photo'));
   assert.equal((await call(d.env, await signed(d, '/analyze', { image: JPEG }))).status, 200);
   assert.equal((await call(d.env, await signed(d, '/analyze', { image: JPEG }))).body.error, 'monthly_limit');
   assert.equal(d.env.calls.length, 1);
@@ -135,6 +135,34 @@ test('Getrenntes Gerät ist gesperrt', async () => {
   const d = await paired();
   assert.equal((await call(d.env, await signed(d, '/unpair'))).status, 200);
   assert.equal((await call(d.env, await signed(d, '/analyze', { image: JPEG }))).status, 401);
+});
+const TEXT = { text: 'gestern Abend Nudeln', date: '2026-12-29', meal: 'lunch' };
+test('Text: Tag und Mahlzeit gehen ans Modell, eigenes Tageslimit, gemeinsames Monatslimit', async () => {
+  const d = await paired();
+  const all = await Promise.all(Array.from({ length: 22 }, async () => call(d.env, await signed(d, '/text', TEXT))));
+  assert.equal(all.filter(r => r.status === 200).length, 20);
+  assert.equal(all.filter(r => r.body.error === 'daily_limit').length, 2);
+  const [model, input] = d.env.calls[0];
+  assert.equal(model, 'anthropic/claude-sonnet-5.6');
+  assert.match(input.messages[0].content[0].text, /Heute ist Dienstag, 2026-12-29\. Angezeigter Tag: 2026-12-29\. Vorgewählte Mahlzeit: lunch\.[^]*gestern Abend Nudeln/);
+  assert.ok(input.output_config.format.schema.properties.entries.items.required.includes('meal'));
+  assert.equal((await call(d.env, await signed(d, '/analyze', { image: JPEG }))).status, 200); // Fotos zählen getrennt
+  d.env.db.prepare("INSERT INTO requests VALUES ('viel', '2026-12-01', '2026-12', 4400000, 'done', 'photo')").run();
+  assert.equal((await call(d.env, await signed(d, '/text', TEXT))).status, 429);
+});
+test('Text: leer, zu lang oder ohne Mahlzeit kostet nichts, abgeschnittene Antwort wird erklärt', async () => {
+  const d = await paired(async () => answer({ stop_reason: 'max_tokens' }));
+  for (const [data, status] of [[{ ...TEXT, text: ' ' }, 400], [{ ...TEXT, meal: 'x' }, 400], [{ ...TEXT, date: 'morgen' }, 400], [{ ...TEXT, text: 'a'.repeat(3001) }, 413]]){
+    assert.equal((await call(d.env, await signed(d, '/text', data))).status, status);
+  }
+  assert.equal(d.env.calls.length, 0);
+  assert.equal((await call(d.env, await signed(d, '/text', TEXT))).body.error, 'text_too_long');
+});
+test('Haiku nur auf ausdrücklichen Wunsch und mit eigenem Preis', async () => {
+  const d = await paired();
+  const r = await call(d.env, await signed(d, '/analyze', { image: JPEG, model: 'haiku' }));
+  assert.equal(d.env.calls[0][0], 'anthropic/claude-haiku-5.5');
+  assert.equal(r.body.usage.monthUsd, 0.0013);
 });
 test('Tageswechsel nach deutscher Zeit', () => {
   assert.equal(W.berlinDay(Date.UTC(2026, 11, 31, 22, 59)), '2026-12-31');

@@ -1132,7 +1132,7 @@ function renderSettings(){
       ${!foodTrackerEnabled ? '' : [
         ['ziele', 'Tagesziele', 'Kalorien, Protein, Kohlenhydrate und Fett', 'kalorienziel kcal eiweiß makros'],
         ['mikro', 'Vitamine und Mineralstoffe', 'Referenzwerte, eigene Ziele und Supplements', 'mikronährstoffe dge nahrungsergänzung'],
-        ['foto', 'Mahlzeiten per Foto', 'Handy koppeln, Verbrauch ansehen', 'kamera bild ki claude sonnet analyse kosten limit guthaben code'],
+        ['foto', 'Mahlzeiten per Foto und Text', 'Handy koppeln, Verbrauch ansehen', 'kamera bild essensliste schreiben ki claude sonnet analyse kosten limit guthaben code'],
         ['gespeicherteMahlzeiten', 'Gespeicherte Mahlzeiten', 'Bearbeiten oder löschen', 'rezepte gerichte'],
         ['autoMahlzeiten', 'Automatisch täglich eintragen', 'Mahlzeiten, die jeden Tag gleich sind', 'auto frühstück'],
         ['design', 'Design des Essenstrackers', 'Eigene Farben, unabhängig vom Rest der App', 'farbmodus akzentfarbe hintergrund'],
