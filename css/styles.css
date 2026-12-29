@@ -3282,6 +3282,8 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 
 /* ---------- Supplements (15f-food-supplements.js) ---------- */
 .ft-supp{ display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-top:14px; padding:0 2px; }
+/* Hülle nur für „Weich“ (eigene Reihe), hier ohne Wirkung auf die Anordnung */
+.ft-supp-chips{ display:contents; }
 .ft-supp-l{ font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; margin-right:4px; }
 .ft-supp-chip{ margin:0; padding:3px 9px; border-radius:999px; border:1px dashed var(--border); background:none; box-shadow:none; color:var(--muted); font-size:12px; line-height:1.4; cursor:pointer; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 .ft-supp-chip.on{ border-style:solid; border-color:color-mix(in srgb, var(--accent) 55%, transparent); color:var(--text); }
