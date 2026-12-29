@@ -45,11 +45,13 @@ function loadSw(net, { onLine = true } = {}){
 // Der Browser-Cache liefert bei jedem match() eine neue, lesbare Antwort
 const copy = (res) => res && ok(res.clone().body);
 const ok = (body) => { const r = new Response(body); Object.defineProperty(r, 'type', { value: 'basic' }); return r; };
+const file = (u) => fs.readFileSync(path.join(__dirname, '..', u === BASE ? 'index.html' : u.slice(BASE.length)));
+const START = file(BASE).toString();
 const page = { request: { method: 'GET', mode: 'navigate', url: BASE + '?shortcut=training' } };
 const hang = () => new Promise(() => {});
 
 test('Installation mit fehlender Kern-Datei schlägt fehl, alter Cache bleibt', async () => {
-  const sw = loadSw(async (u) => u.endsWith('js/02-state-theme.js') ? new Response('', { status: 503 }) : ok(u));
+  const sw = loadSw(async (u) => u.endsWith('js/02-state-theme.js') ? new Response('', { status: 503 }) : ok(file(u)));
   sw.stores.set('trainingsplan-cache-alt', new Map([[BASE + 'index.html', ok('alt')]]));
   await assert.rejects(sw.run('install'));
   assert.equal(sw.state.skipped, false);
@@ -57,14 +59,14 @@ test('Installation mit fehlender Kern-Datei schlägt fehl, alter Cache bleibt', 
 });
 
 test('Ein 404 blockiert die Installation nicht', async () => {
-  const sw = loadSw(async (u) => u.endsWith('js/22-gyms.js') ? new Response('', { status: 404 }) : ok(u));
+  const sw = loadSw(async (u) => u.endsWith('js/22-gyms.js') ? new Response('', { status: 404 }) : ok(file(u)));
   await sw.run('install');
   assert.equal(sw.state.skipped, true);
 });
 
 test('Alter Cache wird erst gelöscht, wenn alle Bilder da sind', async () => {
   let imagesOk = false;
-  const sw = loadSw(async (u) => { if (u.endsWith('.webp') && !imagesOk) throw new Error('Netz weg'); return ok(u); });
+  const sw = loadSw(async (u) => { if (u.endsWith('.webp') && !imagesOk) throw new Error('Netz weg'); return ok(file(u)); });
   sw.stores.set('trainingsplan-cache-alt', new Map());
   await sw.run('install');
   await sw.run('activate');
@@ -78,27 +80,26 @@ test('Alter Cache wird erst gelöscht, wenn alle Bilder da sind', async () => {
 
 test('Hängendes, fehlendes und kaputtes Netz: gespeicherte Startseite', async () => {
   for (const broken of [hang, async () => { throw new Error('offline'); }, async () => new Response('', { status: 503 })]){
-    let net = async (u) => ok(u);
+    let net = async (u) => ok(file(u));
     const sw = loadSw((u) => net(u));
     await sw.run('install');
     net = broken;
     const res = await sw.run('fetch', page);
-    assert.equal(await res.text(), BASE);
+    assert.equal(await res.text(), START);
   }
 });
 
 test('Start kommt sofort aus dem Speicher, ohne das Netz zu fragen', async () => {
   let calls = 0;
-  const sw = loadSw(async (u) => { calls++; return ok(u); });
+  const sw = loadSw(async (u) => { calls++; return ok(file(u)); });
   await sw.run('install');
   calls = 0;
-  assert.equal(await (await sw.run('fetch', page)).text(), BASE);
-  assert.equal(await (await sw.run('fetch', { request: { method: 'GET', url: BASE + 'js/07-home.js' } })).text(), BASE + 'js/07-home.js');
+  assert.equal(await (await sw.run('fetch', page)).text(), START);
+  assert.equal(await (await sw.run('fetch', { request: { method: 'GET', url: BASE + 'js/07-home.js' } })).text(), file(BASE + 'js/07-home.js').toString());
   assert.equal(calls, 0);
 });
 
 test('Update lädt nur geänderte Dateien, auch aus dem Cache der Vorversion', async () => {
-  const file = (u) => fs.readFileSync(path.join(__dirname, '..', u === BASE ? 'index.html' : u.slice(BASE.length)));
   const loaded = [];
   const sw = loadSw(async (u) => { loaded.push(u); return ok(file(u)); });
   const old = new Map();
@@ -110,4 +111,17 @@ test('Update lädt nur geänderte Dateien, auch aus dem Cache der Vorversion', a
   assert.deepEqual(loaded, [BASE + 'css/soft.css']);
   assert.deepEqual([...sw.stores.keys()], [sw.current]);
   assert.equal(sw.stores.get(sw.current).size, Object.keys(sw.hashes).length);
+});
+
+test('Noch alte Dateien direkt nach dem Veröffentlichen: nichts davon speichern, später erneut', async () => {
+  let stale = true;
+  const sw = loadSw(async (u) => ok(stale && u.endsWith('js/05-calendar.js') ? 'alter Stand' : file(u)));
+  sw.stores.set('trainingsplan-cache-alt', new Map([[BASE + 'index.html', ok('alt')]]));
+  await assert.rejects(sw.run('install'));
+  assert.equal(sw.state.skipped, false);
+  assert.ok(!sw.stores.get(sw.current).has(BASE + 'js/05-calendar.js'));
+  stale = false;
+  await sw.run('install');
+  assert.equal(sw.state.skipped, true);
+  assert.ok(sw.stores.get(sw.current).has(BASE + 'js/05-calendar.js'));
 });

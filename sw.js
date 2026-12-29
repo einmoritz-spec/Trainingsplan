@@ -346,7 +346,7 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-541de7e34ef0';
+const CACHE_NAME = 'trainingsplan-cache-9f861e096c4d';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
@@ -358,7 +358,7 @@ const FILE_HASHES = {
   './js/02-state-theme.js': '32e623d78a5e30063edb76519fb4d8341ee1cf9417a5efaa81c87806f912ef4b',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': '9d07d4aa1ec62c9e6036a911b7178649fb3c8811c562bcae028bf6f8be1582b1',
+  './js/04-utils.js': '3e1ea75e6008c994b56374dd641ab00568e5a744f6bbeb01f89bfd59a75eed84',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': 'e5e4a0d60c909e6f7ce62d66d5a18ddfab8009b12841cc34497ea72dba6851a6',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -712,6 +712,10 @@ async function precache(cache, url){
   const res = await fetch(new Request(url, { cache: 'reload' }));
   if (res.status === 404) return false;
   if (!isCacheableResponse(res)) throw new Error(`${url}: Status ${res.status}`);
+  // Kurz nach dem Veröffentlichen liefert GitHub Pages teils schon das neue sw.js, aber noch alte
+  // Dateien. Die dürfen nicht gespeichert werden, sonst bliebe die App bis zum nächsten Update
+  // darauf stehen. Als Fehler behandelt versucht es der Browser später erneut.
+  if (await sha256(res.clone()) !== FILE_HASHES[url]) throw new Error(`${url}: noch nicht der neue Stand`);
   await cache.put(url, res);
   return true;
 }
