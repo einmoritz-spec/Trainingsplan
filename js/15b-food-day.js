@@ -315,6 +315,8 @@ function ftWireDateSwipe(){
     if (ev.touches.length !== 1) return;
     if (!history.state || history.state.view !== 'foodTracker') return;
     if (ev.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    const chips = ev.target.closest('.ft-supp-chips'); // lange Supplement-Reihe schiebt sich selbst
+    if (chips && chips.scrollWidth > chips.clientWidth + 1) return;
     const t = ev.touches[0];
     ftSwipe = { x0: t.clientX, y0: t.clientY, base: 0, p: null, pts: [] };
   };

@@ -775,8 +775,17 @@ html[data-style="soft"]{
   .ft-saved-pick{ width:100%; border:none; background:none; color:var(--text); text-align:left; }
   .ft-saved-pick :is(.result-name, .result-sub){ display:block; }
   .ft-saved-pick .soft-ic{ color:var(--muted); }
-  .ft-supp{ margin:0 0 var(--gap); padding:0; }
-  .ft-supp-chip{ border-radius:999px; padding:9px 15px; color:var(--muted); }
+  /* Überschrift mit Stift, darunter alle Supplements in einer Reihe: füllt die Breite, bei vielen seitlich schiebbar.
+     Innenabstand der Reihe lässt Platz für die Schatten, die overflow sonst abschneidet */
+  .ft-supp{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:0; margin:0 0 calc(var(--gap) - 14px); padding:0; }
+  .ft-supp-l{ margin:0 6px; font-size:13.5px; font-weight:600; }
+  .ft-supp-edit{ width:44px; height:44px; padding:13px; margin-right:-6px; opacity:1; }
+  .ft-supp-edit svg{ width:18px; height:18px; }
+  .ft-supp-empty{ grid-column:1 / -1; }
+  .ft-supp-chips{ display:flex; gap:8px; grid-area:2 / 1 / 3 / -1; margin:0 -18px; padding:4px 18px 14px; overflow-x:auto; scrollbar-width:none; }
+  .ft-supp-chips::-webkit-scrollbar{ display:none; }
+  .ft-supp-chip{ flex:1 0 auto; border-radius:999px; padding:10px 10px; font-size:13px; white-space:nowrap; color:var(--muted); }
+  .ft-supp-chip:only-child{ flex-grow:0; }
   .ft-supp-chip.on{ background:var(--dip); box-shadow:var(--press-sm); color:var(--text); }
   .ft-extra-nutrients-label{ font-size:13.5px; color:var(--muted); }
 
