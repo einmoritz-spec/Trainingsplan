@@ -257,7 +257,7 @@ async function ftOpenPhotoAccessSheet(afterPairing){
   if (!device){
     ftOpenOverlay(ftPhotoSheetHTML('ftPhotoAccess', 'Handy koppeln', `
       <div class="ft-list-note">Fotos analysieren kostet ein paar Cent. Damit nur du das kannst, koppelst du dein Handy einmal mit einem Einmalcode. Den Code bekommst du von Claude im Projekt.</div>
-      <div class="ft-list-note">Zur Analyse gehen die Fotos verkleinert und ohne Standort an Cloudflare und den Anbieter von Claude. Gespeichert werden sie nicht.</div>
+      <div class="ft-list-note">Zur Analyse gehen die Fotos verkleinert und ohne Standort an Cloudflare und den Anbieter von Claude. Die App und dein Server speichern sie nicht.</div>
       <label class="field-label" for="ftPhotoCode">Einmalcode</label>
       <input class="text-input" id="ftPhotoCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
       <button class="ft-btn-primary" id="ftPhotoPair" type="button">Koppeln</button>

@@ -4,7 +4,7 @@ Cloudflare Worker für „Mahlzeiten per Foto“. Aufbau und Schutz stehen oben 
 
 - **Kein API-Key:** Der Aufruf läuft über die AI-Bindung und das aufgeladene Guthaben (AI Gateway, Unified Billing). In diesem Ordner darf nie ein Schlüssel oder Kopplungscode stehen.
 - **Bindungen:** `AI` (Workers AI), `DB` (D1-Datenbank `essensfoto`, Tabellen in `schema.sql`).
-- **Gateway `essensfoto`:** Protokoll aus, Zero Data Retention an, Ausgabenlimit 5 $ je 30 Tage. Automatisches Aufladen bleibt aus.
+- **Gateway `essensfoto` (Soll):** Protokoll aus, Zero Data Retention an, Ausgabenlimit 5 $ je 30 Tage. Automatisches Aufladen bleibt aus.
 - **Veröffentlichen:** `index.mjs` als Worker `essensfoto` hochladen. Ein Merge auf GitHub ändert nur die App, nicht den Server.
 
 ## Neuer Kopplungscode
