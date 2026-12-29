@@ -866,9 +866,13 @@ html[data-style="soft"]{
   .tools-section{ padding:18px 22px; }
   .tools-section-title{ font-size:15px; margin-bottom:12px; }
   .tools-section-title-row .tools-section-title{ margin-bottom:0; }
-  .pe-nums{ gap:12px; }
-  .pe-num{ border-radius:18px; padding:14px 4px 11px; }
-  .pe-num span{ font-size:12px; }
+  /* Sätze/Wdh/kg: eine gemeinsame flache Mulde statt einzelner Kästen, Spalten durch senkrechte Rillen getrennt */
+  .pe-nums{ gap:0; margin-bottom:16px; border-radius:18px; background:var(--dip); box-shadow:var(--press-sm); }
+  .pe-num{ position:relative; gap:1px; padding:9px 4px 8px; border-radius:18px; background:none; box-shadow:none; }
+  .pe-num + .pe-num::before{ content:""; position:absolute; left:-1px; top:14px; bottom:14px; width:2px; background:linear-gradient(90deg, var(--groove-d) 50%, var(--groove-l) 50%); }
+  .pe-num input{ font-size:16px; line-height:1.25; }
+  .pe-num span{ font-size:11.5px; line-height:1.3; }
+  .pe-num:focus-within{ box-shadow:inset 0 0 0 1.5px var(--accent); }
   .pe-list{ border-radius:22px; padding:2px 16px; margin-bottom:18px; }
   .pe-row, .pe-list .pe-toggle{ min-height:52px; }
   .pe-img2{ width:72px; height:72px; border-radius:20px; }
