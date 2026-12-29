@@ -233,6 +233,24 @@ function openExerciseImagePopup(ex){
   };
 }
 
+// Lange zusammengesetzte Namen („Klimmzugmaschine") sind auf schmalen Handys breiter als das
+// Namensfeld und würden mitten im Wort umbrechen. Deshalb die Schrift gerade so weit verkleinern,
+// dass das längste Wort in eine Zeile passt (höchstens bis FIT_WORD_MIN_PX, danach trennt der Browser).
+const FIT_WORD_MIN_PX = 14;
+function fitLongestWord(el){
+  el.style.fontSize = '';
+  const cs = getComputedStyle(el);
+  const base = parseFloat(cs.fontSize);
+  const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 1;
+  if (!(room > 0)) return;
+  const ctx = document.createElement('canvas').getContext('2d');
+  ctx.font = `${cs.fontWeight} ${base}px ${cs.fontFamily}`;
+  // Umbrechen darf der Browser an Leerzeichen und nach Bindestrichen.
+  const widest = Math.max(0, ...(el.value.match(/[^\s-]+-?/g) || []).map(w => ctx.measureText(w).width));
+  if (widest <= room) return;
+  el.style.fontSize = Math.max(FIT_WORD_MIN_PX, Math.floor(base * room / widest * 4) / 4) + 'px';
+}
+
 // Öffnet das Bearbeiten-Popup für eine einzelne Übung im Übungen-Editor (renderPlanEditor) —
 // exakt im selben Popup-Stil wie z. B. openModeSettingsPrompt(). onSaved wird nach dem
 // Schließen aufgerufen, damit der aufrufende Screen die Liste neu rendert (z. B. bei
@@ -298,7 +316,8 @@ function openPlanRowEditPopup(i, onSaved){
   function wireFields(){
     const body = document.getElementById('planRowEditBody');
     body.querySelectorAll('.pe-name2, .pe-muscles2').forEach(el => {
-      const fit = () => { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
+      const isName = el.classList.contains('pe-name2');
+      const fit = () => { if (isName) fitLongestWord(el); el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; };
       el.oninput = () => { if (/\n/.test(el.value)) el.value = el.value.replace(/\n/g, ' '); fit(); };
       el.onkeydown = (ev) => { if (ev.key === 'Enter'){ ev.preventDefault(); el.blur(); } };
       requestAnimationFrame(fit); setTimeout(fit, 120);
