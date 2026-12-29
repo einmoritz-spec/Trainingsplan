@@ -342,6 +342,7 @@
  * v215: Essenstracker: Mahlzeiten per Foto (js/15h-food-photo.js, Server in worker/).
  * v216: Essenstracker: Essensliste in eigenen Worten schreiben, Auswertung über denselben Server.
  * v217: Essenstracker („Weich“): Mahlzeitenliste ruhiger, Kalorien rechts als Spalte, flaches Plus, ohne Pfeile.
+ * v218: Essenstracker („Weich“): Supplements unter eigener Überschrift in einer Reihe.
  * v219: Trainingsplan bearbeiten: Übungen und Muskelgruppen verschieben wie im laufenden Training (Vibration, Zielmulde, Mitscrollen).
  */
 

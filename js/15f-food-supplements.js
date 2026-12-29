@@ -107,7 +107,8 @@ function ftSuppNutText(s){
 
 /* ============ Tagesansicht ============ */
 function ftSuppDayHTML(iso){
-  // Bewusst schlank: eine einzige Zeile ohne Kasten — kleines Label, Chips, Stift zum Verwalten.
+  // Bewusst schlank, ohne Kasten: Label, Chips, Stift zum Verwalten. In „Weich“ stehen Label und
+  // Stift als Überschrift über den Chips, die immer in einer Reihe bleiben (css/soft.css).
   if (!ftSupps.length){
     return `<div class="ft-supp"><button class="ft-supp-empty" id="ftSuppManage" type="button">+ Supplements</button></div>`;
   }
@@ -119,13 +120,20 @@ function ftSuppDayHTML(iso){
   }).join('');
   return `<div class="ft-supp">
     <span class="ft-supp-l">Supplements</span>
-    ${chips}
+    <div class="ft-supp-chips">${chips}</div>
     <button class="ft-supp-edit" id="ftSuppManage" type="button" aria-label="Supplements verwalten">${ftIconPencil()}</button>
   </div>`;
 }
+let ftSuppRowScroll = { iso: null, left: 0 };
 function ftWireSuppDay(iso, rerender){
   const m = document.getElementById('ftSuppManage');
   if (m) m.onclick = () => ftOpenSuppManager(rerender);
+  // Abhaken baut den Tag neu auf: eine seitlich verschobene Reihe soll dabei stehen bleiben
+  const row = document.querySelector('.ft-supp-chips');
+  if (row){
+    if (ftSuppRowScroll.iso === iso) row.scrollLeft = ftSuppRowScroll.left;
+    row.onscroll = () => { ftSuppRowScroll = { iso, left: row.scrollLeft }; };
+  }
   document.querySelectorAll('[data-supp]').forEach(btn => {
     const s = ftSupps.find(x => x.id === btn.dataset.supp);
     if (!s) return;
@@ -136,6 +144,7 @@ function ftWireSuppDay(iso, rerender){
     btn.addEventListener('pointerdown', start);
     btn.addEventListener('pointerup', cancel);
     btn.addEventListener('pointerleave', cancel);
+    btn.addEventListener('pointercancel', cancel);
     btn.addEventListener('contextmenu', e => e.preventDefault());
     btn.onclick = () => {
       if (long) return;
