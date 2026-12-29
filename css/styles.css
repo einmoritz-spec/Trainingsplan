@@ -2410,6 +2410,22 @@ html[data-style="soft"] .ft-day-stage{ --ft-gutter:18px; }
 .ft-list-error{ color:var(--danger); font-size:0.88rem; line-height:1.4; margin-top:12px; }
 .ft-list-error:empty{ display:none; }
 #ftListText{ resize:vertical; }
+/* Mahlzeiten per Foto (15h-food-photo.js) */
+.ft-photo-img{ display:block; width:100%; max-height:38vh; object-fit:cover; border-radius:18px; margin-bottom:14px; }
+.ft-photo-img[hidden]{ display:none; }
+.ft-photo-pick{ display:flex; gap:12px; margin-bottom:16px; }
+.ft-photo-pick .ft-btn-ghost{ flex:1; margin-top:0; }
+#ftPhotoMore .ft-btn-primary, #ftPhotoAccess .ft-btn-primary{ margin-top:18px; }
+.ft-photo-status{ margin:14px 2px 0; }
+.ft-photo-status:empty{ display:none; }
+.ft-photo-row{ align-items:center; }
+.ft-photo-main{ flex:1; min-width:0; }
+.ft-photo-amount{ display:flex; align-items:center; gap:4px; font-size:0.88rem; color:var(--muted); white-space:nowrap; }
+.ft-photo-amount input{ width:56px; min-height:44px; padding:6px; border:1px solid var(--border); border-radius:10px; background:var(--surface-2); color:var(--text); font:inherit; font-size:16px; text-align:center; }
+.ft-photo-row .ft-list-kcal{ min-width:64px; text-align:right; }
+.ft-photo-remove{ width:36px; height:44px; margin:0 -8px 0 -4px; border:none; background:none; color:var(--muted); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.ft-photo-remove svg{ width:18px; height:18px; }
+#ftPhotoMicro{ margin:14px 2px 16px; }
 
 /* Ballaststoffe/Zucker/Salz — bewusst NICHT Teil der .summary-card oben (siehe
    renderFoodTracker()), sondern als kleine, unauffällige Zeile ganz unten nach den

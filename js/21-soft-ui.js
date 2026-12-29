@@ -16,6 +16,7 @@ const SOFT_ICON_PATHS = {
   right: '<path d="M9.5 6l6 6-6 6"/>',
   search: '<circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/>',
   barcode: '<path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12"/>',
+  camera: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.4"/>',
   bowl: '<path d="M4 11h16a8 8 0 0 1-16 0zM9 7.5c0-1.5 1.2-1.5 1.2-3M13.8 7.5c0-1.5 1.2-1.5 1.2-3"/>',
   list: '<path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/>',
 };

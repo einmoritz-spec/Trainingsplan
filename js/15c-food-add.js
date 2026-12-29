@@ -90,7 +90,8 @@ function ftOpenAddSheet(){
           ${FT_MEAL_KEYS.map(m => `<button type="button" data-add-meal="${m}" aria-label="${FT_MEAL_LABELS[m]}">${FT_MEAL_SHORT[m]}</button>`).join('')}
         </div>
         <button class="soft-cta-main ft-add-search" id="ftAddSearch" type="button">${softIcon('search', 18)}<span>Lebensmittel suchen</span></button>
-        <div class="soft-tiles">
+        <div class="soft-tiles ft-add-tiles">
+          <button class="soft-tile" id="ftAddPhoto" type="button">${softIcon('camera', 24)}<span>Foto</span></button>
           <button class="soft-tile" id="ftAddScan" type="button">${softIcon('barcode', 24)}<span>Barcode</span></button>
           <button class="soft-tile" id="ftAddSaved" type="button">${softIcon('bowl', 24)}<span>Mahlzeiten</span></button>
           <button class="soft-tile" id="ftAddList" type="button">${softIcon('list', 24)}<span>Essensliste</span></button>
@@ -114,6 +115,7 @@ function ftOpenAddSheet(){
     window.addEventListener('popstate', () => setTimeout(() => goFtAddFood(meal), 0), { once: true });
     ftCloseOverlay();
   };
+  document.getElementById('ftAddPhoto').onclick = () => ftOpenPhotoSheet(ftAddSheetMeal);
   document.getElementById('ftAddScan').onclick = ftOpenScanner;
   document.getElementById('ftAddSaved').onclick = ftOpenSavedMealsSheet;
   document.getElementById('ftAddList').onclick = () => ftOpenFoodListSheet();
