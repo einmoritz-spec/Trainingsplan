@@ -1840,7 +1840,7 @@ function openExerciseLibraryPicker(onDone){
   function filtered(){
     if (!query.trim()) return available;
     const q = query.trim().toLowerCase();
-    return available.filter(e => e.name.toLowerCase().includes(q) || (e.muscleGroup || '').toLowerCase().includes(q));
+    return available.filter(e => (e.name + exerciseAliases(e.name)).toLowerCase().includes(q) || (e.muscleGroup || '').toLowerCase().includes(q));
   }
 
   function listHTML(){
@@ -2326,7 +2326,7 @@ function renderPlanEditor(){
 
   function matchesSearch(ex, q){
     if (!q) return true;
-    const hay = `${ex.name} ${ex.muscles || ''} ${ex.muscleGroup || ''}`.toLowerCase();
+    const hay = `${ex.name}${exerciseAliases(ex.name)} ${ex.muscles || ''} ${ex.muscleGroup || ''}`.toLowerCase();
     return hay.includes(q.toLowerCase());
   }
 

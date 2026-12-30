@@ -96,7 +96,7 @@ function renderProgressAll(){
     const q = progressAllQuery.trim().toLowerCase();
     const html = ordered.map(g => {
       const color = muscleGroupColor(g);
-      const names = groups[g].filter(n => !q || n.toLowerCase().includes(q));
+      const names = groups[g].filter(n => !q || (n + exerciseAliases(n)).toLowerCase().includes(q));
       if (!names.length) return '';
       const isOpen = q ? true : progressGroupOpen.has(g);
       return `<div class="ex-group ex-acc ${isOpen ? 'open' : ''}" style="--c:${color}">

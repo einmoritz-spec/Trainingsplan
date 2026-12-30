@@ -648,7 +648,7 @@ function renderActive(){
           let n = 0;
           gEl.querySelectorAll('.ax-row').forEach(row => {
             const ex = plan.exercises.find(e => e.id === row.dataset.addex) || {};
-            const hay = `${ex.name || ''} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''} ${ex.muscles || ''}`.toLowerCase();
+            const hay = `${ex.name || ''}${exerciseAliases(ex.name)} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''} ${ex.muscles || ''}`.toLowerCase();
             const match = q ? q.split(/\s+/).every(w => hay.includes(w)) : row.dataset.offmode !== '1';
             row.style.display = match ? '' : 'none';
             if (match) n++;
