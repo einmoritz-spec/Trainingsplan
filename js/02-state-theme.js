@@ -687,6 +687,25 @@ function imageKey(str){
   return str.length + ':' + h.toString(16).padStart(8, '0');
 }
 
+// Vergleichsform eines Übungsnamens: Groß-/Kleinschreibung, Klammern, Bindestriche, Reihenfolge,
+// Füllwörter und Ein-/Mehrzahl spielen keine Rolle ("Kettle Bell Ausfallschritt" =
+// "Ausfallschritte (Kettlebells)").
+function exerciseNameKey(name){
+  return String(name || '').toLowerCase()
+    .replace(/kettle[\s-]*bells?|\bkbs?\b/g, ' kettlebell ')
+    .replace(/kurzhanteln/g, 'kurzhantel')
+    .replace(/\blunges?\b|ausfallschritte?/g, ' ausfallschritt ')
+    .split(/[^a-zäöüß0-9]+/)
+    .filter(w => w && !['mit', 'an', 'am', 'der', 'die', 'den', 'und'].includes(w))
+    .sort().join(' ');
+}
+
+// Bibliotheks-Übung mit (sinngemäß) gleichem Namen — für selbst angelegte Übungen ohne Bild.
+function findLibraryExerciseByName(name, library){
+  const key = exerciseNameKey(name);
+  return key ? library.find(e => exerciseNameKey(e.name) === key) || null : null;
+}
+
 async function init(){
 
   // Die fünf unabhängigen Lade-Aufrufe liefen vorher sequenziell (jeder einzelne await blockiert
@@ -761,7 +780,7 @@ async function init(){
     // bleibt unangetastet). Neue Bilder brauchen dadurch keine eigene Migrationsstufe mehr.
     // Strecke (m) je Satz erfassbar: Ausfallschritte-Varianten bekommen die Option einmalig
     // standardmäßig (undefined → true); wer sie im Übungs-Editor ausschaltet (false), behält das.
-    if (ex.distanceOption === undefined && ['e99', 'e31', 'e62'].includes(ex.id)){
+    if (ex.distanceOption === undefined && ['e99', 'e31', 'e62', 'e104'].includes(ex.id)){
       ex.distanceOption = true; planChanged = true;
     }
     // Weitere Muskelgruppen (z. B. Dips: Brust + Arme) für bereits hinzugefügte Standard-/
@@ -775,7 +794,9 @@ async function init(){
       // Auch Bibliotheks-Übungen (EXERCISE_LIBRARY), die schon früher ohne Bild hinzugefügt wurden
       // (z. B. Dips an der Klimmzugmaschine), bekommen ihr Bild nachgeliefert.
       const def = DEFAULT_PLAN.exercises.find(d => d.id === ex.id)
-        || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null);
+        || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null)
+        // Selbst angelegte Übung (eigene ID), die wie eine Bibliotheks-Übung heißt.
+        || (typeof EXERCISE_LIBRARY !== 'undefined' ? findLibraryExerciseByName(ex.name, EXERCISE_LIBRARY) : null);
       if (def && def.imageData){
         ex.imageData = def.imageData;
         planChanged = true;
