@@ -19,6 +19,25 @@ function exportSingleSession(session){
 // Tabelle bei mehreren Sätzen pro Übung schnell unübersichtlich groß). Sätze werden als
 // kompakter Text zusammengefasst (z. B. "8×60kg, 8×60kg, 6×65kg"), Kardio-Details (inkl.
 // automatisch berechneter Distanz beim Laufband) landen in einer eigenen Spalte.
+// Menü der Einheit (nur Stil „Weich“): ein Knopf statt vier Symbolen in der Kopfzeile, Löschen
+// steht am Ende. Klappt direkt unter dem Knopf auf, Zurück-Taste und Tippen daneben schließen es.
+function openSessionActionsMenu(anchor, actions){
+  const rect = anchor.getBoundingClientRect();
+  const items = [...actions].sort((a, b) => !!a.danger - !!b.danger);
+  const overlay = document.createElement('div');
+  overlay.className = 'action-menu-overlay no-print';
+  overlay.id = 'sessionActionsOverlay';
+  overlay.innerHTML = `<div class="action-menu" role="menu" style="top:${Math.round(rect.bottom + 10)}px; right:${Math.round(document.documentElement.clientWidth - rect.right)}px;">
+    ${items.map(a => `<button class="action-menu-item${a.danger ? ' danger' : ''}" id="${a.id}" type="button" role="menuitem">${a.icon}<span>${a.label}</span></button>`).join('')}
+  </div>`;
+  document.body.appendChild(overlay);
+  pushOverlayState(remove);
+  function remove(){ overlay.remove(); }
+  const close = () => { popOverlayStateIfOpen(); remove(); };
+  overlay.onclick = (ev) => { if (ev.target === overlay) close(); };
+  items.forEach(a => { document.getElementById(a.id).onclick = () => { close(); a.run(); }; });
+}
+
 function renderSessionDetail(id){
   const s = sessions.find(x => x.id === id);
   if (!s) return goHome(false);
@@ -97,6 +116,12 @@ function renderSessionDetail(id){
     exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15l3 3 3-3M12 11v7"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
   };
+  const sessionActions = [
+    { id: 'btnShare', label: 'Teilen', icon: ICO.share, run: () => shareSession(s, {}) },
+    { id: 'btnPdf', label: 'Als PDF speichern', icon: ICO.pdf, run: saveSessionPdf },
+    { id: 'btnDelete', label: 'Löschen', icon: ICO.del, run: deleteSession, danger: true },
+    { id: 'btnExportSession', label: 'Training exportieren', icon: ICO.exp, run: () => exportSingleSession(s) }
+  ];
   const sdBestSetText = (e) => {
     if (e.type === 'time'){ const m = Math.max(0, ...e.sets.map(x => x.seconds || 0)); return m ? `bis ${fmtSec(m)}` : ''; }
     const w = Math.max(0, ...e.sets.map(x => x.weight || 0));
@@ -144,10 +169,9 @@ function renderSessionDetail(id){
         <h2 class="sd-title sd-title-wrap">${sdTitle}</h2>
       </div>
       <div class="sdx-icons">
-        <button class="sdx-ico" id="btnShare" type="button" aria-label="Teilen" title="Teilen">${ICO.share}</button>
-        <button class="sdx-ico" id="btnPdf" type="button" aria-label="Als PDF speichern" title="Als PDF speichern">${ICO.pdf}</button>
-        <button class="sdx-ico" id="btnDelete" type="button" aria-label="Löschen" title="Löschen">${ICO.del}</button>
-        <button class="sdx-ico" id="btnExportSession" type="button" aria-label="Training exportieren" title="Training exportieren">${ICO.exp}</button>
+        ${isSoftStyle()
+          ? '<button class="back-btn-icon sdx-more" id="btnSessionMore" type="button" aria-label="Teilen, sichern, löschen" aria-haspopup="menu"><i></i><i></i><i></i></button>'
+          : sessionActions.map(a => `<button class="sdx-ico" id="${a.id}" type="button" aria-label="${a.label}" title="${a.label}">${a.icon}</button>`).join('')}
       </div>
     </div>
     <div class="dash-hero">
@@ -207,7 +231,7 @@ function renderSessionDetail(id){
 
   document.getElementById('btnBack').onclick = () => history.back();
   document.getElementById('btnRepeat').onclick = () => repeatSession(s);
-  document.getElementById('btnPdf').onclick = async () => {
+  async function saveSessionPdf(){
     const dateStub = (s.date || '').slice(0,10);
     const sessionNumber = sessions.findIndex(x => x.id === s.id) + 1;
     const streak = computeWeekStreak();
@@ -220,12 +244,8 @@ function renderSessionDetail(id){
     } else {
       window.print();
     }
-  };
-  document.getElementById('btnShare').onclick = () => shareSession(s, {});
-  document.getElementById('btnExportSession').onclick = () => {
-    exportSingleSession(s);
-  };
-  document.getElementById('btnDelete').onclick = async () => {
+  }
+  async function deleteSession(){
     if (!await appConfirm('Diese Einheit löschen?', { ok: 'Löschen' })) return;
     const removedIndex = sessions.findIndex(x => x.id === id);
     const removedSession = sessions[removedIndex];
@@ -239,7 +259,10 @@ function renderSessionDetail(id){
       await Promise.all([saveSessionAt(removedSession, removedIndex), saveJSON('lastPerformance', lastPerformance)]);
       goSessionDetail(removedSession.id);
     });
-  };
+  }
+  const btnSessionMore = document.getElementById('btnSessionMore');
+  if (btnSessionMore) btnSessionMore.onclick = () => openSessionActionsMenu(btnSessionMore, sessionActions);
+  else sessionActions.forEach(a => { document.getElementById(a.id).onclick = a.run; });
 }
 
 // Long-Press auf eine Übungszeile in der "Erfolge"-Liste der Trainingsdetailseite öffnet

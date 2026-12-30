@@ -102,7 +102,7 @@ html[data-style="soft"]{
   /* ---------- Karte ---------- */
   .dash-hero, .dash-tile, .dash-ex-list, .sd-card, .month-report-card, .exercise-card, .ex-stats-card, .set-group,
   .summary-pill, .muscle-balance-legend, .muscle-balance-breakdown, .month-overview-block, .ft-acc-group, .soft-card,
-  .wk-hero, .wk-month, .pl-group, .training-widget, .backup-reminder, .sdx-card, .metric-card, .ax-groups,
+  .wk-hero, .wk-month, .pl-groups, .mg-list:has(> .muscle-group), #exAllBody:has(> .ex-acc), .result-card, .training-widget, .backup-reminder, .sdx-card, .metric-card, .ax-groups,
   .meal-section, .home-meal-box, .history-empty, .workouts-year-group, div:has(> .sdx-ex), div:has(> .month-report-table){
     background:var(--face); box-shadow:var(--raise); border:none; border-radius:var(--r-card);
   }
@@ -118,7 +118,7 @@ html[data-style="soft"]{
   .ft-btn-ghost, .ft-btn-outline, .ft-copy-prev-btn, .custom-food-btn, .backup-reminder-btn, .compare-mode-pill, .wk-chip,
   .ft-mic-chip, .ft-supp-chip, .ft-supp-empty, .ft-se-pk-chips button, .ft-se-days button, .plan-add-link, .save-meal-btn, .sdx-add-plain, .plan-add-card,
   .start-option, .start-cell-split, .muscle-group, .free-row, .select-row, .stat-toggle-row, .wizard-choice, .stat-card,
-  .ex-all .ex-acc-head, .ex-all .ex-row, .add-exercise-row, .summary-row, .plan-row.plan-card, .ex-group .plan-row,
+  .add-exercise-row, .summary-row, .plan-row.plan-card, .ex-group .plan-row,
   .cardio-sw-chip, .history-row, .thumb, .reference-pill, .period-export-btn{
     background:var(--face); box-shadow:var(--raise-sm); border:none; color:var(--text);
     transition:box-shadow .2s var(--ease), transform .2s var(--ease), background-color .2s ease, color .2s ease;
@@ -132,7 +132,7 @@ html[data-style="soft"]{
   .accent-custom-btn:active, .portion-pill:active, .pop-chips button:active, .ft-btn-ghost:active, .ft-btn-outline:active, .ft-copy-prev-btn:active,
   .backup-reminder-btn:active, .ft-mic-chip:active, .ft-supp-chip:active, .ft-supp-empty:active, .plan-add-link:active, .save-meal-btn:active, .sdx-add-plain:active,
   .start-option:active, .free-row:active, .select-row:active, .stat-toggle-row:active, .wizard-choice:active, .stat-card:active,
-  .ex-all .ex-acc-head:active, .ex-all .ex-row:active, .add-exercise-row:active, .plan-row.plan-card:active, .history-row:active, .thumb:active{
+  .add-exercise-row:active, .plan-row.plan-card:active, .history-row:active, .thumb:active{
     background:var(--dip); box-shadow:var(--press-sm); transform:scale(.98);
   }
   .dash-tile:active, .dash-food-hero:active, .soft-food-summary:active{ box-shadow:var(--press); transform:scale(.985); }
@@ -233,7 +233,6 @@ html[data-style="soft"]{
   .sdx-icons{ gap:8px; }
   .sdx-ico{ width:34px; height:34px; }
   /* Datei-Export wird selten gebraucht: steht ganz rechts und tritt leicht zurück */
-  #btnExportSession{ color:var(--muted); }
   .progress-stat-editbtn{ width:46px; height:46px; margin-top:24px; }
   .sheet-close, .add-exercise-modal-close, .bodyweight-prompt-close, .day-popup-history-btn, .centered-overlay .add-exercise-modal-close{
     width:36px; height:36px; font-size:12px; color:var(--muted); background:var(--face); box-shadow:var(--raise-sm);
@@ -271,10 +270,13 @@ html[data-style="soft"]{
   .dash-sub, .ex-acc-sub, .ft-acc-t small, .wk-month-t small{ font-size:12px; font-weight:400; color:var(--muted); opacity:1; margin-top:3px; letter-spacing:0; }
   .sd-head{ gap:14px; margin-bottom:22px; }
   .sd-title{ font-size:25px; font-weight:700; letter-spacing:-.03em; line-height:1.15; }
-  .sd-title-wrap{ font-size:18.5px !important; letter-spacing:-.035em; }
+  .sd-title-wrap{ font-size:25px !important; }
+  .sd-title-sub{ display:block; margin-top:3px; font-size:13.5px; font-weight:500; letter-spacing:0; color:var(--muted); }
+  .sdx-more{ gap:4px; }
+  .sdx-more i{ width:4px; height:4px; border-radius:50%; background:var(--text); }
 
   /* ---------- Rillen ---------- */
-  .history-row.soft-row + .history-row.soft-row, .soft-list-more, .soft-meals .meal-section + .meal-section, .sdx-ex + .sdx-ex,
+  .history-row.soft-row + .history-row.soft-row, .pl-group + .pl-group, .mg-list > .muscle-group + .muscle-group, .mg-list .free-row + .free-row, .ex-acc + .ex-acc, .ex-all .ex-row + .ex-row, .action-menu-item + .action-menu-item, .xs-row + .xs-row, .soft-list-more, .soft-meals .meal-section + .meal-section, .sdx-ex + .sdx-ex,
   .set-group > * + *, .ex-stats-card .muscle-group + .muscle-group, .dash-ex-row + .dash-ex-row, .dash-ex-more, .ex-stats-hint, .ft-acc + .ft-acc,
   .muscle-balance-legend-row + .muscle-balance-legend-row, .food-row + .food-row, .result-row + .result-row, .month-report-highlight-row + .month-report-highlight-row,
   .month-report-gain-row + .month-report-gain-row, .month-report-muscle-legend-item + .month-report-muscle-legend-item, .wk-row + .wk-row,
@@ -413,6 +415,14 @@ html[data-style="soft"]{
   .muscle-group > .muscle-group-body > .free-row:last-child{ margin-bottom:16px; }
   .muscle-group .muscle-group{ margin:0 14px 12px !important; }
   .acc-val{ font-size:13.5px; }
+  /* Muskelgruppen und andere Akkordeons gesammelt auf einer Karte, Zeilen flach mit Rille */
+  .mg-list:has(> .muscle-group){ padding:4px 20px; margin-bottom:var(--gap); }
+  .mg-list > .muscle-group{ background:none; box-shadow:none; border-radius:0; margin:0 !important; }
+  .mg-list > .muscle-group > .muscle-group-header{ padding:12px 0; }
+  .mg-list > .muscle-group > .muscle-group-body{ padding-bottom:8px; }
+  .mg-list > .muscle-group .free-row{ background:none; box-shadow:none; border-radius:0; margin:0; padding-left:0; padding-right:0; }
+  .mg-list > .muscle-group .free-row:last-child{ margin-bottom:0; }
+  .mg-list .row-lifted, .mg-list > .muscle-group.row-lifted{ margin:0 -12px !important; padding:0 12px; background:var(--face) !important; box-shadow:var(--raise) !important; border-radius:var(--r-key); }
   .free-row, .select-row, .stat-toggle-row, .add-exercise-row{ border-radius:var(--r-key); margin-bottom:14px; }
   .free-row{ height:68px; gap:14px; }
   .free-row-media{ width:46px; height:46px; border-radius:14px; overflow:hidden; }
@@ -422,12 +432,12 @@ html[data-style="soft"]{
   .stat-toggle-row{ margin-top:0; min-height:52px; font-size:14.5px; }
 
   /* ---------- Übungsliste ---------- */
-  .pl-groups{ background:none; border:none; box-shadow:none; overflow:visible; display:flex; flex-direction:column; gap:14px; border-radius:0; }
+  .pl-groups{ overflow:visible; padding:4px 20px; margin-top:0; }
   .pl-search{ padding-right:16px; margin-bottom:var(--gap); }
-  .pl-group{ border-radius:24px; box-shadow:var(--raise-sm); }
-  .pl-group-h{ background:none; border:none; min-height:62px; padding:0 20px 0 22px; }
+  .pl-group-h{ background:none; border:none; min-height:58px; padding:0; }
   .pl-group-h b{ font-size:15.5px; font-weight:600; }
-  .pl-group.open .pl-group-inner{ padding:0 18px 10px 20px; display:flex; flex-direction:column; gap:0; }
+  .pl-group .pl-group-inner{ padding:0; }
+  .pl-group.open .pl-group-inner{ padding:0 0 10px; display:flex; flex-direction:column; gap:0; }
   .plan-row.plan-card{ border-radius:var(--r-key) !important; padding:9px !important; margin:0; gap:14px; min-height:0; }
   .pl-group .plan-row.plan-card{ background:none !important; box-shadow:none; border-radius:0 !important; padding:11px 0 !important; }
   .pl-group .plan-row.plan-card + .plan-row.plan-card{ background:linear-gradient(var(--groove-d) 50%, var(--groove-l) 50%) top/100% 2px no-repeat !important; }
@@ -437,17 +447,19 @@ html[data-style="soft"]{
   .plan-card .ex-row-name{ font-size:15px; white-space:normal; line-height:1.25; }
   .plan-card-sub{ font-size:12.5px; }
   .pl-fav{ background:none; box-shadow:none; border:none; }
+  .pl-group .pl-more{ background:none; box-shadow:none; margin-right:-10px; }
   .pl-more{ width:38px; height:38px; font-size:15px; letter-spacing:1px; color:var(--text); }
 
   /* ---------- Alle Übungen (Statistik) ---------- */
-  .ex-all .ex-acc{ margin-top:14px; }
-  .ex-all .ex-acc-head{ border-radius:var(--r-key); min-height:58px; padding:12px 18px; overflow:visible; }
+  #exAllBody:has(> .ex-acc){ padding:4px 20px; margin-top:6px; }
+  .ex-all .ex-acc{ margin-top:0; }
+  .ex-all .ex-acc-head{ background:none; border:none; min-height:58px; padding:12px 0; overflow:visible; }
   .ex-all .ex-acc-head::before, .ex-all .ex-row::before{ content:none; display:none; }
   .ex-all .ex-acc-head i{ display:block; }
   .ex-all .ex-acc-head b{ font-size:15px; font-weight:600; letter-spacing:-.005em; text-transform:none; }
   .ex-all .ex-acc-head span:not(.ex-acc-star){ font-size:13px; }
-  .ex-all .ex-row{ border-radius:18px; padding:14px 16px; margin:0 0 12px; overflow:visible; }
-  .ex-all .ex-acc .muscle-group-body{ padding:14px 0 4px 14px; }
+  .ex-all .ex-row{ background:none; box-shadow:none; border:none; border-radius:0; padding:14px 0; margin:0; overflow:visible; }
+  .ex-all .ex-acc .muscle-group-body{ padding:0 0 8px; }
   .ex-row-name{ font-size:15px; }
 
   /* ---------- Übersicht Statistik ---------- */
@@ -507,6 +519,7 @@ html[data-style="soft"]{
   .ex-cell span{ font-size:11.5px; margin-top:5px; white-space:normal; }
   .ex-stats-card{ padding:4px 20px; }
   .ex-stats-card .muscle-group{ background:none; box-shadow:none; border:none; border-radius:0; margin:0 !important; }
+  .ex-stats-card > .muscle-group > .muscle-group-header{ padding-left:0; padding-right:0; }
   .ex-stats-hint{ padding:14px 0; border:none; font-size:12.5px; }
   #exerciseStatsList .muscle-group-header{ padding:15px 0; min-height:64px; }
   #exerciseStatsList .muscle-group-body{ padding:0 0 16px; }
@@ -518,6 +531,23 @@ html[data-style="soft"]{
   #exerciseStatsList .mg-meta:has(> .acc-delta) > .acc-val{ grid-row:1; }
   #exerciseStatsList .mg-meta > .acc-delta{ grid-column:2; grid-row:2; justify-self:end; margin:0; }
   #exerciseStatsList .mg-meta > .mg-arrow{ margin:0 2px 0 4px; grid-column:3; grid-row:1 / span 2; }
+
+  /* ---------- Eine Übung in einer Einheit ---------- */
+  .xs-card{ padding:20px 20px 8px; }
+  .xs-top{ display:flex; align-items:center; gap:16px; padding-bottom:16px; }
+  .xs-top .ex-session-img{ width:64px; height:64px; flex:none; box-sizing:border-box; padding:4px; object-fit:contain; box-shadow:var(--press-sm); }
+  .xs-total{ font-size:23px; font-weight:700; letter-spacing:-.03em; }
+  .xs-sub{ margin-top:4px; font-size:13px; color:var(--muted); }
+  .xs-row{ display:grid; grid-template-columns:minmax(0,1fr) 88px 88px; align-items:baseline; padding:14px 0; font-size:15px; }
+  .xs-single .xs-row{ grid-template-columns:minmax(0,1fr) auto; }
+  .xs-head{ padding:6px 0 10px; font-size:12.5px; color:var(--muted); text-align:right; }
+  .xs-val{ text-align:right; font-weight:600; white-space:nowrap; }
+  .xs-val:nth-child(3){ font-weight:400; color:var(--muted); }
+  .xs-val small{ margin-left:3px; font-size:12px; }
+  .xs-badge{ display:block; margin-top:3px; font-size:12px; font-weight:600; letter-spacing:0; }
+  .xs-badge.y{ color:var(--accent-ink); }
+  .xs-badge.g{ color:var(--gain); }
+  .xs-total .xs-badge{ display:inline-block; margin:0 0 0 10px; vertical-align:2px; }
 
   /* ---------- Muskelbalance ---------- */
   .muscle-balance-charts-row .section-label{ margin:0 0 14px; text-align:center; }
@@ -622,11 +652,20 @@ html[data-style="soft"]{
   .month-report-card-title{ margin-bottom:18px; }
   .month-report-stat-grid{ row-gap:24px; }
   .month-report-stat-value{ font-size:25px; font-weight:700; letter-spacing:-.035em; }
+  .month-report-stat-value small{ margin-left:0 !important; }
+  .month-report-stat-value small, .xs-val small, .xs-total small{ margin-left:4px; font-size:13px; font-weight:500; letter-spacing:0; color:var(--muted); }
   .month-report-stat-label{ font-size:12.5px; }
-  .month-report-stat-delta{ font-size:12px; letter-spacing:0; }
-  .month-report-highlight-label{ font-size:12.5px; }
+  .month-report-stat-delta{ margin-left:6px; font-size:12px; letter-spacing:0; }
+  .month-report-highlight-row{ display:flex; justify-content:space-between; align-items:baseline; gap:16px; padding:13px 0; }
+  .month-report-highlight-row:first-of-type{ padding-top:0; }
+  .month-report-highlight-row:last-child{ padding-bottom:0; }
+  .month-report-highlight-label{ flex:none; margin:0; font-size:14.5px; }
+  .month-report-highlight-value{ font-size:14.5px; font-weight:600; text-align:right; }
   .month-report-gain-name{ font-size:14.5px; }
   .month-report-gain-value, .month-report-gain-pct{ font-size:13.5px; font-weight:600; }
+  .month-report-macros{ justify-content:space-between; }
+  .month-report-macros .macro{ text-align:left; }
+  .month-report-macros .macro-dot{ width:7px; height:7px; }
   .month-report-macros .macro-label{ text-transform:none; letter-spacing:0; font-size:12px; }
 
   /* ---------- Einstellungen ---------- */
@@ -768,7 +807,7 @@ html[data-style="soft"]{
     position:fixed; left:0; right:0; bottom:0; z-index:20; pointer-events:none;
     padding:30px 18px calc(16px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,transparent,var(--bg) 62%);
   }
-  .ft-add-bar .soft-cta-main{ width:100%; max-width:604px; margin:0 auto; pointer-events:auto; }
+  .ft-add-bar :is(.soft-cta-main, .ft-btn-primary){ width:100%; max-width:604px; margin:0 auto; pointer-events:auto; }
   & .app:has(> .ft-add-bar){ padding-bottom:calc(112px + env(safe-area-inset-bottom)); }
   & body:has(.ft-add-bar) :is(.toast, .undo-toast){ bottom:calc(92px + env(safe-area-inset-bottom)); }
   & body:has(#miniPlayer:not([style*="none"])){
@@ -825,6 +864,12 @@ html[data-style="soft"]{
   .ft-acc-v{ font-size:13.5px; }
   .ft-acc-b{ padding:0 0 18px; }
   .result-row{ padding:14px 2px; }
+  .result-card{ padding:4px 20px; margin-bottom:var(--gap); }
+  .result-card .result-row{ padding:14px 0; }
+  .result-card .result-star:last-child{ margin-right:-6px; }
+  .result-star[aria-hidden]{ display:none; }
+  .result-star:has(svg[fill="none"]){ color:var(--muted); }
+  #ftSearchResults > .mg-list{ margin-bottom:var(--gap); }
   .result-name{ font-size:15px; }
   .result-sub{ font-size:12.5px; margin-top:3px; }
   .search-wrap{ gap:12px; margin-bottom:var(--gap); }
@@ -918,6 +963,12 @@ html[data-style="soft"]{
   .day-popup-stat-label{ font-size:11.5px; }
   .day-popup-divider{ margin:20px 0; }
 
+  .action-menu-overlay{ position:fixed; inset:0; z-index:55; background:var(--veil); }
+  .action-menu{ position:absolute; min-width:228px; padding:4px 18px; border-radius:24px; background:var(--bg); box-shadow:var(--float); }
+  .action-menu-item{ display:flex; align-items:center; gap:14px; width:100%; min-height:52px; padding:0; border:none; background:none; color:var(--text); font-size:15px; font-weight:500; text-align:left; }
+  .action-menu-item svg{ width:19px; height:19px; flex:none; }
+  .action-menu-item.danger{ color:var(--danger); }
+
   .keypad-sheet{ padding:18px 18px 20px; }
   .keypad-key, .keypad-confirm{ border-radius:20px; font-weight:500; }
   .keypad-key{ font-size:25px; }
@@ -949,9 +1000,7 @@ html[data-style="soft"]{
   /* ---------- Schmale Handys ---------- */
   .dash-hero-small b{ white-space:nowrap; }
   @media (max-width:379px){
-    .sd-title-wrap{ font-size:16px !important; letter-spacing:-.04em; }
-    .sdx-icons{ gap:5px; }
-    .sdx-ico{ width:31px; height:31px; }
+    .sd-title-wrap{ font-size:22px !important; }
     .dash-hero-value{ font-size:33px; }
     .dash-hero-nums{ gap:14px; }
     .dash-tile .dash-title{ font-size:13.5px; padding-right:12px; }

@@ -490,13 +490,14 @@ function wireMuscleGroupReorder(containerSelector, opts){
   const MOVE_CANCEL_PX = 18;
   const container = document.querySelector(containerSelector);
   if (!container) return;
-  const groupEls = () => Array.from(container.querySelectorAll(':scope > .muscle-group'));
+  // Die Gruppen liegen gesammelt in .mg-list (im Stil „Weich“ eine Karte), siehe renderRows().
+  const groupEls = () => Array.from(container.querySelectorAll(':scope > .mg-list > .muscle-group'));
   const findGroup = g => {
     const header = container.querySelector(`.muscle-group-header[data-group="${CSS.escape(g)}"]`);
     return header ? header.closest('.muscle-group') : null;
   };
 
-  container.querySelectorAll(':scope > .muscle-group > .muscle-group-header').forEach(header => {
+  container.querySelectorAll(':scope > .mg-list > .muscle-group > .muscle-group-header').forEach(header => {
     const group = header.dataset.group;
 
     header.addEventListener('pointerdown', (e) => {
@@ -683,7 +684,7 @@ function renderModeEdit(mode, startTab){
       <div class="mode-sel-list">${selIds.map(id => itemRowHTML(id, '_sel', state)).join('')}</div>
       <div class="mode-sel-head">Alle Übungen</div>
     ` : '';
-    container.innerHTML = selHTML + groupNames.map(g => {
+    container.innerHTML = selHTML + '<div class="mg-list">' + groupNames.map(g => {
       const ids = state.groups[g];
       const isOpen = modeGroupOpen.has(g);
       const selCount = ids.filter(id => state.selected.has(id)).length;
@@ -699,7 +700,7 @@ function renderModeEdit(mode, startTab){
           </div>
         </div>
       `;
-    }).join('');
+    }).join('') + '</div>';
 
     wireMuscleGroupReorder('#modeEditRows', {
       openSet: modeGroupOpen,
@@ -823,7 +824,7 @@ function renderFreeSelect(){
       container.innerHTML = `<div class="history-empty">${q ? 'Keine Übungen gefunden.' : 'Noch keine Übungen im Plan.'}</div>`;
       return;
     }
-    container.innerHTML = groupNames.map(({ g, ids }) => {
+    container.innerHTML = '<div class="mg-list">' + groupNames.map(({ g, ids }) => {
       const isOpen = q ? true : freeGroupOpen.has(g);
       const selCount = ids.filter(id => freeSelected.has(id)).length;
       const itemsHTML = ids.map(id => {
@@ -855,7 +856,7 @@ function renderFreeSelect(){
           </div>
         </div>
       `;
-    }).join('');
+    }).join('') + '</div>';
 
     wireMuscleGroupReorder('#freeRows', {
       openSet: freeGroupOpen,

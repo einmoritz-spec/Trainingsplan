@@ -120,7 +120,7 @@ function renderCardioStats(){
   const min = tot.seconds / 60;
   const pd = prevTot ? dashPctDelta(tot.seconds || null, prevTot.seconds || null) : { diff: null, label: null };
   const heroHTML = sdHeroHTML({
-    label: days ? `Kardio · letzte ${days} Tage` : 'Kardio · insgesamt',
+    label: isSoftStyle() ? (days ? `Letzte ${days} Tage` : 'Insgesamt') : days ? `Kardio · letzte ${days} Tage` : 'Kardio · insgesamt',
     value: min >= 60 ? dashFmt(min / 60, 1) : dashFmt(Math.round(min)), unit: min >= 60 ? 'h' : 'min',
     delta: pd.label ? dashDeltaHTML(pd.diff, `${pd.label} ${SD_PREV_LABEL[days] || ''}`) : '',
     smalls: [

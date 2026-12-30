@@ -275,6 +275,10 @@ function monthOverviewBlockHTML(year, month){
 
   const reportIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"></rect><line x1="8" y1="8" x2="16" y2="8"></line><line x1="8" y1="12" x2="16" y2="12"></line><line x1="8" y1="16" x2="12" y2="16"></line></svg>`;
 
+  // „Weich“: Ein Monat ganz ohne Einträge hat nichts zu berichten, die Knöpfe entfallen.
+  const isEmpty = isSoftStyle() && monthCount === 0 && !(typeof ftAllDayTotals === 'function' && ftAllDayTotals().some(d => d.date.startsWith(`${year}-${String(month + 1).padStart(2, '0')}`)));
+  if (isSoftStyle() && monthCount === 0) subtitle = 'Kein Training';
+
   return `
     <div class="month-overview-block">
       <h2 class="month-overview-title">${MONTH_NAMES_DE[month]}${titleYear}</h2>
@@ -283,10 +287,10 @@ function monthOverviewBlockHTML(year, month){
       <div class="month-overview-grid">
         ${gridInner}
       </div>
-      <div class="month-overview-btn-row">
+      ${isEmpty ? '' : `<div class="month-overview-btn-row">
         <button class="month-overview-report-btn" type="button" data-report-month="${year}-${month}">${reportIcon}${MONTH_NAMES_DE[month]} Bericht</button>
         <button class="month-overview-report-btn month-overview-pdf-btn" type="button" data-pdf-month="${year}-${month}" aria-label="${MONTH_NAMES_DE[month]} als PDF exportieren">PDF</button>
-      </div>
+      </div>`}
     </div>
   `;
 }
@@ -847,7 +851,8 @@ function computeMonthReportData(year, month){
     });
   });
   gains.sort((a, b) => b.pct - a.pct);
-  const topGains = gains.slice(0, 5);
+  // Jede Übung nur einmal, mit ihrer größten Steigerung (sonst füllt eine Übung mehrere Plätze).
+  const topGains = gains.filter((g, i) => gains.findIndex(x => x.name === g.name) === i).slice(0, 5);
 
   // Gesamtvolumen des Monats (Summe bewegtes Gewicht über alle Übungen, gleiche Logik wie
   // totalVolumeKg()/sessionVolumeKg()).
@@ -947,14 +952,20 @@ function renderMonthReport(year, month){
   // Monatsblock, monthOverviewBlockHTML()) erscheint das NICHT mehr (war dort bei 12 Monaten
   // auf einmal zu viel/zu oft) — jetzt nur noch hier im Bericht, wenn man ihn gezielt öffnet.
   const foodStats = (typeof ftComputeMonthStats === 'function') ? ftComputeMonthStats(year, month) : null;
+  const soft = isSoftStyle();
+  // „Weich“: Farbpunkt beim Namen statt vor der Zahl, so stehen alle vier Zahlen auf einer Linie.
+  const macro = (color, value, label) => {
+    const dot = `<span class="macro-dot" style="background:${color}"></span>`;
+    return `<div class="macro"><div>${soft ? '' : dot}<span class="macro-val">${value}</span></div><div class="macro-label">${soft ? dot : ''}${label}</div></div>`;
+  };
   const foodCardHTML = (foodStats && foodStats.count) ? `
     <div class="month-report-card">
-      <div class="month-report-card-title">Ernährung Ø/Tag</div>
+      <div class="month-report-card-title">${soft ? 'Ernährung am Tag' : 'Ernährung Ø/Tag'}</div>
       <div class="macro-row month-report-macros">
         <div class="macro"><div><span class="macro-val">${foodStats.avgKcal.toLocaleString('de-DE')}</span></div><div class="macro-label">kcal</div></div>
-        <div class="macro"><div><span class="macro-dot" style="background:var(--protein)"></span><span class="macro-val">${foodStats.avgP} g</span></div><div class="macro-label">Protein</div></div>
-        <div class="macro"><div><span class="macro-dot" style="background:var(--carbs)"></span><span class="macro-val">${foodStats.avgC} g</span></div><div class="macro-label">Kohlenhydr.</div></div>
-        <div class="macro"><div><span class="macro-dot" style="background:var(--fat)"></span><span class="macro-val">${foodStats.avgF} g</span></div><div class="macro-label">Fett</div></div>
+        ${macro('var(--protein)', `${foodStats.avgP} g`, 'Protein')}
+        ${macro('var(--carbs)', `${foodStats.avgC} g`, 'Kohlenhydr.')}
+        ${macro('var(--fat)', `${foodStats.avgF} g`, 'Fett')}
       </div>
     </div>
   ` : '';
@@ -1002,6 +1013,7 @@ function renderMonthReport(year, month){
   if (totalKcal > 0){
     highlightRows.push({ label: 'Geschätzter Verbrauch', value: `≈ ${totalKcal.toLocaleString('de-DE')} kcal` });
   }
+  if (soft) highlightRows.forEach(r => { r.label = { 'Meistrainierte Übung': 'Top-Übung', 'Meistrainierte Kategorie': 'Top-Muskelgruppe' }[r.label] || r.label; });
   const highlightsHTML = highlightRows.map(r => `
     <div class="month-report-highlight-row">
       <span class="month-report-highlight-label">${r.label}</span>
@@ -1036,9 +1048,27 @@ function renderMonthReport(year, month){
     `;
   }).join('');
 
+  // „Weich“: vier gleich gebaute Kennzahlen, Einheit klein dahinter, Veränderung in der Zeile darunter.
+  const softStat = (value, unit, label, delta) => `
+    <div class="month-report-stat-cell">
+      <div class="month-report-stat-value">${value}${unit ? `<small>${unit}</small>` : ''}</div>
+      <div class="month-report-stat-label">${label}${delta || ''}</div>
+    </div>`;
+  const tons = totalVolume >= 1000;
+  const softStatsHTML = !soft ? '' : `
+    <div class="month-report-card">
+      <div class="month-report-stat-grid">
+        ${softStat(count, '', count === 1 ? 'Einheit' : 'Einheiten', deltaHTML(countDelta))}
+        ${softStat(count ? Math.round(avgDurationSec / 60) : '–', count ? 'min' : '', 'im Schnitt')}
+        ${softStat(totalVolume ? dashFmt(tons ? totalVolume / 1000 : totalVolume, tons ? 1 : 0) : '–', totalVolume ? (tons ? 't' : 'kg') : '', 'bewegt',
+          Math.abs(volumeDelta) >= 100 ? deltaHTML(Math.round(volumeDelta / 100) / 10, ' t') : '')}
+        ${softStat(recordCount, '', recordCount === 1 ? 'neuer Rekord' : 'neue Rekorde')}
+      </div>
+    </div>`;
+
   app.innerHTML = `
     ${sdHeaderHTML(`Bericht ${MONTH_NAMES_DE[month]}${titleYear}`)}
-    <div class="month-report-card">
+    ${soft ? softStatsHTML : `<div class="month-report-card">
       <div class="month-report-stat-grid">
         <div class="month-report-stat-cell">
           <div class="month-report-stat-value">${count}${deltaHTML(countDelta)}</div>
@@ -1057,7 +1087,7 @@ function renderMonthReport(year, month){
           <div class="month-report-stat-label">Neue Rekorde</div>
         </div>
       </div>
-    </div>
+    </div>`}
 
     <div class="month-report-card">
       <div class="month-report-card-title">Wochenverlauf</div>

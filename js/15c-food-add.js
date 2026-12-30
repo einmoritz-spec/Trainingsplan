@@ -153,7 +153,9 @@ function renderFtAddFood(meal){
   ftAddSheetMeal = meal;
   const building = ftAutoMealBuilder && ftAutoMealBuilder.meal === meal;
   app.innerHTML = `
-    ${sdHeaderHTML(building ? `Auto-Mahlzeit · ${FT_MEAL_LABELS[meal]}` : FT_MEAL_LABELS[meal], 'ftAddBackBtn')}
+    ${sdHeaderHTML(!building ? FT_MEAL_LABELS[meal]
+      : isSoftStyle() ? `${FT_MEAL_LABELS[meal]}<span class="sd-title-sub">Automatisch, solange noch leer</span>`
+      : `Auto-Mahlzeit · ${FT_MEAL_LABELS[meal]}`, 'ftAddBackBtn')}
     ${building ? `<div id="ftAmbWrap">${ftAutoMealBuilderBarHTML()}</div>` : ''}
     <div class="search-wrap">
       <input class="search-input" id="ftFoodSearchInput" placeholder="Lebensmittel suchen …" autocomplete="off" enterkeyhint="search" inputmode="search">
@@ -161,6 +163,7 @@ function renderFtAddFood(meal){
       <button class="icon-btn" id="ftScanBtn" title="Barcode scannen">${ftIconBarcode()}</button>
     </div>
     <div id="ftSearchResults"></div>
+    ${building && isSoftStyle() ? `<div class="ft-add-bar" id="ftAmbFoot">${ftAutoMealFinishHTML()}</div>` : ''}
   `;
   document.getElementById('ftAddBackBtn').onclick = () => {
     ftAutoMealBuilder = null; // Zurück-Navigation bricht das Sammeln ab, ohne zu speichern
@@ -205,10 +208,13 @@ function ftRenderDefaultResults(){
   const recipeList = ftCustomFoods.filter(f => f.recipe);
   let html = '';
   if(favFoods.length) html += ftSection('Favoriten', favFoods);
-  if(recentFoods.length) html += ftRecentSection('Zuletzt in ' + FT_MEAL_LABELS[meal].toLowerCase(), recentFoods);
-  if(recipeList.length) html += ftAccordionSection('recipes', 'Eigene Gerichte', recipeList.map(ftResultRowHTML).join(''), recipeList.length);
-  if(customList.length) html += ftAccordionSection('custom', 'Eigene Lebensmittel', customList.map(ftResultRowHTML).join(''), customList.length);
+  const soft = isSoftStyle();
+  if(recentFoods.length) html += ftRecentSection(soft ? (meal === 'snacks' ? 'Zuletzt bei Snacks' : `Zuletzt zum ${FT_MEAL_LABELS[meal]}`) : 'Zuletzt in ' + FT_MEAL_LABELS[meal].toLowerCase(), recentFoods);
+  if(soft) html += '<div class="mg-list">';
+  if(recipeList.length) html += ftAccordionSection('recipes', 'Eigene Gerichte', recipeList.map(f => ftResultRowHTML(f)).join(''), recipeList.length);
+  if(customList.length) html += ftAccordionSection('custom', 'Eigene Lebensmittel', customList.map(f => ftResultRowHTML(f)).join(''), customList.length);
   if(!ftAutoMealBuilder) html += ftAccordionSection('saved', 'Gespeicherte Mahlzeiten', ftSavedMealsListHTML(), ftSavedMeals.length);
+  if(soft) html += '</div>';
   html += `<div class="ft-new-row"><button class="ft-btn-ghost" id="ftNewCustomFoodBtn">+ Lebensmittel</button><button class="ft-btn-ghost" id="ftNewRecipeBtn">+ Gericht</button></div>`;
   box.innerHTML = html;
   ftWireResultRows(box);
@@ -258,24 +264,32 @@ function ftSavedMealsListHTML(){
   `).join('');
 }
 function ftSection(label, foods){
-  return `<div class="ft-section-label">${label}</div>` + foods.map(f => ftResultRowHTML(f)).join('');
+  return `<div class="ft-section-label">${label}</div>` + ftResultCardHTML(foods.map(f => ftResultRowHTML(f)).join(''));
+}
+// Stil „Weich“: Treffer liegen gesammelt auf einer Karte statt lose auf dem Grund.
+function ftResultCardHTML(rowsHTML){
+  return isSoftStyle() ? `<div class="result-card">${rowsHTML}</div>` : rowsHTML;
 }
 // Wie ftSection(), zusätzlich mit der zuletzt gegessenen Menge (damit ist der Dialog vorbelegt).
 function ftRecentSection(label, foods){
   const matched = ftMatchedManualUsage(), lastUsed = ftRecentUsageMap();
-  return `<div class="ft-section-label">${label}</div>` + foods.map(f => {
+  return `<div class="ft-section-label">${label}</div>` + ftResultCardHTML(foods.map(f => {
     const a = ftLastAmountFor(f.id, matched, lastUsed);
-    return ftResultRowHTML(f, a && a.amountG ? `zuletzt ${formatGermanNumber(a.amountG)} g` : '');
-  }).join('');
+    if(!a || !a.amountG) return ftResultRowHTML(f);
+    const amount = `${formatGermanNumber(a.amountG)} g`;
+    // „Weich“: nur das, was beim erneuten Eintragen zählt, die letzte Menge und ihre Kalorien.
+    if(isSoftStyle()) return ftResultRowHTML(f, '', `${amount} · ${Math.round(f.kcal * a.amountG / 100).toLocaleString('de-DE')} kcal`);
+    return ftResultRowHTML(f, `zuletzt ${amount}`);
+  }).join(''));
 }
-function ftResultRowHTML(food, amountText){
+function ftResultRowHTML(food, amountText, subText){
   const isFav = ftFavorites.includes(food.id);
   const isCustom = food.id.startsWith('c_');
   let context = '';
   if(food.brand) context = ftEscapeHTML(food.brand);
   else if(food.cat && FOOD_CATEGORIES[food.cat]) context = FOOD_CATEGORIES[food.cat];
   if(food.recipe) context = 'Gericht';
-  const sub = [context, `${food.kcal} kcal/100g`, amountText].filter(Boolean).join(' · ');
+  const sub = subText || [context, `${food.kcal} kcal/100g`, amountText].filter(Boolean).join(' · ');
   return `
     <div class="result-row" data-food-id="${food.id}">
       <div class="result-main"><div class="result-name">${ftEscapeHTML(food.name)}</div><div class="result-sub">${sub}</div></div>
@@ -373,14 +387,22 @@ function ftAutoMealBuilderBarHTML(){
       </div>
     `;
   }).join('');
+  // „Weich“: hier nur die gesammelten Lebensmittel, „Fertig“ liegt fest am unteren Rand.
+  if(isSoftStyle()) return b.items.length ? `<div class="result-card">${rowsHTML}</div>` : '';
   return `
     <div class="no-results" style="text-align:left; padding:0 0 10px;">
       Diese Lebensmittel werden künftig automatisch für „${FT_MEAL_LABELS[b.meal]}" eingetragen,
       sobald diese Mahlzeit an einem Tag noch leer ist.
     </div>
     ${b.items.length ? `<div class="food-list" style="margin-bottom:10px;">${rowsHTML}</div>` : ''}
-    <button class="ft-btn-primary" id="ftAmbFinishBtn" ${b.items.length ? '' : 'disabled'}>
-      Fertig${b.items.length ? ` · ${b.items.length} Position${b.items.length>1?'en':''}` : ''}
+    ${ftAutoMealFinishHTML()}
+  `;
+}
+function ftAutoMealFinishHTML(){
+  const n = ftAutoMealBuilder.items.length;
+  return `
+    <button class="ft-btn-primary" id="ftAmbFinishBtn" ${n ? '' : 'disabled'}>
+      Fertig${n ? ` · ${n} Position${n>1?'en':''}` : ''}
     </button>
   `;
 }
@@ -400,6 +422,8 @@ function ftRefreshAutoMealBuilderBar(){
   const wrap = document.getElementById('ftAmbWrap');
   if(!wrap) return;
   wrap.innerHTML = ftAutoMealBuilderBarHTML();
+  const foot = document.getElementById('ftAmbFoot');
+  if(foot) foot.innerHTML = ftAutoMealFinishHTML();
   ftWireAutoMealBuilderBar();
 }
 function ftAutoMealBuilderAddItem(food, amountG, mode, pieceCount){
@@ -538,7 +562,7 @@ async function ftHandleSearchInput(q, opts){
     // Ergebnisse zuerst, nach Häufigkeit sortiert.
     const lastUsed = ftRecentUsageMap();
     const sorted = fresh.slice().sort((a,b) => (lastUsed[b.id]||0) - (lastUsed[a.id]||0) || (ftFoodUsageCount[b.id]||0) - (ftFoodUsageCount[a.id]||0));
-    loadingRow.outerHTML = sorted.map(ftResultRowHTML).join('');
+    loadingRow.outerHTML = ftResultCardHTML(sorted.map(f => ftResultRowHTML(f)).join(''));
   } else if(reason === 'offline'){
     // Echtes "kein Internet" (navigator.onLine meldet false, siehe ftOffSearch()).
     loadingRow.outerHTML = `<div class="no-results">Offline — nur lokale Treffer verfügbar.</div>`;

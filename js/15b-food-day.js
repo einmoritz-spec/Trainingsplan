@@ -1070,7 +1070,9 @@ function ftMonthBlockHTML(year, month){
     return dt.getFullYear() === year && dt.getMonth() === month;
   });
   const count = monthDays.length;
-  const subtitle = `${count} Tag${count === 1 ? '' : 'e'} protokolliert`;
+  // „Weich“: Monate ohne Eintrag ohne PDF-Knopf, wie in der Trainingsübersicht.
+  const isEmpty = isSoftStyle() && !count;
+  const subtitle = isEmpty ? 'Nichts eingetragen' : `${count} Tag${count === 1 ? '' : 'e'} protokolliert`;
   const now = new Date();
   const titleYear = year !== now.getFullYear() ? ` ${year}` : '';
   const gridInner = monthGridHTML(
@@ -1085,9 +1087,9 @@ function ftMonthBlockHTML(year, month){
       <div class="month-overview-grid">
         ${gridInner}
       </div>
-      <div class="month-overview-btn-row">
+      ${isEmpty ? '' : `<div class="month-overview-btn-row">
         <button class="month-overview-report-btn" type="button" data-ft-pdf-month="${year}-${month}">${MONTH_NAMES_DE[month]} als PDF</button>
-      </div>
+      </div>`}
     </div>
   `;
 }

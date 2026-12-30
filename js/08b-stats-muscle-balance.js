@@ -247,7 +247,7 @@ function renderWorkoutsOverview(){
     const durTxt = sec >= 3600 ? `${Math.floor(sec / 3600)}:${String(Math.round(sec % 3600 / 60)).padStart(2, '0')} h` : `${Math.round(sec / 60)} min`;
     return `<div class="history-row wk-row${compareClass}" data-id="${s.id}" role="button" tabindex="0" style="-webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;">
       <div class="wk-day wk-tile"><b>${String(d.getDate()).padStart(2, '0')}</b><span>${d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')}</span></div>
-      <div class="wk-main"><div>${name}</div><div>${[`${s.entries.length} Übungen`, volTxt, s.deloadUsed ? 'Deload' : ''].filter(Boolean).join(' · ')}</div></div>
+      <div class="wk-main"><div>${name}</div><div>${[`${s.entries.length} ${s.entries.length === 1 ? 'Übung' : 'Übungen'}`, volTxt, s.deloadUsed ? 'Deload' : ''].filter(Boolean).join(' · ')}</div></div>
       <div class="wk-dur">${durTxt}</div>
     </div>`;
   };
