@@ -597,6 +597,15 @@ const EXERCISE_INFO = {
       'Aus der Ferse des vorderen Fußes wieder hochdrücken'
     ]
   },
+  e104: { // Ausfallschritte (Kettlebells)
+    desc: 'Einbeinige Übung mit je einer Kettlebell in jeder Hand — trainiert Quadrizeps, Gesäß und nebenbei die Balance.',
+    tips: [
+      'Großen Schritt nach vorne machen, Oberkörper aufrecht halten',
+      'Kettlebells ruhig neben dem Körper hängen lassen, nicht pendeln',
+      'Hinteres Knie kontrolliert Richtung Boden absenken, ohne aufzusetzen',
+      'Aus der Ferse des vorderen Fußes wieder hochdrücken'
+    ]
+  },
   e32: { // Bulgarian Split Squats
     desc: 'Einbeiniger Ausfallschritt mit erhöhtem hinterem Fuß (z. B. auf einer Bank) — intensiviert die Belastung für Quadrizeps und Gesäß des vorderen Beins.',
     tips: [
@@ -952,6 +961,7 @@ const EXERCISE_LIBRARY = [
   { id: 'e29', name: 'Sumo-Kreuzheben',                sets: 3, repsMin: 5,  repsMax: 8,  weight: 0, category: 'oberkoerper', muscleGroup: 'Rücken',   muscles: 'Gesäßmuskulatur, Oberschenkelinnenseite, unterer Rücken', type: 'reps', weightStep: 1.25, bodyPart: 'pull', mainMuscle: 'Gesäßmuskulatur', imageData: 'assets/exercises/e28.webp' },
   { id: 'e30', name: 'Frontkniebeuge',                 sets: 3, repsMin: 6,  repsMax: 10, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine',    muscles: 'Quadrizeps, Rumpf stabilisierend', type: 'reps', weightStep: 1.25, bodyPart: 'legs', mainMuscle: 'Quadrizeps', bodyweightExercise: true, imageData: 'assets/exercises/e112.webp' },
   { id: 'e31', name: 'Ausfallschritte (Kurzhanteln)',  sets: 3, repsMin: 10, repsMax: 12, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine',    muscles: 'Quadrizeps, Gesäßmuskulatur', type: 'reps', weightStep: 1, bodyPart: 'legs', mainMuscle: 'Quadrizeps', unilateral: true, distanceOption: true, imageData: 'assets/exercises/e114.webp' },
+  { id: 'e104', name: 'Ausfallschritte (Kettlebells)', sets: 3, repsMin: 10, repsMax: 12, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine',    muscles: 'Quadrizeps, Gesäßmuskulatur', type: 'reps', weightStep: 1, bodyPart: 'legs', mainMuscle: 'Quadrizeps', unilateral: true, distanceOption: true, imageData: 'assets/exercises/e125.webp' },
   { id: 'e32', name: 'Bulgarian Split Squats',         sets: 3, repsMin: 10, repsMax: 12, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine',    muscles: 'Quadrizeps, Gesäßmuskulatur', type: 'reps', weightStep: 1, bodyPart: 'legs', mainMuscle: 'Quadrizeps', unilateral: true, imageData: 'assets/exercises/e115.webp' },
   { id: 'e33', name: 'Wadenheben stehend',             sets: 3, repsMin: 12, repsMax: 20, weight: 0, category: 'unterkoerper', muscleGroup: 'Beine',    muscles: 'Wadenmuskulatur (Gastrocnemius, Soleus)', type: 'reps', bodyPart: 'legs', mainMuscle: 'Wadenmuskulatur', imageData: 'assets/exercises/e116.webp' },
   { id: 'e35', name: 'Klimmzüge',                      sets: 3, repsMin: 5,  repsMax: 10, weight: 0, category: 'oberkoerper', muscleGroup: 'Rücken',   muscles: 'Latissimus, Bizeps unterstützend', type: 'reps', bodyPart: 'pull', bodyweightExercise: true, mainMuscle: 'Latissimus', imageData: 'assets/exercises/e107.webp' },
