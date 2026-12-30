@@ -584,7 +584,7 @@ function openSessionEntryExercisePicker(draftEntry, onPick, title){
   function listHTML(filterText){
     const q = (filterText || '').trim().toLowerCase();
     const filtered = q
-      ? plan.exercises.filter(x => x.name.toLowerCase().includes(q) || (x.muscleGroup||'').toLowerCase().includes(q) || (x.mainMuscle||'').toLowerCase().includes(q))
+      ? plan.exercises.filter(x => (x.name + exerciseAliases(x.name)).toLowerCase().includes(q) || (x.muscleGroup||'').toLowerCase().includes(q) || (x.mainMuscle||'').toLowerCase().includes(q))
       : plan.exercises;
     if (!filtered.length) return '<div class="history-empty">Keine Übungen gefunden.</div>';
     const groups = {};

@@ -501,7 +501,7 @@ function openAddPastSessionWizard(replaceParentOverlay){
         const nextBtn = body.querySelector('#pastExNext');
         const renderList = () => {
           const q = query.trim().toLowerCase();
-          const list = plan.exercises.filter(ex => !q || ex.name.toLowerCase().includes(q) || (ex.muscleGroup || '').toLowerCase().includes(q));
+          const list = plan.exercises.filter(ex => !q || (ex.name + exerciseAliases(ex.name)).toLowerCase().includes(q) || (ex.muscleGroup || '').toLowerCase().includes(q));
           const groups = {};
           list.forEach(ex => { (groups[ex.muscleGroup || 'Sonstige'] = groups[ex.muscleGroup || 'Sonstige'] || []).push(ex); });
           listEl.innerHTML = MUSCLE_GROUP_ORDER.filter(g => groups[g]).map(g => {

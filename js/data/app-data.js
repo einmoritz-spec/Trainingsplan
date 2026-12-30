@@ -208,7 +208,7 @@ const EXERCISE_INFO = {
     ]
   },
   e74: { // Shrugs (Kettlebells)
-    desc: 'Isolationsübung für den oberen Trapezmuskel: Mit Kettlebells in den Händen werden die Schultern gerade nach oben gezogen.',
+    desc: 'Auch Nackenheben genannt. Isolationsübung für den oberen Trapezmuskel: Mit Kettlebells in den Händen werden die Schultern gerade nach oben gezogen.',
     tips: [
       'Schultern gerade nach oben ziehen, nicht nach vorne oder hinten rollen',
       'Kein Schwung aus den Knien oder dem Rücken holen',

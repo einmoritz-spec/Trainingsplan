@@ -695,9 +695,17 @@ function exerciseNameKey(name){
     .replace(/kettle[\s-]*bells?|\bkbs?\b/g, ' kettlebell ')
     .replace(/kurzhanteln/g, 'kurzhantel')
     .replace(/\blunges?\b|ausfallschritte?/g, ' ausfallschritt ')
+    .replace(/\bshrugs?\b|(nacken|schulter)[\s-]*heben/g, ' shrug ')
     .split(/[^a-zäöüß0-9]+/)
     .filter(w => w && !['mit', 'an', 'am', 'der', 'die', 'den', 'und'].includes(w))
     .sort().join(' ');
+}
+
+// Andere geläufige Namen einer Übung, damit die Übungssuchen sie auch darunter finden.
+function exerciseAliases(name){
+  const n = String(name || '').toLowerCase();
+  return (/\bshrugs?\b|nacken[\s-]*heben/.test(n) ? ' shrugs nackenheben' : '')
+    + (/\blunges?\b|ausfallschritt/.test(n) ? ' lunges ausfallschritte' : '');
 }
 
 // Bibliotheks-Übung mit (sinngemäß) gleichem Namen — für selbst angelegte Übungen ohne Bild.
@@ -795,7 +803,8 @@ async function init(){
       // (z. B. Dips an der Klimmzugmaschine), bekommen ihr Bild nachgeliefert.
       const def = DEFAULT_PLAN.exercises.find(d => d.id === ex.id)
         || (typeof EXERCISE_LIBRARY !== 'undefined' ? EXERCISE_LIBRARY.find(d => d.id === ex.id) : null)
-        // Selbst angelegte Übung (eigene ID), die wie eine Bibliotheks-Übung heißt.
+        // Selbst angelegte Übung (eigene ID), die wie eine Standard-/Bibliotheks-Übung heißt.
+        || findLibraryExerciseByName(ex.name, DEFAULT_PLAN.exercises)
         || (typeof EXERCISE_LIBRARY !== 'undefined' ? findLibraryExerciseByName(ex.name, EXERCISE_LIBRARY) : null);
       if (def && def.imageData){
         ex.imageData = def.imageData;

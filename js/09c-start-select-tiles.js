@@ -804,7 +804,7 @@ function renderFreeSelect(){
 
   function matchesFreeSearch(ex){
     if (!freeSearchQuery.trim()) return true;
-    const hay = `${ex.name} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''}`.toLowerCase();
+    const hay = `${ex.name}${exerciseAliases(ex.name)} ${ex.mainMuscle || ''} ${ex.muscleGroup || ''}`.toLowerCase();
     return hay.includes(freeSearchQuery.trim().toLowerCase());
   }
 
