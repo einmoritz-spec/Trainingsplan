@@ -3155,6 +3155,7 @@ html[data-theme="light"] .ex-kpi{ background:rgba(0,0,0,.05); }
 .ex-stats-card{ background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; }
 .ex-stats-card .muscle-group{ margin:0 !important; border:none; border-radius:0; background:none; border-top:1px solid var(--border); }
 .ex-stats-card .muscle-group:first-child{ border-top:none; }
+.ex-stats-card .muscle-group.row-lifted{ background:var(--surface); }
 .ex-stats-card .muscle-group-header{ background:none; border:none; border-radius:0; padding:13px 14px; }
 .ex-stats-card .mg-name{ font-size:14.5px; text-transform:none; letter-spacing:0; font-weight:500; color:var(--text); }
 .ex-acc-sub{ display:block; font:10.5px 'JetBrains Mono', monospace; color:var(--muted); margin-top:1px; font-weight:400; }
