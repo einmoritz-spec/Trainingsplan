@@ -346,19 +346,19 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-8dc50e995856';
+const CACHE_NAME = 'trainingsplan-cache-38ee9052d89a';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
   './css/styles.css': '80910b23fad64c2deb89d18964b3eff347041854ddbc22b6fad385f41636b891',
   './css/soft.css': 'ea10b9ca61341c4f76a8797978f9de9b2f45774c5c91e9b2f9b777d34ab3ba61',
-  './js/data/app-data.js': '8e6735d2ad47d31dbd26eec9b9e74c69382e63a0639afe91845a44d0a0e5828e',
+  './js/data/app-data.js': '1df0d03db83304fde465fbb753410f851ceeb52c843a15e40872723de85365de',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
   './js/02-state-theme.js': '32e623d78a5e30063edb76519fb4d8341ee1cf9417a5efaa81c87806f912ef4b',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': '57319d3acbfa444144c583dfb7eced3a49a043602bd31a3739da97e5ec0c5284',
+  './js/04-utils.js': '526afd685710e312403c0a1fab2f4a992d47be00a86b5ff526920a3609d991c5',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -462,6 +462,7 @@ const FILE_HASHES = {
   './assets/exercises/e108.webp': '1a53a346b61be56f3694c571a8cf38afae1cb27ecaf8fe1924661c8c9a5ba306',
   './assets/exercises/e110.webp': '2ecdda3ae2d3778883736dc469bbbbe3eace518c64747f972237377cd5dcb6d1',
   './assets/exercises/e111.webp': 'fb922724437e99dedb08109b4b4f9968ffcff8aacc7baa7de25e0414e00de35c',
+  './assets/exercises/e112.webp': '7426cd9d1340af983c459a5b70c62e93d21715778d68496f81a1e7340fc7a119',
   './assets/exercises/e113.webp': 'eac30484f57d2fa587e8fd25c8c713d32ed167c6b79689bec41e31d03b582c62',
   './assets/exercises/e114.webp': '1d3dd40495e0d5abac83ca06037d6498044728af5a58b983d1996861a4ae7802',
   './assets/exercises/e115.webp': '97183d3761a05748af55addecd18ff2eb36a06a6246998eae07cb96faf614457',
@@ -471,6 +472,9 @@ const FILE_HASHES = {
   './assets/exercises/e119.webp': '5edd248c4e4adf6a6194833db0a904f75bb2bc591c9881805498c63eb793cf65',
   './assets/exercises/e120.webp': '95d78675572a17d0144dd130bbe2bcaf4f3a77563b7062a170def5fca6c9b0e6',
   './assets/exercises/e121.webp': 'd8dc0e007a5db469f29999a31849f43ad6754689166c42157329d29190223d6a',
+  './assets/exercises/e122.webp': 'd06bc93b2adc023852104e10550de73f527465265f5ec57724364b61b1dcbdea',
+  './assets/exercises/e123.webp': 'f165589fc6e3987926e42c70f1b9b44afc0ecd1628bf022b082f15a8ee71bd73',
+  './assets/exercises/e124.webp': 'ed126a2f74171e646c338b24957af86dadbdee5573b4f25094c5f85e768eedc4',
   './assets/exercises/e35.webp': 'f07fc5da5cbd22158d6900534726c9b2e67851e410861eaf6a6dfdeabed319d3',
   './assets/exercises/e38.webp': '03ae6f7b1c8af36ee16d7a5a727a50e609d54fb45f8e77564cb288d7ff2d4442',
   './assets/exercises/e41.webp': '014da03b9a8aec973ecb6ac5193c2a936a34424dfd88cdddad12d01e54ff2647',
@@ -608,6 +612,7 @@ const APP_SHELL = [
   './assets/exercises/e108.webp',
   './assets/exercises/e110.webp',
   './assets/exercises/e111.webp',
+  './assets/exercises/e112.webp',
   './assets/exercises/e113.webp',
   './assets/exercises/e114.webp',
   './assets/exercises/e115.webp',
@@ -617,6 +622,9 @@ const APP_SHELL = [
   './assets/exercises/e119.webp',
   './assets/exercises/e120.webp',
   './assets/exercises/e121.webp',
+  './assets/exercises/e122.webp',
+  './assets/exercises/e123.webp',
+  './assets/exercises/e124.webp',
   './assets/exercises/e35.webp',
   './assets/exercises/e38.webp',
   './assets/exercises/e41.webp',
