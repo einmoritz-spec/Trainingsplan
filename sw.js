@@ -346,7 +346,7 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-170857daa56a';
+const CACHE_NAME = 'trainingsplan-cache-4d991eb3143e';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
@@ -358,7 +358,7 @@ const FILE_HASHES = {
   './js/02-state-theme.js': '4c274bd8cc2f64608f07fce22ff95f0969eb1ae11be47cd27d01617820420d47',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': 'a02e1f1bb2c5fbe43c3c19d1aa3e518b3074ddac98dad6754d70262b01167d40',
+  './js/04-utils.js': '183ac648d28e22a50b129413491c288a0af4836a2e6c0984da7560756a8bcb9b',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -366,14 +366,14 @@ const FILE_HASHES = {
   './js/07-home.js': '7b1136ddabca6b1e2a9073c5e3badf92ae37807cee252cdc1c5eb3bdc36fb62a',
   './js/08a-stats-progress-charts.js': 'aeba28c424be575044eddbb45d6b48c810477f0c78f843a4c3a8dbc6fcffbd41',
   './js/08b-stats-muscle-balance.js': '6de09f89e39c7b10d2d873971aeed7659c11e57e3712eaa1a35eb5aa502a7406',
-  './js/08c-stats-progress-list.js': 'f0444b48edc6f373e85853f88eaf7720022cc6355b1497cd1daaf49d133eb350',
+  './js/08c-stats-progress-list.js': '3186d65161a8513a474e1cfca0fa045c2ac75b4c5030a6f527db0a0eff180816',
   './js/08d-stats-dashboard.js': 'bb5d0c2c1cd2cf17b6c88ee21959ff6e54318a04f16b37cde8b981e5604a7bdc',
   './js/08e-stats-dashboard-food.js': 'ff30d1c49d43303d7c47d78d48adfa83b4e5b57a08109d8f0a18fb17b2ea4c0e',
   './js/08f-stats-detail-ui.js': 'fcf667cc1189fdbae80c452dbe5d1126d7d591c0e7bbfac3dc71a76d3ab55a60',
   './js/08g-stats-cardio.js': '19cd0633aa1cdd85663846c5be31ad059eaacfd473818ddae9405e6999197371',
   './js/09a-start-select.js': '465ec382307a698bd956253c978b5e32366b99c326bf7b9a729e477aceeed380',
   './js/09b-start-select-mode-settings.js': '4d985e03ff8783d02d4136185f9edf6a81884a907a184c6212306f4396398c96',
-  './js/09c-start-select-tiles.js': '0f9d98b320b126d47cabb77211c85fe8fc62d68d697d84267e1159624b37cffe',
+  './js/09c-start-select-tiles.js': '23863552112275e6da21c27de9cf25e9467083947263140e3a86638834c0165a',
   './js/10-plan-settings.js': 'd66c1a7d6b0b8ebde5fb6ebe946ffc3b651407357462f773d54025d9af6e4eeb',
   './js/11a-active-session.js': '9a921ac9713632dcf5fb993cbec29a0879763cdeb65c3bbc56788702b2cff283',
   './js/11b-active-session-render.js': '111ea79f9cff8c05057672e15d5c3b25c043459c60cf82ecb8a1767474c2c0d2',

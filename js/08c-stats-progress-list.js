@@ -199,7 +199,7 @@ const PROGRESS_STAT_LABELS = {
     cardioSteps: 'Kardio: Schritte je Einheit', cardioClimb: 'Kardio: Höhenmeter je Einheit', cardioKcal: 'Kardio: kcal je Einheit'
   }
 };
-// Aktuell gültige Reihenfolge (gespeichert + per Drag angepasst, siehe wireProgressStatsReorder()),
+// Aktuell gültige Reihenfolge (gespeichert + per Drag angepasst, siehe wireMuscleGroupReorder()),
 // ergänzt um evtl. neue Statistik-Schlüssel, die darin noch fehlen (am Ende angehängt) — analog
 // zu fullGroupOrder() für die Muskelgruppen-Reihenfolge im Übungs-Editor.
 function progressStatsOrder(type){
@@ -302,130 +302,6 @@ function openProgressStatsEditPrompt(type, order, labels, exerciseName, onToggle
       btn.setAttribute('aria-checked', String(willBeOn));
       onToggle();
     };
-  });
-}
-
-// Long-Press-Drag zum Umsortieren der Statistik-Akkordeons (analog wireMuscleGroupReorder(),
-// siehe dort für die Basis-Choreografie: 350ms halten armiert den Drag, danach per
-// window-weiten Pointer-Listenern weiterziehen; kurzes Antippen klappt stattdessen auf/zu).
-// Scrollen während des Wartens auf den Long-Press läuft über manuelles window.scrollBy() (NICHT
-// über natives touch-action:pan-y — das wurde hier zwischenzeitlich versucht für butterweiches
-// Momentum-Scrollen, aber touch-action:pan-y erlaubt dem Browser, direkt im Compositor-Thread zu
-// scrollen OHNE auf JavaScript zu warten; dadurch konnte er mitten im bereits laufenden Drag
-// plötzlich doch die Kontrolle übernehmen — die Seite sprang weg, teils bis zum Pull-to-refresh
-// am oberen Rand, komplett unabhängig davon, ob onMove() noch preventDefault() aufruft. touch-
-// action:none zwingt den Browser, jede Bewegung zuerst durch JS laufen zu lassen — Drag-
-// Zuverlässigkeit geht hier klar vor nativer Scroll-Anmutung).
-// WICHTIG: opts.rerender darf NUR den Inhalt von containerSelector selbst neu aufbauen (z. B.
-// container.innerHTML = ...), NICHT die komplette Seite (app.innerHTML) — sonst wird das hier
-// oben per document.querySelector() eingefangene container-Element beim Armieren des Drags
-// (rerender() läuft synchron beim Öffnen aller Akkordeons) durch ein neues, unverbundenes
-// Element ersetzt und alle folgenden Pointer-Updates greifen ins Leere (Ursache für "Drag &
-// Drop funktioniert nicht").
-function wireProgressStatsReorder(containerSelector, opts){
-  const LONG_PRESS_MS = 350;
-  const MOVE_CANCEL_PX = 18;
-  const container = document.querySelector(containerSelector);
-  if (!container) return;
-
-  container.querySelectorAll(':scope > .muscle-group > .muscle-group-header').forEach(header => {
-    const key = header.dataset.group;
-    let pressTimer = null, pointerId = null;
-    let startX = 0, startY = 0, lastX = 0, lastY = 0;
-    let mode = 'pending';
-    let fromIndex = -1, targetIndex = -1, rowHeight = 0, dragEl = null, visibleOrder = null;
-
-    const cleanupListeners = () => {
-      clearTimeout(pressTimer);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
-    };
-
-    const onMove = (ev) => {
-      if (ev.pointerId !== pointerId) return;
-      const dyStep = ev.clientY - lastY;
-      lastX = ev.clientX; lastY = ev.clientY;
-
-      if (mode === 'pending'){
-        const dx = ev.clientX - startX, dy = ev.clientY - startY;
-        if (Math.abs(dx) > MOVE_CANCEL_PX || Math.abs(dy) > MOVE_CANCEL_PX){
-          mode = 'scrolling';
-          clearTimeout(pressTimer);
-          window.scrollBy(0, -dyStep);
-        }
-        return;
-      }
-      if (mode === 'scrolling'){ window.scrollBy(0, -dyStep); return; }
-      if (mode !== 'dragging' || !dragEl) return;
-      ev.preventDefault();
-      const dy = ev.clientY - startY;
-      dragEl.style.transform = `translateY(${dy}px) scale(1.01)`;
-      dragEl.style.boxShadow = '0 8px 16px rgba(0,0,0,0.4)';
-      const shift = Math.round(dy / rowHeight);
-      const newTarget = Math.max(0, Math.min(visibleOrder.length - 1, fromIndex + shift));
-      if (newTarget !== targetIndex){
-        targetIndex = newTarget;
-        const groupEls = Array.from(container.querySelectorAll(':scope > .muscle-group'));
-        groupEls.forEach((t, i) => {
-          if (t === dragEl) return;
-          let offset = 0;
-          if (fromIndex < targetIndex && i > fromIndex && i <= targetIndex) offset = -rowHeight;
-          else if (fromIndex > targetIndex && i < fromIndex && i >= targetIndex) offset = rowHeight;
-          t.style.transform = offset ? `translateY(${offset}px)` : '';
-        });
-      }
-    };
-
-    const onUp = (ev) => {
-      if (ev.pointerId !== pointerId) return;
-      cleanupListeners();
-      if (mode === 'dragging' && dragEl){
-        const groupEls = Array.from(container.querySelectorAll(':scope > .muscle-group'));
-        groupEls.forEach(t => { t.style.transform=''; t.style.transition=''; t.style.boxShadow=''; t.style.zIndex=''; });
-        if (targetIndex !== fromIndex && visibleOrder){
-          const arr = visibleOrder.slice();
-          const [moved] = arr.splice(fromIndex, 1);
-          arr.splice(targetIndex, 0, moved);
-          opts.commitOrder(arr);
-        } else {
-          opts.rerender();
-        }
-      } else if (mode !== 'scrolling'){
-        if (opts.openSet.has(key)) opts.openSet.delete(key); else opts.openSet.add(key);
-        opts.rerender();
-      }
-    };
-    const onCancel = (ev) => { if (ev.pointerId !== pointerId) return; cleanupListeners(); };
-
-    header.addEventListener('pointerdown', (e) => {
-      pointerId = e.pointerId;
-      startX = e.clientX; startY = e.clientY; lastX = startX; lastY = startY;
-      mode = 'pending'; fromIndex = -1; targetIndex = -1; dragEl = null; visibleOrder = null;
-
-      pressTimer = setTimeout(() => {
-        if (mode !== 'pending') return;
-        opts.openSet.clear();
-        opts.rerender();
-        const freshHeader = container.querySelector(`.muscle-group-header[data-group="${CSS.escape(key)}"]`);
-        dragEl = freshHeader ? freshHeader.closest('.muscle-group') : null;
-        if (!dragEl) return;
-        visibleOrder = Array.from(container.querySelectorAll(':scope > .muscle-group'))
-          .map(g => g.querySelector('.muscle-group-header').dataset.group);
-        fromIndex = visibleOrder.indexOf(key);
-        targetIndex = fromIndex;
-        mode = 'dragging';
-        dragEl.style.transition = 'none';
-        dragEl.style.zIndex = 5;
-        rowHeight = dragEl.getBoundingClientRect().height + 10;
-        Array.from(container.querySelectorAll(':scope > .muscle-group')).forEach(t => { if (t !== dragEl) t.style.transition = 'transform .18s ease'; });
-        if (navigator.vibrate) navigator.vibrate(10);
-      }, LONG_PRESS_MS);
-
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      window.addEventListener('pointercancel', onCancel);
-    });
   });
 }
 
@@ -551,13 +427,13 @@ function renderExerciseProgress(name){
     if (top.length && !top.some(k => exerciseProgressChartOpen.has(k))) exerciseProgressChartOpen.add(top[0]);
   }
   // Baut nur den Inhalt von #exerciseStatsList frisch auf (nicht die ganze Seite) — wichtig für
-  // wireProgressStatsReorder(), siehe Kommentar dort. Berücksichtigt sowohl die globale
+  // wireMuscleGroupReorder(), siehe Kommentar dort. Berücksichtigt sowohl die globale
   // Grundauswahl (Einstellungen) als auch den Pro-Übung-Override (openProgressStatsEditPrompt).
   function statsListHTML(){
     const { top, rest } = splitStats();
     const shown = exerciseProgressMoreOpen ? [...top, ...rest] : top;
     // Der Knopf steht immer NACH allen Zeilen (nicht zwischen den ersten drei und dem Rest),
-    // damit wireProgressStatsReorder() beim Ziehen weiter mit gleich hohen Nachbarn rechnen kann.
+    // damit wireMuscleGroupReorder() beim Ziehen weiter mit gleich hohen Nachbarn rechnen kann.
     return shown.map(k => chartsMap[k]()).join('') + (!rest.length ? '' : `
       ${exerciseProgressMoreOpen ? `<div class="ex-stats-hint">Die ersten ${PROGRESS_STATS_TOP} stehen immer oben. Zum Umsortieren eine Zeile halten und ziehen.</div>` : ''}
       <button class="dash-ex-more ex-stats-more" id="exerciseStatsMore" type="button" aria-expanded="${exerciseProgressMoreOpen}">
@@ -635,13 +511,16 @@ function renderExerciseProgress(name){
       // Beim Zuklappen springt die Seite sonst unter das Ende der gekürzten Liste.
       if (!exerciseProgressMoreOpen) document.getElementById('exerciseStatsMore').scrollIntoView({ block: 'nearest' });
     };
-    wireProgressStatsReorder('#exerciseStatsList', {
+    // rerender darf nur den Inhalt von #exerciseStatsList neu aufbauen, nicht die ganze Seite —
+    // sonst verlöre das laufende Ziehen seinen Container.
+    wireMuscleGroupReorder('#exerciseStatsList', {
+      groupSelector: ':scope > .muscle-group',
       openSet: exerciseProgressChartOpen,
       rerender: refreshStatsList,
       commitOrder: async (newVisibleOrder) => {
         order = [...newVisibleOrder, ...order.filter(k => !newVisibleOrder.includes(k))];
+        refreshStatsList(); // vor dem Speichern, damit die Zeile gleich an ihren neuen Platz gleitet
         await setProgressStatsOrder(statType, order);
-        refreshStatsList();
       }
     });
   }

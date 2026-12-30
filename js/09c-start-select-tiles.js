@@ -484,20 +484,23 @@ function wireRowReorder(el, opts){
 // danach wird per window-weiten Pointer-Listenern weitergezogen (unabhängig von den beim
 // Neu-Rendern ausgetauschten DOM-Knoten). Ein einfaches Antippen ohne Halten klappt die Gruppe
 // wie gewohnt auf/zu.
-// opts: { openSet: Set<string>, rerender: () => void, commitOrder: (newVisibleOrder: string[]) => void }
+// Auch für die Statistik-Liste der Übungsdetailseite (dort mit eigenem groupSelector).
+// opts: { openSet: Set<string>, rerender: () => void, commitOrder: (newVisibleOrder: string[]) => void,
+//         groupSelector?: string }
 function wireMuscleGroupReorder(containerSelector, opts){
   const LONG_PRESS_MS = 350;
   const MOVE_CANCEL_PX = 18;
   const container = document.querySelector(containerSelector);
   if (!container) return;
   // Die Gruppen liegen gesammelt in .mg-list (im Stil „Weich“ eine Karte), siehe renderRows().
-  const groupEls = () => Array.from(container.querySelectorAll(':scope > .mg-list > .muscle-group'));
+  const groupSelector = opts.groupSelector || ':scope > .mg-list > .muscle-group';
+  const groupEls = () => Array.from(container.querySelectorAll(groupSelector));
   const findGroup = g => {
     const header = container.querySelector(`.muscle-group-header[data-group="${CSS.escape(g)}"]`);
     return header ? header.closest('.muscle-group') : null;
   };
 
-  container.querySelectorAll(':scope > .mg-list > .muscle-group > .muscle-group-header').forEach(header => {
+  container.querySelectorAll(`${groupSelector} > .muscle-group-header`).forEach(header => {
     const group = header.dataset.group;
 
     header.addEventListener('pointerdown', (e) => {
