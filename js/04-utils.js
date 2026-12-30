@@ -7,7 +7,7 @@
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
 // und wird von tools/offline-liste.js zusammen mit den Prüfsummen in sw.js neu gesetzt.
-const BUILD_STAMP = '29.12.26, 14:13';
+const BUILD_STAMP = '30.12.26, 11:04';
 
 /* ---------------------------------------------------
    HTML-Escaping
