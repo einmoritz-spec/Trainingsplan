@@ -164,9 +164,9 @@ function ftOpenFoodListSheet(initialText, draft){
       <div class="sheet-body">
         <div id="ftListInput">
           <label class="field-label" for="ftListText">Was gab es?</label>
-          <textarea class="text-input" id="ftListText" rows="5" maxlength="20000" placeholder="z. B. Mittags Spaghetti Bolognese, nachmittags ein Stück Apfelkuchen, gestern Abend zwei Brote mit Käse" autocomplete="off"></textarea>
+          <div class="ai-beam-host"><textarea class="text-input" id="ftListText" rows="5" maxlength="20000" placeholder="z. B. Mittags Spaghetti Bolognese, nachmittags ein Stück Apfelkuchen, gestern Abend zwei Brote mit Käse" autocomplete="off"></textarea></div>
           <button class="ft-btn-primary" id="ftListGo" type="button" disabled>Auswerten</button>
-          <div class="ft-list-note ft-photo-status" id="ftListStatus" role="status"></div>
+          <div class="ft-photo-status" id="ftListStatus" role="status"></div>
           <div class="field-label">Fertige Liste aus Claude oder Gemini</div>
           <button class="ft-btn-ghost" id="ftListPaste" type="button">Aus Zwischenablage einfügen</button>
           <button class="ft-btn-ghost" id="ftListFileBtn" type="button">Datei auswählen</button>
@@ -210,8 +210,8 @@ function ftOpenFoodListSheet(initialText, draft){
     if (!await ftPhotoLoadDevice()){ ftOpenPhotoAccessSheet(() => ftOpenFoodListSheet('', text)); return; }
     const controls = [...byId('ftListInput').querySelectorAll('button, textarea')];
     controls.forEach(el => { el.disabled = true; });
-    ftSetAiBeam(sheet, true);
-    byId('ftListStatus').textContent = 'Dein Text wird ausgewertet. Das dauert meist ein paar Sekunden.';
+    ftSetAiBeam(textEl, true);
+    byId('ftListStatus').textContent = 'Dein Text wird ausgewertet.';
     let error = '';
     try{
       const date = ftCurrentDate || ftTodayISO();
@@ -220,7 +220,7 @@ function ftOpenFoodListSheet(initialText, draft){
     }catch(e){ error = e.message; }
     if (!sheet.isConnected) return;
     controls.forEach(el => { el.disabled = false; });
-    ftSetAiBeam(sheet, false);
+    ftSetAiBeam(textEl, false);
     byId('ftListStatus').textContent = '';
     byId('ftListError').textContent = ftPhotoErrorText(error, true);
   };
