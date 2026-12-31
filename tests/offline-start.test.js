@@ -40,7 +40,7 @@ function loadSw(net, { onLine = true } = {}){
     if (type === 'fetch') return answer;
     await Promise.all(waits);
   };
-  return { stores, state, run, current: vm.runInContext('CACHE_NAME', ctx), hashes: vm.runInContext('FILE_HASHES', ctx) };
+  return { stores, open, state, run, current: vm.runInContext('CACHE_NAME', ctx), hashes: vm.runInContext('FILE_HASHES', ctx) };
 }
 // Der Browser-Cache liefert bei jedem match() eine neue, lesbare Antwort
 const copy = (res) => res && ok(res.clone().body);
@@ -124,4 +124,13 @@ test('Noch alte Dateien direkt nach dem Veröffentlichen: nichts davon speichern
   await sw.run('install');
   assert.equal(sw.state.skipped, true);
   assert.ok(sw.stores.get(sw.current).has(BASE + 'js/05-calendar.js'));
+});
+
+test('Aufräumen lässt die Speicher anderer Apps unter derselben Adresse in Ruhe', async () => {
+  const net = async (u) => ok(file(u));
+  const sw = loadSw(net);
+  for (const name of ['bonteiler-1', 'bonteiler-ocr-1', 'share-inbox', 'trainingsplan-cache-alt']) await (await sw.open(name)).put('x', ok('x'));
+  await sw.run('install');
+  await sw.run('message', { data: { type: 'cache-images' } });
+  assert.deepStrictEqual([...sw.stores.keys()].sort(), ['bonteiler-1', 'bonteiler-ocr-1', 'share-inbox', sw.current].sort());
 });

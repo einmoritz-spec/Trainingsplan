@@ -3799,3 +3799,6 @@ html[data-style="soft"] .theme-mode-btn.active{ background:var(--bg) !important;
 .reset-choice input{ width:20px; height:20px; flex-shrink:0; accent-color:var(--accent); }
 .reset-choice b, .reset-choice small{ display:block; }
 .reset-choice small{ color:var(--muted); font-size:12.5px; margin-top:2px; }
+.ft-stock-row{ display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.ft-stock-row .toggle-switch{ flex-shrink:0; }
+.ft-stock-row .toggle-switch:disabled{ opacity:.45; }
