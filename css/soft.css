@@ -520,6 +520,7 @@ html[data-style="soft"]{
   .ex-stats-card{ padding:4px 20px; }
   .ex-stats-card .muscle-group{ background:none; box-shadow:none; border:none; border-radius:0; margin:0 !important; }
   .ex-stats-card > .muscle-group > .muscle-group-header{ padding-left:0; padding-right:0; }
+  .ex-stats-card > .muscle-group.row-lifted{ margin:0 -12px !important; padding:0 12px; box-shadow:var(--raise) !important; border-radius:var(--r-key); }
   .ex-stats-hint{ padding:14px 0; border:none; font-size:12.5px; }
   #exerciseStatsList .muscle-group-header{ padding:15px 0; min-height:64px; }
   #exerciseStatsList .muscle-group-body{ padding:0 0 16px; }
