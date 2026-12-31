@@ -346,7 +346,7 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-ba024cda245a';
+const CACHE_NAME = 'trainingsplan-cache-7e2f290f0247';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
@@ -358,7 +358,7 @@ const FILE_HASHES = {
   './js/02-state-theme.js': '4c274bd8cc2f64608f07fce22ff95f0969eb1ae11be47cd27d01617820420d47',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': '82fd87ec24a4ab75318688d5c8a521880a29bb495b32c8e7043103bc555e7a1d',
+  './js/04-utils.js': '3522353fb62d2afd742d60ae461a9959e928d9a6848b65350b118c20c6d69712',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -381,7 +381,7 @@ const FILE_HASHES = {
   './js/12-session-summary.js': 'e133e42139304a32f37fb0c07fbac233ac08bafc3f1f6175ee1836845cce0fc9',
   './js/13-session-detail-pdf.js': '7e3a098aebb59eaa15dfefa4fdb340693d356ca4d0e8957534d3d4d30ef862e8',
   './js/data/food-data.js': '3048692cad36ab83f958365a0be0a18db91e1a3706346563fe86102d72aeadfc',
-  './js/15a-food-core.js': 'f7fd7681568b6f4c99521bf8f03cbaf260657a284b96c1e08971d0361dc4e1f7',
+  './js/15a-food-core.js': '186f106cd19fc50ad2ada505a22a14fa20f1bcf19799caa047e38be08fa0d320',
   './js/15b-food-day.js': 'f30ec660041c84546d49d7b0feb4b5a974f5cc1e079f68deaf7fc022c0a488ac',
   './js/15c-food-add.js': '3b9e0869493839222b7cbb58d296e5723879382fcb00de93d51eb8cd21f4326e',
   './js/15d-food-stats.js': '42eaa688bba9d03f9ec0f17e9c9ef1586d541a7e9176785c0b706ab2e7a80198',
@@ -390,7 +390,7 @@ const FILE_HASHES = {
   './js/15f-food-supplements.js': 'abe82517a302dcffe8eb20731831ee81fbcd1ee0af80aab1358a6792149103a6',
   './js/15g-food-json.js': '0433cb6002fcd3eb3d45d1dd5dae8062452b6712fb7856325de4395ef754e226',
   './js/15h-food-photo.js': '18d45e943aa99a0a7e094d96fb849b71d48fece33881949a9c911e4f3defd1ce',
-  './js/15i-food-stock.js': '71a5ae82e0d2a8d2d83912a42c01c60a268c08ce1fe70243f15a17bd601a0942',
+  './js/15i-food-stock.js': '674f2b40280e897dc6e6d17dd750c422c1f85310457ded8356a1a0c00afb125a',
   './js/16-period-pdf.js': '705bf651297ed71ee32ac5b00b8a198b52871c0cc0a24d272d9a4d402432c3aa',
   './js/14-app-init.js': '6f714fce230aff2c6f719290f2b839c73f58d0860cc43071a62602d3e3bef719',
   './js/17-tutorial.js': 'a91028f5c724fc4c73e6e52dec43c52181b1d56be22eb79d57ff46e20b282ec1',
