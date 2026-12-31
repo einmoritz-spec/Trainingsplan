@@ -130,6 +130,46 @@ function ftPhotoSheetHTML(id, title, body){
       <div class="sheet-body">${body}</div>
     </div>`;
 }
+// Licht am Boden von Textfeld oder Foto, solange die KI arbeitet (.ai-beam in css/styles.css).
+// field braucht eine eigene Hülle mit der Klasse ai-beam-host.
+function ftSetAiBeam(field, on){
+  const host = field.parentElement;
+  let beam = host.querySelector('.ai-beam');
+  if (on && !beam){
+    const { borderRadius, backgroundColor, backgroundImage } = getComputedStyle(field);
+    beam = document.createElement('div');
+    beam.className = 'ai-beam';
+    beam.setAttribute('aria-hidden', 'true');
+    Object.assign(beam.style, { borderRadius, backgroundColor, backgroundImage });
+    beam.style.setProperty('--beam-r', borderRadius);
+    beam.innerHTML = '<span class="ai-beam-floor"><i></i></span><span class="ai-beam-edge"><i></i></span>';
+    host.appendChild(beam);
+    host.classList.add('lit');
+    // 176 Grad: Lage des hellen Kopfs im Verlauf (--beam-head)
+    const angles = ftBeamAngles(field.offsetWidth, field.offsetHeight).map(a => ({ '--beam-angle': `${a - 176}deg` }));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) beam.animate(angles, { duration: 3200, iterations: Infinity });
+    void beam.offsetWidth; // Ausgangszustand festhalten, damit das Licht einblendet
+  }
+  if (!beam) return;
+  beam.classList.toggle('on', on);
+  if (!on) setTimeout(() => { if (!beam.classList.contains('on')){ beam.remove(); host.classList.remove('lit'); } }, 500);
+}
+// Winkel für gleiches Tempo rundherum: Bei gleichmäßiger Drehung würde der Strahl über die
+// langen Seiten eines breiten Felds rasen. Gleiche Wegstücke auf dem Rand, umgerechnet in Grad.
+function ftBeamAngles(w, h, steps = 48){
+  const out = [];
+  for (let n = 0; n <= steps; n++){
+    let d = (n % steps) / steps * 2 * (w + h), x, y; // ab oben links im Uhrzeigersinn
+    if (d < w){ x = d; y = 0; }
+    else if ((d -= w) < h){ x = w; y = d; }
+    else if ((d -= h) < w){ x = w - d; y = h; }
+    else { x = 0; y = h - (d - w); }
+    let a = Math.atan2(x - w / 2, h / 2 - y) * 180 / Math.PI;
+    while (n && a <= out[n - 1]) a += 360;
+    out.push(a);
+  }
+  return out;
+}
 async function ftOpenPhotoSheet(meal){
   if (!await ftPhotoLoadDevice()){ ftOpenPhotoAccessSheet(() => ftOpenPhotoSheet(meal)); return; }
   if (ftPhotoWaiting){ const waiting = ftPhotoWaiting; ftPhotoWaiting = null; ftOpenPhotoResult(waiting); return; }
@@ -139,7 +179,7 @@ async function ftOpenPhotoSheet(meal){
     <div class="unit-toggle ft-add-meals" role="group" aria-label="Mahlzeit">
       ${FT_MEAL_KEYS.map(m => `<button type="button" data-photo-meal="${m}" aria-label="${FT_MEAL_LABELS[m]}">${FT_MEAL_SHORT[m]}</button>`).join('')}
     </div>
-    <img class="ft-photo-img" id="ftPhotoImg" alt="Dein Foto" hidden>
+    <div class="ai-beam-host"><img class="ft-photo-img" id="ftPhotoImg" alt="Dein Foto" hidden></div>
     <div class="ft-photo-pick">
       <button class="ft-btn-ghost" id="ftPhotoTake" type="button">Foto aufnehmen</button>
       <button class="ft-btn-ghost" id="ftPhotoGallery" type="button">Aus Galerie</button>
@@ -152,7 +192,7 @@ async function ftOpenPhotoSheet(meal){
       <button class="ft-btn-primary" id="ftPhotoGo" type="button">Analysieren</button>
     </div>
     <div class="ft-list-error" id="ftPhotoError" role="alert"></div>
-    <div class="ft-list-note ft-photo-status" id="ftPhotoStatus" role="status"></div>
+    <div class="ft-photo-status" id="ftPhotoStatus" role="status"></div>
   `));
   const byId = id => document.getElementById(id);
   const sheet = byId('ftPhotoSheet');
@@ -185,7 +225,8 @@ async function ftOpenPhotoSheet(meal){
     const controls = [...sheet.querySelectorAll('.sheet-body button, .sheet-body input')];
     controls.forEach(el => { el.disabled = true; });
     byId('ftPhotoError').textContent = '';
-    byId('ftPhotoStatus').textContent = 'Dein Foto wird analysiert. Das dauert meist ein paar Sekunden.';
+    ftSetAiBeam(byId('ftPhotoImg'), true);
+    byId('ftPhotoStatus').textContent = 'Dein Foto wird analysiert.';
     let error = '';
     try{
       const { entries } = await ftPhotoCall('/analyze', { image: dataUrl.slice(dataUrl.indexOf(',') + 1), hint: byId('ftPhotoHint').value });
@@ -193,6 +234,7 @@ async function ftOpenPhotoSheet(meal){
     }catch(e){ error = e.message; }
     if (!sheet.isConnected) return;
     controls.forEach(el => { el.disabled = false; });
+    ftSetAiBeam(byId('ftPhotoImg'), false);
     byId('ftPhotoStatus').textContent = '';
     byId('ftPhotoError').textContent = ftPhotoErrorText(error);
   };
