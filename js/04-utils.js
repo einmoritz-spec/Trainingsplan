@@ -7,7 +7,7 @@
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
 // und wird von tools/offline-liste.js zusammen mit den Prüfsummen in sw.js neu gesetzt.
-const BUILD_STAMP = '30.12.26, 19:57';
+const BUILD_STAMP = '31.12.26, 23:23';
 
 /* ---------------------------------------------------
    HTML-Escaping
@@ -752,6 +752,7 @@ const FOOD_TRACKER_SCRIPT_URLS = [
   'js/data/micro-data.js', 'js/15e-food-micros.js',
   'js/15g-food-json.js', // Essensliste schreiben oder einfügen; 15f muss die letzte Datei bleiben (siehe unten)
   'js/15h-food-photo.js', // Mahlzeiten per Foto und Text, nutzt Prüfung und Eintragen aus 15g
+  'js/15i-food-stock.js', // Essen aus dem gemeinsamen Vorrat nehmen (Vorrat-App)
   'js/15f-food-supplements.js',
 ];
 let foodTrackerScriptsLoadPromise = null;

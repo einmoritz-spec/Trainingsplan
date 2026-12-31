@@ -105,7 +105,10 @@ async function ftSave(key, val){ await saveJSON('food:' + key, val); }
 // nach Monaten gebündelt: ein einzelner geloggter Bissen serialisiert nicht mehr die komplette
 // Ernährungshistorie neu, sondern nur noch den betroffenen Monat (typisch <100 Tage). Exakt
 // dasselbe Chunk-Prinzip wie bei saveSessionAt() (01-storage.js) für den Trainingsverlauf.
-async function ftSaveDays(iso){ await saveFoodDayChunk(iso, ftDays); }
+async function ftSaveDays(iso){
+  await saveFoodDayChunk(iso, ftDays);
+  if (typeof ftStockReport === 'function') ftStockReport(); // Vorrat (15i), ohne darauf zu warten
+}
 
 async function initFoodTracker(){
   if (foodTrackerLoaded) return;
@@ -131,6 +134,7 @@ async function initFoodTracker(){
   ftOffMemCache = {};
   if (typeof ftMicroLoadSettings === 'function') await ftMicroLoadSettings();
   if (typeof ftSuppLoad === 'function') await ftSuppLoad();
+  if (typeof ftStockLoad === 'function') await ftStockLoad();
   await deleteJSON('food:widget').catch(() => {}); // Rest des entfernten Android-Widgets
   foodTrackerLoaded = true;
   if (typeof ftSeedRecipesOnce === 'function') await ftSeedRecipesOnce().catch(() => {});
@@ -153,7 +157,10 @@ function ftBumpUsageCount(foodId){
 
 function goFoodTracker(push){
   if (push !== false) pushView('foodTracker');
-  initFoodTracker().then(renderFoodTracker);
+  initFoodTracker().then(() => {
+    renderFoodTracker();
+    if (typeof ftStockReport === 'function') ftStockReport(); // automatische Mahlzeiten, deren Tag jetzt da ist
+  });
 }
 function goFoodStats(push){
   if (push !== false) pushView('foodStats');
@@ -566,7 +573,7 @@ function ftPersistOffFoodIfNeeded(food){
 // verworfene Anfrage) und beim zweiten Versuch bereits wieder da.
 function ftDelay(ms){ return new Promise(resolve => setTimeout(resolve, ms)); }
 async function ftOffByBarcodeAttempt(code){
-  const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,nutriments`;
+  const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,brands,nutriments,quantity,product_quantity,product_quantity_unit`;
   const res = await ftOffFetch(url);
   if(res.status === 404) return {ok:false, reason:'notFound'}; // unbekannter Barcode, kein Serverfehler
   if(!res.ok) return {ok:false, reason: navigator.onLine ? 'unreachable' : 'offline'};
@@ -626,6 +633,9 @@ function ftNormalizeOFF(product, code){
   // Schätzung, siehe ftMicroProfile() in 15e-food-micros.js.
   const micro = (typeof ftMicroFromOFF === 'function') ? ftMicroFromOFF(n) : null;
   if(micro) f.micro = micro;
+  // Packungsgröße für den Vorrat (15i): „400 g“, „6 x 1,5 l“
+  const pack = product.quantity || (product.product_quantity ? `${product.product_quantity} ${product.product_quantity_unit || 'g'}` : '');
+  if(pack) f.pack = String(pack).slice(0, 40);
   return f;
 }
 function ftRound1(n){ return Math.round(n*10)/10; }
@@ -1194,10 +1204,10 @@ function ftToast(msg){
   requestAnimationFrame(()=>t.classList.add('show'));
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 250); }, 1800);
 }
-function ftToastWithUndo(msg, onUndo){
+function ftToastWithUndo(msg, onUndo, label = 'Rückgängig'){
   const t = document.createElement('div');
   t.className = 'toast toast-undo';
-  t.innerHTML = `<span>${ftEscapeHTML(msg)}</span><button class="toast-undo-btn">Rückgängig</button>`;
+  t.innerHTML = `<span>${ftEscapeHTML(msg)}</span><button class="toast-undo-btn">${label}</button>`;
   document.body.appendChild(t);
   requestAnimationFrame(()=>t.classList.add('show'));
   let done = false;
@@ -1352,6 +1362,7 @@ async function ftApplyImportedData(food){
   if (food.microCustom && typeof ftMicroCustom !== 'undefined'){ ftMicroCustom = food.microCustom; ftSave('microCustom', ftMicroCustom); }
   if (food.microSex && typeof ftMicroSex !== 'undefined'){ ftMicroSex = food.microSex; ftSave('microSex', ftMicroSex); }
   if (typeof ftMicroCacheClear === 'function') ftMicroCacheClear();
+  if (typeof ftStockForget === 'function') await ftStockForget();
   foodTrackerLoaded = true;
   await Promise.all([
     // BUGFIX: schreibt jetzt direkt korrekt gechunkt (siehe writeFoodDayChunks(), 01-storage.js)
@@ -1380,7 +1391,7 @@ async function ftResetAllData(){
   await saveAllFoodDaysBulk({}); // löscht die Monats-Chunks, nicht nur deren Index
   for (const key of ['days', 'favorites', 'customFoods', 'savedMeals', 'recent', 'offCache', 'lastAmounts',
     'usageCount', 'goals', 'themeOverride', 'autoMeals', 'mealCollapse', 'supplements', 'microCustom',
-    'microSex', 'seedFlammkuchen']){
+    'microSex', 'seedFlammkuchen', 'stock']){
     await deleteJSON('food:' + key);
   }
   ftSupps = []; ftSuppLog = {}; ftSuppLoaded = false;
