@@ -2437,7 +2437,9 @@ html[data-style="soft"] .ft-day-stage{ --ft-gutter:18px; }
 }
 html[data-theme="light"] .ai-beam{ --beam-head:var(--beam-2); }
 .ai-beam span{ position:absolute; inset:0; border-radius:inherit; opacity:0; transition:opacity .45s ease; }
-.ai-beam.on span{ opacity:1; }
+/* Leuchtstärke: Schein und Linie getrennt, auf Moritz' Wunsch gedämpft */
+.ai-beam.on .ai-beam-floor{ opacity:.55; }
+.ai-beam.on .ai-beam-edge{ opacity:.7; }
 .ai-beam i{
   position:absolute; inset:0; border-radius:inherit; padding:var(--beam-w);
   background:conic-gradient(from var(--beam-angle), transparent 0deg, color-mix(in srgb, var(--beam-1) 30%, transparent) 70deg, var(--beam-1) 135deg, var(--beam-2) 160deg, var(--beam-head) 176deg, transparent 188deg);
