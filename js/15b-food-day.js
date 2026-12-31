@@ -718,7 +718,7 @@ function ftOpenCopyMealPrompt(meal){
     document.querySelectorAll('.ft-copy-meal-target').forEach(btn => {
       btn.onclick = async () => {
         const targetMeal = btn.dataset.targetMeal;
-        const copies = entries.map(e => { const c = JSON.parse(JSON.stringify(e)); c.id = uid(); return c; });
+        const copies = entries.map(e => { const c = JSON.parse(JSON.stringify(e)); c.id = uid(); c.ts = Date.now(); return c; });
         const day = ftGetDay(targetDate);
         day[targetMeal] = [...day[targetMeal], ...copies];
         await ftSaveDays(targetDate);
@@ -858,7 +858,7 @@ function ftOpenCopyEntryPrompt(meal, entryId){
       btn.onclick = async () => {
         const targetMeal = btn.dataset.targetMeal;
         const copy = JSON.parse(JSON.stringify(entry));
-        copy.id = uid();
+        copy.id = uid(); copy.ts = Date.now();
         ftGetDay(targetDate)[targetMeal].push(copy);
         await ftSaveDays(targetDate);
         ftCloseOverlay();
@@ -1347,6 +1347,8 @@ function ftSettingsBodyHTML(){
       </div>
     `, Object.values(ftAutoMeals).filter(Boolean).length ? `${Object.values(ftAutoMeals).filter(Boolean).length}` : '')}
 
+    ${typeof ftStockSettingsHTML === 'function' ? ftStockSettingsHTML() : ''}
+
     ${ftSettingsAccordionSection('datenSichern', 'Daten sichern', `
       <div style="padding:14px 16px;">
         <div class="no-results" style="text-align:left; padding:0 0 14px">
@@ -1390,6 +1392,7 @@ function ftWireSettingsBody(){
       refresh();
     };
   });
+  if (typeof ftStockWireSettings === 'function') ftStockWireSettings(refresh);
   const snapshotBtn = document.getElementById('ftSnapshotBtn');
   if(snapshotBtn) snapshotBtn.onclick = ftExportDaySnapshotPdf;
   const goalSaveBtn = document.getElementById('ftGoalSaveBtn');

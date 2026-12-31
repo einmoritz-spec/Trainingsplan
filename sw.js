@@ -346,19 +346,19 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-170857daa56a';
+const CACHE_NAME = 'trainingsplan-cache-ba024cda245a';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
-  './css/styles.css': '80910b23fad64c2deb89d18964b3eff347041854ddbc22b6fad385f41636b891',
+  './css/styles.css': 'dbeff6ad00719ab4e4ac40085d348ef9181c00e6a243b93a6907e9e6a36ec6ee',
   './css/soft.css': 'ea10b9ca61341c4f76a8797978f9de9b2f45774c5c91e9b2f9b777d34ab3ba61',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
   './js/02-state-theme.js': '4c274bd8cc2f64608f07fce22ff95f0969eb1ae11be47cd27d01617820420d47',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': 'a02e1f1bb2c5fbe43c3c19d1aa3e518b3074ddac98dad6754d70262b01167d40',
+  './js/04-utils.js': '82fd87ec24a4ab75318688d5c8a521880a29bb495b32c8e7043103bc555e7a1d',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -381,8 +381,8 @@ const FILE_HASHES = {
   './js/12-session-summary.js': 'e133e42139304a32f37fb0c07fbac233ac08bafc3f1f6175ee1836845cce0fc9',
   './js/13-session-detail-pdf.js': '7e3a098aebb59eaa15dfefa4fdb340693d356ca4d0e8957534d3d4d30ef862e8',
   './js/data/food-data.js': '3048692cad36ab83f958365a0be0a18db91e1a3706346563fe86102d72aeadfc',
-  './js/15a-food-core.js': '020e5e1086865cd30cb21c0edc7ace7165ae5a7e0f8262eb44701d6c068c900f',
-  './js/15b-food-day.js': '7dc771b544d8795dbb04140eb84ddf98ebfef57d199fdd845ddf8d5b130bb8b2',
+  './js/15a-food-core.js': 'f7fd7681568b6f4c99521bf8f03cbaf260657a284b96c1e08971d0361dc4e1f7',
+  './js/15b-food-day.js': 'f30ec660041c84546d49d7b0feb4b5a974f5cc1e079f68deaf7fc022c0a488ac',
   './js/15c-food-add.js': '3b9e0869493839222b7cbb58d296e5723879382fcb00de93d51eb8cd21f4326e',
   './js/15d-food-stats.js': '42eaa688bba9d03f9ec0f17e9c9ef1586d541a7e9176785c0b706ab2e7a80198',
   './js/data/micro-data.js': '10018e47c2038a0e1dd02b23e945a7e17d2ec89929fd21001eab0a8a3685c4d9',
@@ -390,6 +390,7 @@ const FILE_HASHES = {
   './js/15f-food-supplements.js': 'abe82517a302dcffe8eb20731831ee81fbcd1ee0af80aab1358a6792149103a6',
   './js/15g-food-json.js': '0433cb6002fcd3eb3d45d1dd5dae8062452b6712fb7856325de4395ef754e226',
   './js/15h-food-photo.js': '18d45e943aa99a0a7e094d96fb849b71d48fece33881949a9c911e4f3defd1ce',
+  './js/15i-food-stock.js': '71a5ae82e0d2a8d2d83912a42c01c60a268c08ce1fe70243f15a17bd601a0942',
   './js/16-period-pdf.js': '705bf651297ed71ee32ac5b00b8a198b52871c0cc0a24d272d9a4d402432c3aa',
   './js/14-app-init.js': '6f714fce230aff2c6f719290f2b839c73f58d0860cc43071a62602d3e3bef719',
   './js/17-tutorial.js': 'a91028f5c724fc4c73e6e52dec43c52181b1d56be22eb79d57ff46e20b282ec1',
@@ -542,6 +543,7 @@ const APP_SHELL = [
   './js/15f-food-supplements.js',
   './js/15g-food-json.js',
   './js/15h-food-photo.js',
+  './js/15i-food-stock.js',
   './js/16-period-pdf.js',
   './js/14-app-init.js',
   './js/17-tutorial.js',
@@ -733,7 +735,7 @@ async function sha256(res){
 // wird der tatsächliche Inhalt, eine alte Fassung kann so nicht durchrutschen.
 async function reuseStored(cache, url){
   for (const key of await caches.keys()){
-    if (key === FONT_CACHE_NAME) continue;
+    if (key === FONT_CACHE_NAME || !key.startsWith('trainingsplan-')) continue;
     const stored = await (await caches.open(key)).match(url);
     if (!stored || await sha256(stored.clone()) !== FILE_HASHES[url]) continue;
     if (key !== CACHE_NAME) await cache.put(url, stored);
@@ -793,8 +795,9 @@ async function runImageJob(){
     }
   }));
   if (failed) return;
+  // Nur eigene Speicher: die Vorrat-App liegt unter derselben Adresse
   const keys = await caches.keys();
-  await Promise.all(keys.filter((key) => key !== CACHE_NAME && key !== FONT_CACHE_NAME).map((key) => caches.delete(key)));
+  await Promise.all(keys.filter((key) => key.startsWith('trainingsplan-') && key !== CACHE_NAME && key !== FONT_CACHE_NAME).map((key) => caches.delete(key)));
 }
 
 // Erst der aktuelle Cache, dann (solange noch vorhanden) ältere.
