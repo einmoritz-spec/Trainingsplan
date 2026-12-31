@@ -1204,10 +1204,10 @@ function ftToast(msg){
   requestAnimationFrame(()=>t.classList.add('show'));
   setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(), 250); }, 1800);
 }
-function ftToastWithUndo(msg, onUndo){
+function ftToastWithUndo(msg, onUndo, label = 'Rückgängig'){
   const t = document.createElement('div');
   t.className = 'toast toast-undo';
-  t.innerHTML = `<span>${ftEscapeHTML(msg)}</span><button class="toast-undo-btn">Rückgängig</button>`;
+  t.innerHTML = `<span>${ftEscapeHTML(msg)}</span><button class="toast-undo-btn">${label}</button>`;
   document.body.appendChild(t);
   requestAnimationFrame(()=>t.classList.add('show'));
   let done = false;

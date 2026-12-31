@@ -56,7 +56,7 @@ test('Von Hand, per Foto oder Text Eingetragenes wird nicht gemeldet', () => {
 });
 test('Lebensmittel mit Barcode, Stückgewicht und Packungsgröße', () => {
   const food = id => ftStockMeal(entry('e', 1, { sourceFoodId: id }), '2026-12-31').items[0].food;
-  assert.deepEqual(food('off_4001'), { id: 'off_4001', name: 'Skyr', barcode: undefined, pieceG: undefined, pack: '400 g' });
+  assert.deepEqual(food('off_4001'), { id: 'off_4001', name: 'Skyr', brand: 'Arla', barcode: undefined, pieceG: undefined, pack: '400 g' });
   assert.deepEqual(food('c_1').barcode, '4002');
   assert.deepEqual(food('b_ei').pieceG, 58);
   assert.deepEqual(food('b_weg').name, 'Skyr', 'gelöschtes Lebensmittel: der Name vom Eintrag');

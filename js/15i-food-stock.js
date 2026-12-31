@@ -11,6 +11,7 @@ const FT_STOCK_DAYS = 60;
 const FT_STOCK_KEY = 'vorrat-gemeinsam'; // hier legt die Vorrat-App die Verbindung ab
 // on = Schalter, since = eingeschaltet um, house = Haushalt, days = Gebuchtes je Eintrag
 let ftStock = { on: false, since: 0, house: '', days: {} };
+const ftStockPicks = new Map(); // Antworten auf „Welcher war es?“, je Lebensmittel, bis sie gebucht sind
 let ftStockModule = null, ftStockRun = null, ftStockAgain = false;
 
 async function ftStockLoad(){ ftStock = { on: false, since: 0, house: '', days: {}, ...await loadJSON('food:stock', {}) }; }
@@ -25,7 +26,7 @@ function ftStockForget(){ ftStock.days = {}; ftStock.since = Date.now(); return 
 // Zerlegt Essen in einzelne Lebensmittel mit Gramm, Rezepte in ihre Zutaten.
 function ftStockItems(id, grams, name, depth){
   const food = ftGetFoodById(id) || { id, name: name || '' };
-  if (!food.recipe) return [{ food: { id: food.id, name: food.name, barcode: food.barcode || undefined, pieceG: food.piece ? food.piece.g : undefined, pack: food.pack }, grams }];
+  if (!food.recipe) return [{ food: { id: food.id, name: food.name, brand: food.brand || undefined, barcode: food.barcode || undefined, pieceG: food.piece ? food.piece.g : undefined, pack: food.pack }, grams }];
   const whole = ftRecipeTotalG(food.recipe);
   if (!whole || depth > 4) return [];
   return food.recipe.items.flatMap(i => ftStockItems(i.sourceFoodId, i.amountG * grams / whole, '', (depth || 0) + 1));
@@ -78,26 +79,57 @@ async function ftStockSettle(){
   }
   const skip = new Set();
   for (;;){
-    const today = ftTodayISO(), from = ftAddDays(today, -FT_STOCK_DAYS);
-    const was = Object.fromEntries(Object.entries(ftStock.days).filter(([, w]) => w.day >= from));
-    const before = JSON.stringify(ftStock);
-    const { now, ask } = vorrat.report(ftStockDue(ftDays, ftStock, today), was, skip);
-    ftStock.days = now;
-    if (JSON.stringify(ftStock) !== before) await ftStockSave();
+    const { ask, auto } = await ftStockBook(vorrat, skip);
+    for (const a of auto || []) await ftStockTell(vorrat, a);
     if (!ask.length || !await ftStockMayAsk()) return; // offene Fragen kommen beim nächsten Öffnen wieder
-    const q = ask[0], reply = await ftStockAsk(q);
+    const q = ask[0], reply = await ftStockAsk(vorrat, q);
     if (!reply){ skip.add(q.key); continue; }
-    vorrat.link(q.food, reply.good, q.goods, reply.size);
-    if (!reply.good) continue;
-    const told = vorrat.report(ftStockDue(ftDays, ftStock, ftTodayISO()), ftStock.days, skip);
-    ftStock.days = told.now;
-    await ftStockSave();
-    const left = vorrat.left(reply.good.id);
-    if (left && !told.ask.some(a => a.key === q.key)) ftToast(left.now ? `${left.name}: noch ${left.now}` : `${left.name} ist jetzt leer`);
+    if (reply.good || !q.which) vorrat.link(q.food, reply.good, q.goods, reply.size);
+    if (reply.good || q.which) ftStockPicks.set(q.key, reply.good ? reply.good.id : '');
+    const told = await ftStockBook(vorrat, skip);
+    if (reply.good && !told.ask.some(a => a.key === q.key)) ftStockLeft(vorrat, reply.good.id);
   }
 }
+async function ftStockBook(vorrat, skip){
+  const today = ftTodayISO(), from = ftAddDays(today, -FT_STOCK_DAYS);
+  const was = Object.fromEntries(Object.entries(ftStock.days).filter(([, w]) => w.day >= from));
+  const before = JSON.stringify(ftStock);
+  const told = vorrat.report(ftStockDue(ftDays, ftStock, today), was, skip, ftStockPicks);
+  ftStock.days = told.now;
+  // Eine Antwort gilt für das, was gerade offen war. Fehlt noch die Packungsgröße, bleibt sie bis dahin gemerkt.
+  for (const key of [...ftStockPicks.keys()]) if (!told.ask.some(a => a.key === key)) ftStockPicks.delete(key);
+  if (JSON.stringify(ftStock) !== before) await ftStockSave();
+  return told;
+}
 
-/* ---------- Einmalige Frage ---------- */
+/* ---------- Bescheid geben ---------- */
+function ftStockLeft(vorrat, id, onChange){
+  const left = vorrat.left(id);
+  if (!left) return;
+  const msg = left.now ? `${left.name}: noch ${left.now}` : `${left.name} ist jetzt leer`;
+  if (onChange) ftToastWithUndo(msg, onChange, 'Ändern'); else ftToast(msg);
+}
+// Zum ersten Mal ohne Frage zugeordnet: zeigen, wovon abgezogen wurde. „Hinzugefügt“ darf erst ausreden.
+async function ftStockTell(vorrat, { food, good }){
+  for (let i = 0; i < 20 && document.querySelector('.toast'); i++) await ftDelay(300);
+  ftStockLeft(vorrat, good.id, () => ftStockChange(vorrat, food, good));
+}
+async function ftStockChange(vorrat, food, wrong){
+  const goods = vorrat.others(food, wrong), reply = await ftStockAsk(vorrat, { food, goods });
+  if (!reply || (reply.good && reply.good.id === wrong.id)) return;
+  vorrat.link(food, null, reply.good ? [wrong] : goods);
+  if (reply.good){
+    vorrat.link(food, reply.good, goods);
+    ftStockPicks.set(food.barcode ? `off_${food.barcode}` : food.id, reply.good.id);
+  }
+  // Was vom falschen Artikel abgezogen wurde, wird neu gerechnet
+  Object.values(ftStock.days).forEach(w => { if (w.rows.some(r => r[1] === wrong.id)) w.open = true; });
+  await ftStockSave();
+  await ftStockReport();
+  if (reply.good) ftStockLeft(vorrat, reply.good.id);
+}
+
+/* ---------- Fragen ---------- */
 // Gefragt wird nur im Essenstracker und nie über ein offenes Fenster hinweg.
 async function ftStockMayAsk(){
   for (let i = 0; i < 40; i++){
@@ -109,17 +141,19 @@ async function ftStockMayAsk(){
   return false;
 }
 // Ergebnis: { good, size } nach „Ja“, { good: null } nach „Nein“, null = ohne Antwort geschlossen
-function ftStockAsk({ food, goods, size }){
+function ftStockAsk(vorrat, { food, goods, size, which }){
   const one = goods[0], esc = ftEscapeHTML;
-  const title = size ? `Wie viel ist in einer Packung ${esc(one.name)}?` : goods.length > 1 ? 'Welcher Artikel im Vorrat ist das?' : `Ist das euer ${esc(one.name)}?`;
+  const stock = g => { const left = vorrat.left(g.id); return left && left.now ? `<br><small>noch ${esc(left.now)}</small>` : ''; };
+  const title = size ? `Wie viel ist in einer Packung ${esc(one.name)}?` : which ? 'Welcher Artikel war es?' : goods.length > 1 ? 'Welcher Artikel im Vorrat ist das?' : `Ist das euer ${esc(one.name)}?`;
   const body = size ? `
       <div class="field-label" style="margin-top:0;">${one.unit === 'ml' ? 'Milliliter' : 'Gramm'} pro Packung</div>
       <input class="text-input" id="ftStockSize" type="number" inputmode="decimal" placeholder="z. B. 400">
       <button class="ft-btn-primary" id="ftStockOk" type="button" style="margin-top:14px;">Speichern</button>
-      <button class="ft-btn-ghost" id="ftStockLater" type="button">Überspringen</button>` : `
-      <div class="ft-list-note">Eingetragen: ${esc(food.name)}. Danach nimmt der Tracker es von selbst aus dem Vorrat.</div>
+      <button class="ft-btn-ghost" id="ftStockLater" type="button">Überspringen</button>
+      <button class="ft-btn-ghost" id="ftStockNo" type="button">Das ist ein anderer Artikel</button>` : `
+      <div class="ft-list-note">Eingetragen: ${esc(food.name)}. ${which ? 'Davon ist mehreres im Vorrat.' : 'Danach nimmt der Tracker es von selbst aus dem Vorrat.'}</div>
       ${goods.length > 1
-        ? goods.map((g, i) => `<button class="ft-btn-ghost" data-ft-stock-good="${i}" type="button">${esc(g.name)}</button>`).join('')
+        ? goods.map((g, i) => `<button class="ft-btn-ghost" data-ft-stock-good="${i}" type="button">${esc(g.name)}${stock(g)}</button>`).join('')
         : '<button class="ft-btn-primary" data-ft-stock-good="0" type="button">Ja</button>'}
       <button class="ft-btn-ghost" id="ftStockNo" type="button">${goods.length > 1 ? 'Keiner davon' : 'Nein'}</button>`;
   return new Promise(resolve => {
