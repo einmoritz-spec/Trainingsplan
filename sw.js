@@ -346,19 +346,19 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-a7a28ebb4738';
+const CACHE_NAME = 'trainingsplan-cache-bd7b0a0ae8ff';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
-  './css/styles.css': 'd36940958836e72ee9f7cd8e2f5cef6a0efbfdc3f4a0bb9a575adf7ecfd21942',
+  './css/styles.css': 'a10464e4bd9a2f6a0c6cf4624bd98be66fbf9b4a69f74ac5ca1188de627ccf70',
   './css/soft.css': 'ea10b9ca61341c4f76a8797978f9de9b2f45774c5c91e9b2f9b777d34ab3ba61',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
   './js/02-state-theme.js': '4c274bd8cc2f64608f07fce22ff95f0969eb1ae11be47cd27d01617820420d47',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': 'e01e4b0007f447a592f3f1b58151237236fb014386d4d4c5f7a21efab91ee172',
+  './js/04-utils.js': '2a46b1bb6c7b14a41689cb09e74a9c09ff0ce204b8c0ceac7e612fc12ff1eeed',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -389,7 +389,7 @@ const FILE_HASHES = {
   './js/15e-food-micros.js': '5f7f4280812af9e71c5386d43f458555a16062b01c527f914e415c60e7f44579',
   './js/15f-food-supplements.js': 'abe82517a302dcffe8eb20731831ee81fbcd1ee0af80aab1358a6792149103a6',
   './js/15g-food-json.js': '4aac0ae81ef6697ad4aab8fc3732aec0bed85d4b1d70e26217efc16061779813',
-  './js/15h-food-photo.js': '2d4e4c92899573442ee36a9ad55283163bf72e5948a51257db1693661f8d255d',
+  './js/15h-food-photo.js': '1c69c25d98fd1a11a8115eddccbdef40d60041c9ecc1187fb026854b8b26a651',
   './js/15i-food-stock.js': '674f2b40280e897dc6e6d17dd750c422c1f85310457ded8356a1a0c00afb125a',
   './js/16-period-pdf.js': '705bf651297ed71ee32ac5b00b8a198b52871c0cc0a24d272d9a4d402432c3aa',
   './js/14-app-init.js': '6f714fce230aff2c6f719290f2b839c73f58d0860cc43071a62602d3e3bef719',

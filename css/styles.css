@@ -2416,39 +2416,39 @@ html[data-style="soft"] .ft-day-stage{ --ft-gutter:18px; }
 #ftListText{ resize:vertical; }
 /* Mahlzeiten per Foto (15h-food-photo.js) */
 .ft-photo-img{ display:block; width:100%; max-height:38vh; object-fit:cover; border-radius:18px; }
-.ai-beam-host:has(> .ft-photo-img:not([hidden])){ margin-bottom:14px; }
 .ft-photo-img[hidden]{ display:none; }
 .ft-photo-pick{ display:flex; gap:12px; margin-bottom:16px; }
 .ft-photo-pick .ft-btn-ghost{ flex:1; margin-top:0; }
 #ftPhotoMore .ft-btn-primary, #ftPhotoAccess .ft-btn-primary{ margin-top:18px; }
 /* Nur für Screenreader: Sichtbar zeigt allein der Lichtstrahl, dass die KI arbeitet */
 .ft-photo-status{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
-/* Lichtstrahl um das Textfeld bzw. das Foto, solange die KI Foto oder Text auswertet (ftSetAiBeam(), 15h).
-   Drei Lagen: weiter Schein, dichter Schein, scharfe Linie. Alle zeigen denselben Verlauf und
-   lesen den Winkel vom Elternteil, laufen also immer zusammen. Farben kommen aus dem Akzent. */
+/* Licht im Textfeld bzw. Foto, solange die KI auswertet (ftSetAiBeam(), 15h).
+   Das Feld ist eine Mulde, das Licht liegt auf ihrem Boden: eine feine Leiste
+   am Fuß der Wand, deren Schein über den Boden ausläuft, nie über den Rand. Während es läuft, trägt .ai-beam die Fläche des Felds
+   (darunter), das Feld selbst ist durchsichtig. So liegen Randschatten und Schrift ÜBER dem Licht. */
 @property --beam-angle{ syntax:'<angle>'; inherits:true; initial-value:0deg; }
+.ai-beam-host{ position:relative; isolation:isolate; margin-bottom:16px; }
+.ai-beam-host:has(> .ft-photo-img[hidden]){ margin-bottom:0; }
+.ai-beam-host > .text-input{ display:block; }
+.ai-beam-host.lit > .text-input{ position:relative; z-index:1; background:transparent !important; }
 .ai-beam{
-  --beam-1:var(--liq-3, var(--accent)); --beam-2:var(--liq-1, var(--accent)); --beam-3:var(--surf, var(--accent)); --beam-head:#fff;
-  position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
-  opacity:0; transition:opacity .35s ease;
+  --beam-1:var(--liq-3, var(--accent)); --beam-2:var(--liq-1, var(--accent)); --beam-head:var(--surf, var(--accent));
+  position:absolute; inset:0; overflow:hidden; pointer-events:none;
 }
-.ai-beam.on{ opacity:1; }
-/* Auf hellem Grund sähe ein weißer Kopf wie eine Lücke aus, dort leuchtet er kräftig im Akzent */
-html[data-theme="light"] .ai-beam{ --beam-3:var(--beam-2); --beam-head:var(--beam-1); }
-.ai-beam span{ position:absolute; inset:0; border-radius:inherit; }
+html[data-theme="light"] .ai-beam{ --beam-head:var(--beam-2); }
+.ai-beam span{ position:absolute; inset:0; border-radius:inherit; opacity:0; transition:opacity .45s ease; }
+.ai-beam.on span{ opacity:1; }
 .ai-beam i{
   position:absolute; inset:0; border-radius:inherit; padding:var(--beam-w);
-  background:conic-gradient(from var(--beam-angle),
-    color-mix(in srgb, var(--beam-1) 22%, transparent) 0deg, var(--beam-1) 70deg, var(--beam-2) 120deg, var(--beam-3) 146deg, var(--beam-head) 156deg, color-mix(in srgb, var(--beam-1) 22%, transparent) 168deg,
-    color-mix(in srgb, var(--beam-1) 22%, transparent) 230deg, var(--beam-1) 290deg, var(--beam-2) 325deg, color-mix(in srgb, var(--beam-1) 22%, transparent) 342deg 360deg);
+  background:conic-gradient(from var(--beam-angle), transparent 0deg, color-mix(in srgb, var(--beam-1) 30%, transparent) 70deg, var(--beam-1) 135deg, var(--beam-2) 160deg, var(--beam-head) 176deg, transparent 188deg);
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
-.ai-beam-host{ position:relative; }
-.ai-beam-host > .text-input{ display:block; margin-bottom:16px; }
-.ai-beam > i{ --beam-w:2.5px; }
-.ai-beam-near{ --beam-w:5px; filter:blur(5px); }
-.ai-beam-far{ --beam-w:10px; filter:blur(14px); opacity:.85; }
+.ai-beam .ai-beam-floor{ --beam-w:11px; filter:blur(11px); }
+/* Lichtleiste am Fuß der Wand: um die Schattenbreite eingerückt, damit sie klar leuchtet */
+.ai-beam .ai-beam-edge{ inset:4px; border-radius:calc(var(--beam-r) - 4px); --beam-w:2px; filter:drop-shadow(0 0 3px var(--beam-1)); }
+/* Ein Foto kann nicht durchsichtig werden: Licht liegt darüber, die Kante wirft ihren Schatten selbst */
+.ft-photo-img ~ .ai-beam::after{ content:''; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 2px 3px 8px rgba(0,0,0,.45); }
 .ft-photo-row{ align-items:center; }
 .ft-photo-main{ flex:1; min-width:0; }
 .ft-photo-amount{ display:flex; align-items:center; gap:4px; font-size:0.88rem; color:var(--muted); white-space:nowrap; }

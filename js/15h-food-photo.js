@@ -130,27 +130,29 @@ function ftPhotoSheetHTML(id, title, body){
       <div class="sheet-body">${body}</div>
     </div>`;
 }
-// Leuchtender Rahmen um Textfeld oder Foto, solange die KI arbeitet (.ai-beam in css/styles.css).
+// Licht am Boden von Textfeld oder Foto, solange die KI arbeitet (.ai-beam in css/styles.css).
 // field braucht eine eigene Hülle mit der Klasse ai-beam-host.
 function ftSetAiBeam(field, on){
   const host = field.parentElement;
   let beam = host.querySelector('.ai-beam');
   if (on && !beam){
+    const { borderRadius, backgroundColor, backgroundImage } = getComputedStyle(field);
     beam = document.createElement('div');
     beam.className = 'ai-beam';
     beam.setAttribute('aria-hidden', 'true');
-    beam.style.borderRadius = getComputedStyle(field).borderRadius;
-    beam.innerHTML = '<span class="ai-beam-far"><i></i></span><span class="ai-beam-near"><i></i></span><i></i>';
+    Object.assign(beam.style, { borderRadius, backgroundColor, backgroundImage });
+    beam.style.setProperty('--beam-r', borderRadius);
+    beam.innerHTML = '<span class="ai-beam-floor"><i></i></span><span class="ai-beam-edge"><i></i></span>';
     host.appendChild(beam);
-    // 156 Grad: Lage des hellen Kopfs im Verlauf (--beam-head)
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      beam.animate(ftBeamAngles(field.offsetWidth, field.offsetHeight).map(a => ({ '--beam-angle': `${a - 156}deg` })), { duration: 3200, iterations: Infinity });
-    }
-    void beam.offsetWidth; // Ausgangszustand festhalten, damit der Rahmen einblendet
+    host.classList.add('lit');
+    // 176 Grad: Lage des hellen Kopfs im Verlauf (--beam-head)
+    const angles = ftBeamAngles(field.offsetWidth, field.offsetHeight).map(a => ({ '--beam-angle': `${a - 176}deg` }));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) beam.animate(angles, { duration: 3200, iterations: Infinity });
+    void beam.offsetWidth; // Ausgangszustand festhalten, damit das Licht einblendet
   }
   if (!beam) return;
   beam.classList.toggle('on', on);
-  if (!on) setTimeout(() => { if (!beam.classList.contains('on')) beam.remove(); }, 400);
+  if (!on) setTimeout(() => { if (!beam.classList.contains('on')){ beam.remove(); host.classList.remove('lit'); } }, 500);
 }
 // Winkel für gleiches Tempo rundherum: Bei gleichmäßiger Drehung würde der Strahl über die
 // langen Seiten eines breiten Felds rasen. Gleiche Wegstücke auf dem Rand, umgerechnet in Grad.
