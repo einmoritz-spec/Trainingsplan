@@ -2422,6 +2422,32 @@ html[data-style="soft"] .ft-day-stage{ --ft-gutter:18px; }
 #ftPhotoMore .ft-btn-primary, #ftPhotoAccess .ft-btn-primary{ margin-top:18px; }
 .ft-photo-status{ margin:14px 2px 0; }
 .ft-photo-status:empty{ display:none; }
+/* Lichtstrahl um das Fenster, solange die KI Foto oder Text auswertet (ftSetAiBeam(), 15h).
+   Drei Lagen: weiter Schein, dichter Schein, scharfe Linie. Alle zeigen denselben Verlauf und
+   lesen den Winkel vom Elternteil, laufen also immer zusammen. Farben kommen aus dem Akzent. */
+@property --beam-angle{ syntax:'<angle>'; inherits:true; initial-value:0deg; }
+.ai-beam{
+  --beam-1:var(--liq-3, var(--accent)); --beam-2:var(--liq-1, var(--accent)); --beam-3:var(--surf, var(--accent)); --beam-head:#fff;
+  position:absolute; inset:0; z-index:2; border-radius:inherit; pointer-events:none;
+  opacity:0; transition:opacity .35s ease; animation:ai-beam-turn 3.2s linear infinite;
+}
+.ai-beam.on{ opacity:1; }
+/* Auf hellem Grund sähe ein weißer Kopf wie eine Lücke aus, dort leuchtet er kräftig im Akzent */
+html[data-theme="light"] .ai-beam{ --beam-3:var(--beam-2); --beam-head:var(--beam-1); }
+.ai-beam span{ position:absolute; inset:0; border-radius:inherit; }
+.ai-beam i{
+  position:absolute; inset:0; border-radius:inherit; padding:var(--beam-w);
+  background:conic-gradient(from var(--beam-angle),
+    color-mix(in srgb, var(--beam-1) 22%, transparent) 0deg, var(--beam-1) 70deg, var(--beam-2) 120deg, var(--beam-3) 146deg, var(--beam-head) 156deg, color-mix(in srgb, var(--beam-1) 22%, transparent) 168deg,
+    color-mix(in srgb, var(--beam-1) 22%, transparent) 230deg, var(--beam-1) 290deg, var(--beam-2) 325deg, color-mix(in srgb, var(--beam-1) 22%, transparent) 342deg 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.ai-beam > i{ --beam-w:2.5px; }
+.ai-beam-near{ --beam-w:6px; filter:blur(6px); }
+.ai-beam-far{ --beam-w:16px; filter:blur(22px); opacity:.85; }
+@keyframes ai-beam-turn{ to{ --beam-angle:360deg; } }
+@media (prefers-reduced-motion:reduce){ .ai-beam{ animation:none; } }
 .ft-photo-row{ align-items:center; }
 .ft-photo-main{ flex:1; min-width:0; }
 .ft-photo-amount{ display:flex; align-items:center; gap:4px; font-size:0.88rem; color:var(--muted); white-space:nowrap; }

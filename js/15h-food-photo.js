@@ -130,6 +130,21 @@ function ftPhotoSheetHTML(id, title, body){
       <div class="sheet-body">${body}</div>
     </div>`;
 }
+// Leuchtender Rahmen um das Fenster, solange die KI arbeitet (.ai-beam in css/styles.css)
+function ftSetAiBeam(sheet, on){
+  let beam = sheet.querySelector('.ai-beam');
+  if (on && !beam){
+    beam = document.createElement('div');
+    beam.className = 'ai-beam';
+    beam.setAttribute('aria-hidden', 'true');
+    beam.innerHTML = '<span class="ai-beam-far"><i></i></span><span class="ai-beam-near"><i></i></span><i></i>';
+    sheet.appendChild(beam);
+    void beam.offsetWidth; // Ausgangszustand festhalten, damit der Rahmen einblendet
+  }
+  if (!beam) return;
+  beam.classList.toggle('on', on);
+  if (!on) setTimeout(() => { if (!beam.classList.contains('on')) beam.remove(); }, 400);
+}
 async function ftOpenPhotoSheet(meal){
   if (!await ftPhotoLoadDevice()){ ftOpenPhotoAccessSheet(() => ftOpenPhotoSheet(meal)); return; }
   if (ftPhotoWaiting){ const waiting = ftPhotoWaiting; ftPhotoWaiting = null; ftOpenPhotoResult(waiting); return; }
@@ -185,6 +200,7 @@ async function ftOpenPhotoSheet(meal){
     const controls = [...sheet.querySelectorAll('.sheet-body button, .sheet-body input')];
     controls.forEach(el => { el.disabled = true; });
     byId('ftPhotoError').textContent = '';
+    ftSetAiBeam(sheet, true);
     byId('ftPhotoStatus').textContent = 'Dein Foto wird analysiert. Das dauert meist ein paar Sekunden.';
     let error = '';
     try{
@@ -193,6 +209,7 @@ async function ftOpenPhotoSheet(meal){
     }catch(e){ error = e.message; }
     if (!sheet.isConnected) return;
     controls.forEach(el => { el.disabled = false; });
+    ftSetAiBeam(sheet, false);
     byId('ftPhotoStatus').textContent = '';
     byId('ftPhotoError').textContent = ftPhotoErrorText(error);
   };

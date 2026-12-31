@@ -210,6 +210,7 @@ function ftOpenFoodListSheet(initialText, draft){
     if (!await ftPhotoLoadDevice()){ ftOpenPhotoAccessSheet(() => ftOpenFoodListSheet('', text)); return; }
     const controls = [...byId('ftListInput').querySelectorAll('button, textarea')];
     controls.forEach(el => { el.disabled = true; });
+    ftSetAiBeam(sheet, true);
     byId('ftListStatus').textContent = 'Dein Text wird ausgewertet. Das dauert meist ein paar Sekunden.';
     let error = '';
     try{
@@ -219,6 +220,7 @@ function ftOpenFoodListSheet(initialText, draft){
     }catch(e){ error = e.message; }
     if (!sheet.isConnected) return;
     controls.forEach(el => { el.disabled = false; });
+    ftSetAiBeam(sheet, false);
     byId('ftListStatus').textContent = '';
     byId('ftListError').textContent = ftPhotoErrorText(error, true);
   };
