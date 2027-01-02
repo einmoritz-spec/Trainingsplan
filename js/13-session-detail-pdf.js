@@ -176,9 +176,9 @@ function renderSessionDetail(id){
     </div>
     <div class="dash-hero">
       <div class="dash-hero-top"><span class="dash-title">${sdDateText}</span>${s.deloadUsed ? '<span class="dash-delta dash-delta-flat">Deload</span>' : (sdPd.label ? dashDeltaHTML(sdPd.diff, `${sdPd.label} Volumen`) : '')}</div>
-      <div class="dash-hero-nums">
+      <div class="dash-hero-nums detail-nums">
         <div class="dash-value dash-hero-value">${Math.round(sdVol).toLocaleString('de-DE')}<span class="dash-unit">kg</span></div>
-        <div class="detail-nums-side">
+        <div class="detail-nums-row">
           <div class="dash-hero-small detail-duration-edit" id="btnEditDuration" role="button" tabindex="0" aria-label="Dauer anpassen"><b>${fmtDuration(s.durationSec)} ✎</b><span>Dauer</span></div>
           <div class="dash-hero-small"><b>${totalSets}</b><span>Sätze</span></div>
           ${estimatedKcal != null ? `<div class="dash-hero-small"><b>${estimatedKcal.toLocaleString('de-DE')}</b><span>kcal</span></div>` : ''}

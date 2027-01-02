@@ -3440,12 +3440,12 @@ html[data-theme="light"] .ft-se-since input{ color-scheme:light; }
 .sdx-link{ background:none; border:none; padding:0; color:var(--muted); font-size:12.5px; cursor:pointer; }
 .sdx-add{ display:block; width:100%; border:none; border-top:1px solid var(--border); background:none; color:var(--muted); font-size:13px; padding:12px; cursor:pointer; }
 .dash-hero-small.detail-duration-edit{ cursor:pointer; }
-/* Kopf einer Einheit: rechts neben den kg die Dauer, darunter Sätze und kcal — nebeneinander
-   passten alle vier Werte auf schmalen Handys nicht in die Karte. */
-.dash-hero-nums:has(> .detail-nums-side){ align-items:center; justify-content:space-between; }
-.detail-nums-side{ display:grid; grid-template-columns:auto auto; gap:10px 22px; }
-.detail-nums-side .detail-duration-edit{ grid-column:1 / -1; }
-.detail-nums-side .dash-hero-small{ padding-bottom:0; white-space:nowrap; }
+/* Kopf einer Einheit: die kg stehen allein, darunter Dauer, Sätze und kcal in einer Reihe —
+   alles nebeneinander passte auf schmalen Handys nicht in die Karte. */
+.dash-hero-nums.detail-nums{ display:block; }
+.detail-nums-row{ display:flex; justify-content:space-between; gap:12px; margin-top:14px; padding-top:12px; border-top:1px solid var(--border); }
+.detail-nums-row:not(:has(> :nth-child(3))){ justify-content:flex-start; gap:40px; }
+.detail-nums-row .dash-hero-small{ padding-bottom:0; white-space:nowrap; }
 /* Alle Einheiten (renderWorkoutsOverview) */
 .wk-filters{ display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 0; }
 .wk-filters + .wk-filters{ margin-top:6px; }
