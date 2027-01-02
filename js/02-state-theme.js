@@ -667,17 +667,10 @@ function syncStatusBarColor(resolvedBgColor){
   }catch(e){ /* z.B. privater Modus — dann bleibt es beim statischen Startwert */ }
 }
 
-// Chrome wertet theme-color in der installierten PWA vor allem beim Start und beim
-// Zurückkehren in die App neu aus. Deshalb hier zusätzlich beim Wiedereinblenden (App aus dem
-// Hintergrund geholt) und beim Wiederherstellen aus dem Back-Forward-Cache erneut setzen —
-// ohne das blieb eine zwischenzeitlich geänderte Hintergrundfarbe oben ungenutzt.
-// installStatusBarColorWatchers() wird einmalig in init() aufgerufen.
-function installStatusBarColorWatchers(){
-  const resync = () => { if (typeof applyTheme === 'function') syncStatusBarColor(currentBgColor()); };
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) resync(); });
-  window.addEventListener('pageshow', resync);
-  window.addEventListener('focus', resync);
-}
+// Die Leistenfarbe setzen NUR applyTheme() und ftApplyTheme(), weil nur sie Stil, Modus und
+// Essenstracker-Schema kennen. Früher wurde sie zusätzlich bei focus/pageshow/visibilitychange
+// neu gesetzt, dort aber ohne den Stil „Weich": Nach jedem Öffnen stand die Leiste auf #121316
+// (bzw. #f5f4f1) statt auf der App-Farbe, und dieser falsche Wert wurde für den nächsten Start gespeichert.
 
 // Länge + FNV-1a-Prüfsumme der Base64-Standardbilder früherer Versionen (siehe Migration unten)
 const OLD_DEFAULT_IMAGE_KEYS = new Set(['11935:dc6f6f48', '12119:04b07952', '12627:4a21ebf5', '12819:da2e32c2', '13247:44b5fdd0', '13719:11c7de3b', '15295:8e075153', '17083:1deb90c5', '17851:bd0a4607', '18467:bb17073e', '19391:69680952', '19531:2d9d80a6', '19687:8b5d18e5', '23559:033b6bd4', '23719:4543e57a', '24047:209f0469', '24131:6b1d7986', '24295:3d9304df', '24467:5379289e', '25123:e2c2f0f6', '25551:b703a7b9', '26235:ca78bdf9', '4407:c0d0dadf', '4583:69f63a13', '4859:b5b8c4d9', '5615:11560eae', '5655:ab0ee9aa', '5863:802d1ea5', '6019:a38078ef', '6111:66affb21', '6231:da7d5a7c', '6387:f056b76e', '6759:3168a2f4', '6963:14adde78', '7515:8e7824b8', '7871:b15a913f', '7875:8d72752e', '8095:51d6c653', '8647:5a3f3a52', '8679:ceb91894', '8775:e3b9f475', '9211:12e5ceb7']);
@@ -745,7 +738,6 @@ async function init(){
   });
   registerCustomFontFaces();
   applyTheme();
-  installStatusBarColorWatchers();
   installFullscreenGestureFallback();
 
   let planChanged = false;
