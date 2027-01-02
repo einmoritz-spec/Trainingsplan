@@ -620,7 +620,7 @@ function renderActive(){
     ${exerciseCardHTML}
     ${addExerciseHTML}
     ${showEndButton ? `
-    <div style="height:70px"></div>
+    <div style="height:82px"></div>
     <div class="bottom-bar">
       <div class="bottom-bar-inner">
         <button class="btn btn-primary" id="btnEnd">Training beenden</button>
