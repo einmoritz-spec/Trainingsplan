@@ -285,10 +285,7 @@ html[data-theme="light"] #btnSummaryShare{ color:#000; border-color:#000; }
 }
 .backup-reminder-btn:active{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 
-/* Update-Hinweisleiste (siehe index.html, "updatefound"-Handler) — liegt fest oben, damit sie
-   sich nicht mit dem Mini-Player (fest unten, siehe .mini-player) überschneidet, und über
-   allem anderen inkl. offener Popups, da ein neu geladener Stand alle darunterliegenden
-   Zustände betrifft. */
+/* Hinweisleiste, genutzt vom Laufzeit-Fehler-Hinweis (14-app-init.js). */
 .update-toast{
   position:fixed; left:0; right:0; top:0; z-index:60;
   display:flex; align-items:center; justify-content:center; gap:12px;
@@ -303,9 +300,8 @@ html[data-theme="light"] #btnSummaryShare{ color:#000; border-color:#000; }
 }
 .update-toast-btn:active{ opacity:0.8; }
 /* Laufzeit-Fehler-Hinweis nach dem Boot (siehe 14-app-init.js, showRuntimeErrorToast()):
-   bewusst NICHT in Akzentfarbe wie .update-toast, damit er nicht wie eine Handlungsaufforderung
-   wirkt, sondern wie ein dezenter, unaufdringlicher Status. Unten statt oben, damit er sich
-   nicht mit dem Update-Banner überschneidet. */
+   bewusst NICHT in Akzentfarbe, damit er nicht wie eine Handlungsaufforderung wirkt, sondern
+   wie ein dezenter, unaufdringlicher Status. */
 .runtime-error-toast{
   top:auto; bottom:0;
   padding: 10px 14px calc(10px + env(safe-area-inset-bottom));

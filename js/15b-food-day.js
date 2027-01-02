@@ -1826,7 +1826,7 @@ async function ftExportDaySnapshotPdf(){
 // 1. ftExportData() unten (eigenständiger Essenstracker-Export in den Essenstracker-
 //    Einstellungen, weiterhin separat möglich).
 // 2. Der allgemeine "Exportieren"-Button in den Trainings-Einstellungen (renderSettings(),
-//    10-plan-settings.js) sowie exportAllDataToFile() (04-utils.js) — betten das Ergebnis
+//    10-plan-settings.js) — bettet das Ergebnis
 //    hier als "food"-Feld in ihr gemeinsames Backup ein, damit EIN Export/Import beides
 //    abdeckt, ohne dass an zwei Stellen leicht unterschiedliche Kopien der Feldliste gepflegt
 //    werden müssen.

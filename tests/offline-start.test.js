@@ -152,18 +152,16 @@ test('Lücken bei Kern-Dateien werden nachgeladen', async () => {
   assert.ok(sw.stores.get(sw.current).has(BASE + 'js/07-home.js'));
 });
 
-test('Pausentimer hält eine neue Fassung nach Abbruch oder „Aktualisieren“ nicht auf', { timeout: 5000 }, async () => {
-  for (const type of ['rest-cancel', 'release']){
-    const sw = loadSw(hang);
-    const rest = sw.run('message', { data: { type: 'rest-start', endTime: Date.now() + 60000 } });
-    await sw.run('message', { data: { type } });
-    await rest;
-  }
+test('Pausentimer hält eine neue Fassung nach Abbruch nicht auf', { timeout: 5000 }, async () => {
+  const sw = loadSw(hang);
+  const rest = sw.run('message', { data: { type: 'rest-start', endTime: Date.now() + 60000 } });
+  await sw.run('message', { data: { type: 'rest-cancel' } });
+  await rest;
 });
 
 test('Service Worker meldet dieselbe Version wie die Seite', async () => {
   const sw = loadSw(hang);
-  let version;
-  await sw.run('message', { data: { type: 'version' }, ports: [{ postMessage: (v) => { version = v; } }] });
-  assert.equal(version, file(BASE + 'js/04-utils.js').toString().match(/const BUILD_STAMP = '([^']*)'/)[1]);
+  let reply;
+  await sw.run('message', { data: { type: 'build' }, source: { postMessage: (m) => { reply = m; } } });
+  assert.equal(reply.stamp, file(BASE + 'js/04-utils.js').toString().match(/const BUILD_STAMP = '([^']*)'/)[1]);
 });

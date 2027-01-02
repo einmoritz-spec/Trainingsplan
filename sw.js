@@ -2,7 +2,7 @@
  * Service Worker für "Trainingsplan"
  * Strategie: Die App startet immer aus dem gespeicherten Stand (Cache), ohne auf das Netz zu
  * warten. Neue Fassungen lädt der Browser im Hintergrund: Ändert sich diese Datei, installiert
- * er sie, legt dabei einen vollständigen neuen Cache an und die App zeigt „Aktualisieren".
+ * er sie, legt dabei einen vollständigen neuen Cache an. Sichtbar wird sie beim nächsten Start (index.html).
  * Alle Pfade sind relativ, damit das auch unter einem GitHub-Pages-Projektpfad
  * (https://user.github.io/repo/) funktioniert.
  *
@@ -346,20 +346,20 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const BUILD_STAMP = '02.01.27, 11:25';
-const CACHE_NAME = 'trainingsplan-cache-bcc9b4ee0f45';
+const BUILD_STAMP = '02.01.27, 11:30';
+const CACHE_NAME = 'trainingsplan-cache-65e492f92c76';
 const FILE_HASHES = {
-  './': '53c19fbeec954f08bc4345fd2e7bd7a4c39f29d60da5a548e8ac9ffc89cb3c97',
-  './index.html': '53c19fbeec954f08bc4345fd2e7bd7a4c39f29d60da5a548e8ac9ffc89cb3c97',
+  './': '2eaf02cb106db61c47fbdba5b5035be23a715169499df200dbcee1ba5fba19c3',
+  './index.html': '2eaf02cb106db61c47fbdba5b5035be23a715169499df200dbcee1ba5fba19c3',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
-  './css/styles.css': 'fb0a90730c351b3ed4f90e6bb08aab22ceb726a1f4e34ea8118f59e9cc4401cb',
+  './css/styles.css': '96e810d9663a1d9278ef071d64c43dfe63a3b01b8fdac58354f8e26f063fa4c5',
   './css/soft.css': '8c4ba60a2fd0cf73145bfc676245bdee368d6f1ad5cc8088909f036666fbb54d',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
   './js/02-state-theme.js': '704c47df605fd0f5aa6bf5a586a9e004a43c6d6bb444df422924a0ffdb1b8f35',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': '70d7bc722ec08d65ac0838b291c63c1eb2f5f14e4a739f91fbabaa1754084c67',
+  './js/04-utils.js': '80a7fa9edb270fad28806f282d5cbf19139b83a74c090714c0e1133f9f9cef5c',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -383,7 +383,7 @@ const FILE_HASHES = {
   './js/13-session-detail-pdf.js': '7e3a098aebb59eaa15dfefa4fdb340693d356ca4d0e8957534d3d4d30ef862e8',
   './js/data/food-data.js': '3048692cad36ab83f958365a0be0a18db91e1a3706346563fe86102d72aeadfc',
   './js/15a-food-core.js': '186f106cd19fc50ad2ada505a22a14fa20f1bcf19799caa047e38be08fa0d320',
-  './js/15b-food-day.js': 'f30ec660041c84546d49d7b0feb4b5a974f5cc1e079f68deaf7fc022c0a488ac',
+  './js/15b-food-day.js': '9c6d62586099dfc098826fe3fa075e0d501bc1402198fe6dcb5e515f911a9310',
   './js/15c-food-add.js': '3b9e0869493839222b7cbb58d296e5723879382fcb00de93d51eb8cd21f4326e',
   './js/15d-food-stats.js': '42eaa688bba9d03f9ec0f17e9c9ef1586d541a7e9176785c0b706ab2e7a80198',
   './js/data/micro-data.js': '10018e47c2038a0e1dd02b23e945a7e17d2ec89929fd21001eab0a8a3685c4d9',
@@ -393,7 +393,7 @@ const FILE_HASHES = {
   './js/15h-food-photo.js': '1c69c25d98fd1a11a8115eddccbdef40d60041c9ecc1187fb026854b8b26a651',
   './js/15i-food-stock.js': '674f2b40280e897dc6e6d17dd750c422c1f85310457ded8356a1a0c00afb125a',
   './js/16-period-pdf.js': '705bf651297ed71ee32ac5b00b8a198b52871c0cc0a24d272d9a4d402432c3aa',
-  './js/14-app-init.js': '6f714fce230aff2c6f719290f2b839c73f58d0860cc43071a62602d3e3bef719',
+  './js/14-app-init.js': '13ea3951de3263a11236db012e6fbe43c59f7351eb9d64eee74787ccc007b5c1',
   './js/17-tutorial.js': 'a91028f5c724fc4c73e6e52dec43c52181b1d56be22eb79d57ff46e20b282ec1',
   './js/18-stats-report-pdf.js': '4a8a1cc8bb3872810e6b8b876a051578dd06c0ed46ac88674d040b0797f4d2e5',
   './js/19-pdf-documents.js': '1c97fd473f79e6734bbb68d4381b95bb8eb4eea8b900e947baf1515a5b72f0ee',
@@ -944,16 +944,16 @@ self.addEventListener('fetch', (event) => {
 // von der Seite gezeigte Meldung (gleicher Tag) wird nicht doppelt ausgelöst.
 //
 // Solange ein waitUntil() läuft, kann eine neue Fassung den Service Worker nicht ablösen. Deshalb
-// endet das Warten bei Abbruch sofort und beim Tippen auf „Aktualisieren" ('release') ebenso;
-// sonst lüde die Seite noch einmal die alte Fassung und das Update-Banner käme gleich wieder.
+// endet das Warten bei Abbruch sofort.
 let restTimerToken = 0;
 let stopRestWait = () => {};
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
   if (msg.type === 'cache-images'){ event.waitUntil(cacheImages()); return; }
-  // Die Seite vergleicht das mit ihrer eigenen Version, siehe Update-Banner in index.html
-  if (msg.type === 'version'){ event.ports[0].postMessage(BUILD_STAMP); return; }
-  if (msg.type === 'rest-cancel' || msg.type === 'release'){ restTimerToken++; stopRestWait(); return; }
+  // Die Seite vergleicht das mit ihrer eigenen Version, siehe index.html. (Die frühere Nachricht
+  // 'version' bewusst nicht beantworten: dann zeigt die Fassung mit Update-Banner keines mehr.)
+  if (msg.type === 'build'){ event.source.postMessage({ type: 'build', stamp: BUILD_STAMP }); return; }
+  if (msg.type === 'rest-cancel'){ restTimerToken++; stopRestWait(); return; }
   if (msg.type !== 'rest-start' || !msg.endTime) return;
   const token = ++restTimerToken;
   const wait = Math.max(0, msg.endTime - Date.now()) + 1500;
