@@ -484,6 +484,9 @@ html[data-style="soft"]{
   .dash-hero-small{ padding:0; gap:3px; }
   .dash-hero-small b{ font-size:16px; font-weight:600; letter-spacing:-.01em; }
   .dash-hero-small span{ font-size:12.5px; }
+  .detail-nums-row{ margin-top:18px; padding-top:18px; border-top:none; background:linear-gradient(var(--groove-d) 50%, var(--groove-l) 50%) top/100% 2px no-repeat; }
+  .dash-hero-top:has(+ .detail-nums){ align-items:center; }
+  .dash-hero-top:has(+ .detail-nums) .dash-title{ font-size:14px; padding-right:0; }
   .dash-tile .dash-delta{ margin-top:9px; }
   .dash-muscle-body{ margin-top:18px; }
   .dash-legend-row{ font-size:13.5px; line-height:1.9; gap:9px; }
