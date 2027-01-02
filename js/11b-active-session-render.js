@@ -278,6 +278,92 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
   });
 }
 
+// Schreibt einen Wert in Satz, Feld und VOL-Anzeige, ohne #currentSets neu aufzubauen.
+function setValueInPlace(row, set, field, value, planEx){
+  set[field] = value;
+  row.querySelector(`input[data-field="${field}"]`).value = value ?? '';
+  const volEl = row.querySelector('.set-vol');
+  if (volEl) volEl.textContent = (planEx && planEx.noWeight) ? '–' : (setMetricValue(set.reps, set.weight, planEx, activeSetMetricMode) ?? '–');
+  if (navigator.vibrate) navigator.vibrate(10);
+  persistActiveSession();
+}
+
+// Wischen auf kg/Wdh/RPE — wie Plus/Minus in den Trainingstools einschaltbar, Standard AUS.
+function setSwipeEnabled(){
+  return plan.trainingToolsEnabled === true && plan.setSwipeEnabled === true;
+}
+const SET_SWIPE_STEP_PX = 24;
+// Hoch = mehr, runter = weniger. Zurückziehen im selben Zug geht die schon gezeigten Werte
+// rückwärts durch (trail), damit man auch wieder beim krummen oder leeren Startwert landet.
+function wireSetSwipe(scope, entry, planEx){
+  const on = setSwipeEnabled();
+  scope.classList.toggle('swipe-on', on);
+  if (!on) return;
+  const units = { weight: 'kg', reps: 'Wdh', rpe: 'RPE' };
+  scope.querySelectorAll('.set-row input[data-field]').forEach(input => {
+    const field = input.dataset.field;
+    if (!units[field] || input.disabled) return;
+    const row = input.closest('.set-row');
+    const si = Number(row.dataset.set);
+    const set = entry.sets[si];
+    let anchor = null, trail = null, pos = 0, bubble = null;
+
+    const showBubble = () => {
+      if (!bubble){
+        bubble = document.createElement('div');
+        bubble.className = 'swipe-bubble';
+        bubble.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(bubble);
+      }
+      const value = trail[pos];
+      bubble.innerHTML = `${value === null ? '–' : formatGermanNumber(value)}<small>${units[field]}</small>`;
+      const r = input.getBoundingClientRect(), b = bubble.getBoundingClientRect();
+      bubble.style.left = `${Math.max(8, Math.min(window.innerWidth - b.width - 8, r.left + r.width / 2 - b.width / 2))}px`;
+      bubble.style.top = `${Math.max(8, r.top - b.height - 22)}px`;
+    };
+    const move = (dir) => {
+      const known = trail[pos + dir];
+      if (known === undefined){
+        const next = steppedSetValue(field, trail[pos], dir, planEx, field === 'rpe' ? lastLoggedRpeFor(entry.exerciseId, si) : null);
+        if (next === null) return false;
+        if (dir > 0) trail.push(next); else { trail.unshift(next); pos++; }
+      }
+      pos += dir;
+      setValueInPlace(row, set, field, trail[pos], planEx);
+      return true;
+    };
+    const end = (ev) => {
+      if (anchor === null) return;
+      anchor = null;
+      if (!trail) return; // nur angetippt: Ziffernblock/Rad öffnen wie gewohnt
+      if (ev.cancelable) ev.preventDefault(); // kein Klick, also auch kein Ziffernblock
+      trail = null;
+      bubble.remove();
+      bubble = null;
+      if (active && active.entries[active.currentIndex] === entry) refreshCurrentSets();
+    };
+
+    input.addEventListener('touchstart', (ev) => {
+      if (ev.touches.length === 1) anchor = ev.touches[0].clientY;
+    }, { passive: true });
+    input.addEventListener('touchmove', (ev) => {
+      if (anchor === null) return;
+      if (ev.cancelable) ev.preventDefault();
+      const y = ev.touches[0].clientY;
+      while (Math.abs(anchor - y) >= SET_SWIPE_STEP_PX){
+        const dir = anchor > y ? 1 : -1;
+        if (!trail){ trail = [set[field] ?? null]; pos = 0; }
+        // Am Anschlag folgt der Bezugspunkt dem Finger, damit Umkehren sofort wirkt.
+        anchor = move(dir) ? anchor - dir * SET_SWIPE_STEP_PX : y;
+        showBubble();
+      }
+    }, { passive: false });
+    input.addEventListener('touchend', end);
+    input.addEventListener('touchcancel', end);
+    input.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  });
+}
+
 // Plus/Minus: Antippen = ein Schritt, Halten = läuft weiter. Ändert nur Feld und VOL-Anzeige an
 // Ort und Stelle; ein Neuaufbau würde die gehaltene Taste unter dem Finger austauschen. Folge-
 // Sätze bleiben unberührt (leere füllt wie gewohnt das Abhaken), sonst bekämen sie beim
@@ -294,13 +380,8 @@ function wireSetStepper(scope, entry, planEx){
   const step = (btn) => {
     const next = nextFor(btn);
     if (next === null) return false;
-    const field = btn.dataset.step;
-    set[field] = next;
-    row.querySelector(`input[data-field="${field}"]`).value = next;
-    row.querySelector('.set-vol').textContent = (planEx && planEx.noWeight) ? '–' : (setMetricValue(set.reps, set.weight, planEx, activeSetMetricMode) ?? '–');
-    if (navigator.vibrate) navigator.vibrate(10);
+    setValueInPlace(row, set, btn.dataset.step, next, planEx);
     syncLimits();
-    persistActiveSession();
     return true;
   };
   btns.forEach(btn => {
@@ -331,6 +412,7 @@ function wireCurrentSetsButtons(entry, ei, currentPlanEx){
   const scope = document.getElementById('currentSets');
   if (!scope) return;
   wireSetStepper(scope, entry, currentPlanEx);
+  wireSetSwipe(scope, entry, currentPlanEx);
 
   scope.querySelectorAll('[data-checkset]').forEach(btn => {
     btn.onclick = () => {
