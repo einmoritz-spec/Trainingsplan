@@ -998,6 +998,21 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
   background:none; border:none; padding:2px 4px; font-family:inherit; cursor:pointer;
   color: var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px;
 }
+/* Plus/Minus unter dem aktuellen Satz (setStepperHTML()), gleiche Spalten wie .set-row. */
+.set-stepper{ display:grid; grid-template-columns: 22px 1fr 1fr 44px 32px 26px; gap:6px; margin:0 0 14px; }
+.set-step-pair{ display:flex; position:relative; height:44px; border-radius:8px; background:var(--surface-2); border:1px solid var(--border); overflow:hidden; }
+.set-step-pair[data-pair="weight"]{ grid-column:2; }
+.set-step-pair[data-pair="reps"]{ grid-column:3; }
+.set-step-pair::after{ content:''; position:absolute; left:50%; top:12px; bottom:12px; width:1px; background:var(--border); pointer-events:none; }
+.set-step-pair button{ flex:1; min-width:0; padding:0; border:none; background:none; color:var(--text); display:flex; align-items:center; justify-content:center; touch-action:manipulation; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.set-step-pair svg{ width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; pointer-events:none; }
+.set-step-pair button:active{ background:var(--surface); color:var(--accent-ink, var(--accent)); }
+.set-step-pair button[aria-disabled="true"]{ opacity:.3; }
+/* Mit RPE-Spalte sind die Felder zu schmal für zwei Tasten: kg nutzt die Nummernspalte mit,
+   Wdh einen Teil der VOL-Spalte. */
+.set-stepper.has-rpe{ grid-template-columns: 22px 1fr 1fr 44px 42px 32px 26px; }
+.set-stepper.has-rpe .set-step-pair[data-pair="weight"]{ grid-column:1 / span 2; }
+.set-stepper.has-rpe .set-step-pair[data-pair="reps"]{ grid-column:3 / span 2; margin-right:22px; }
 .set-idx{
   width:auto; font-family:'JetBrains Mono', monospace; color: var(--muted); font-size:13px;
   display:flex; align-items:center; gap:4px;

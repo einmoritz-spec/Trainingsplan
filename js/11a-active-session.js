@@ -713,6 +713,20 @@ function nextGridWeight(weight, direction, planEx){
   return newWeight;
 }
 
+// Nächster Wert für die Plus/Minus-Tasten am aktuellen Satz (setStepperHTML(), 11b): Gewicht
+// springt auf das nächste am Gerät einstellbare Raster, Wdh um 1. Ein leeres Wdh-Feld beginnt
+// bei Plus mit dem unteren Zielwert. null = in diese Richtung geht es nicht weiter.
+function steppedSetValue(field, value, direction, planEx){
+  const empty = value === null || value === undefined || value === '';
+  if (empty && direction < 0) return null;
+  if (field === 'reps'){
+    if (empty) return repsRangeFor(planEx).min;
+    return value + direction >= 1 ? value + direction : null;
+  }
+  const next = nextGridWeight(empty ? 0 : value, direction, planEx);
+  return next === null ? null : Math.round(next * 100) / 100;
+}
+
 // Wdh.-Zielbereich einer Übung (ex.repsMin/repsMax, siehe Übungen-Editor) — Fallback 8-12 für
 // den unwahrscheinlichen Fall, dass an einer Übung (noch) keine eigenen Werte hinterlegt sind.
 function repsRangeFor(planEx){

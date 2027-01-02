@@ -15,6 +15,29 @@
    von #currentSets bei reiner Werteingabe, siehe dort) genutzt werden kann, ohne Duplikation.
    Erwartet dieselben drei Werte, die renderActive() ohnehin am Anfang berechnet.
 --------------------------------------------------- */
+// Plus/Minus unter dem aktuellen Satz — in den Trainingstools einschaltbar, Standard AUS.
+// Ohne Trainingstools (kein Zahnrad) auch nicht sichtbar, sonst ließe es sich nicht abschalten.
+function setStepperEnabled(){
+  return plan.trainingToolsEnabled === true && plan.setStepperEnabled === true;
+}
+// Der aktuelle Satz ist der erste noch nicht abgehakte; zeigt er gerade einen Steigerungs-
+// Vorschlag, gibt es keine Tasten, bis dieser beantwortet ist.
+function stepperSetIndex(entry, ei){
+  if (!setStepperEnabled() || entry.type === 'time') return -1;
+  const si = entry.sets.findIndex(s => !s.done);
+  return perfSuggestion && perfSuggestion.entryIndex === ei && perfSuggestion.setIndex === si ? -1 : si;
+}
+function setStepperHTML(si, rpeShown, planEx){
+  const pair = (field, name) => `
+      <div class="set-step-pair" data-pair="${field}">
+        <button type="button" data-step="${field}" data-dir="-1" aria-label="${name} verringern, Satz ${si+1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path></svg></button>
+        <button type="button" data-step="${field}" data-dir="1" aria-label="${name} erhöhen, Satz ${si+1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg></button>
+      </div>`;
+  return `
+    <div class="set-stepper ${rpeShown ? 'has-rpe' : ''}" data-step-set="${si}">${planEx && planEx.noWeight ? '' : pair('weight', 'Gewicht')}${pair('reps', 'Wiederholungen')}
+    </div>`;
+}
+
 function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
   if (!entry) return '';
   // RPE-Spalte nur wenn in den Einstellungen aktiviert (siehe rpeEnabled(), 04-utils.js) —
@@ -44,6 +67,7 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
     </div>
   `;
 
+  const stepperSi = stepperSetIndex(entry, ei);
   const setsHTML = entry.sets.map((set, si) => {
     const isSuggestSet = !!(perfSuggestion && perfSuggestion.entryIndex === ei && perfSuggestion.setIndex === si);
     return entry.type === 'time' ? `
@@ -105,7 +129,7 @@ function buildCurrentSetsMarkup(entry, ei, currentPlanEx){
       <button class="set-check ${set.done ? 'checked' : ''}" data-checkset="${si}" aria-label="Satz ${si+1} erledigt">✓</button>
       <button class="icon-x" data-removeset="${si}" aria-label="Satz ${si+1} entfernen">✕</button>
       `}
-    </div>
+    </div>${si === stepperSi ? setStepperHTML(si, rpeShown, currentPlanEx) : ''}
     ${(currentPlanEx && currentPlanEx.distanceOption && !isSuggestSet) ? `
     <div class="set-cardio-extra set-distance-row" data-set="${si}">
       <div class="set-cardio-field">
@@ -254,6 +278,46 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
   });
 }
 
+// Plus/Minus: Antippen = ein Schritt, Halten = läuft weiter. Ändert nur Feld und VOL-Anzeige an
+// Ort und Stelle; ein Neuaufbau würde die gehaltene Taste unter dem Finger austauschen. Folge-
+// Sätze bleiben unberührt (leere füllt wie gewohnt das Abhaken), sonst bekämen sie beim
+// Hochzählen schon den ersten Zwischenwert.
+function wireSetStepper(scope, entry, planEx){
+  const box = scope.querySelector('.set-stepper');
+  if (!box) return;
+  const si = Number(box.dataset.stepSet);
+  const set = entry.sets[si];
+  const row = scope.querySelector(`.set-row[data-set="${si}"]`);
+  const btns = [...box.querySelectorAll('[data-step]')];
+  const nextFor = (btn) => steppedSetValue(btn.dataset.step, set[btn.dataset.step], Number(btn.dataset.dir), planEx);
+  const syncLimits = () => btns.forEach(b => b.setAttribute('aria-disabled', String(nextFor(b) === null)));
+  const step = (btn) => {
+    const next = nextFor(btn);
+    if (next === null) return false;
+    const field = btn.dataset.step;
+    set[field] = next;
+    row.querySelector(`input[data-field="${field}"]`).value = next;
+    row.querySelector('.set-vol').textContent = (planEx && planEx.noWeight) ? '–' : (setMetricValue(set.reps, set.weight, planEx, activeSetMetricMode) ?? '–');
+    if (navigator.vibrate) navigator.vibrate(10);
+    syncLimits();
+    persistActiveSession();
+    return true;
+  };
+  btns.forEach(btn => {
+    let timer = null, held = false;
+    const stop = () => { clearTimeout(timer); timer = null; };
+    const repeat = () => {
+      held = true;
+      if (btn.isConnected && step(btn)) timer = setTimeout(repeat, 140);
+    };
+    btn.onpointerdown = () => { stop(); held = false; timer = setTimeout(repeat, 450); };
+    btn.onpointerup = btn.onpointerleave = btn.onpointercancel = stop;
+    btn.oncontextmenu = (ev) => ev.preventDefault();
+    btn.onclick = () => { stop(); if (!held) step(btn); held = false; };
+  });
+  syncLimits();
+}
+
 // Verkabelt die BUTTONS innerhalb von #currentSets (Abhaken, Satz entfernen, VOL/10RM/1RM-
 // Umschalter). Musste zusammen mit wireCurrentSetsInputs() aus dem großen renderActive()-Block
 // ausgelagert werden, weil refreshCurrentSets() den Inhalt von #currentSets komplett neu
@@ -266,6 +330,7 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
 function wireCurrentSetsButtons(entry, ei, currentPlanEx){
   const scope = document.getElementById('currentSets');
   if (!scope) return;
+  wireSetStepper(scope, entry, currentPlanEx);
 
   scope.querySelectorAll('[data-checkset]').forEach(btn => {
     btn.onclick = () => {
