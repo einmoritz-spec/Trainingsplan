@@ -292,7 +292,11 @@ function setValueInPlace(row, set, field, value, planEx){
 function setSwipeEnabled(){
   return plan.trainingToolsEnabled === true && plan.setSwipeEnabled === true;
 }
-const SET_SWIPE_STEP_PX = 24;
+// Der erste Schritt (und jeder Richtungswechsel) kommt früh, jeder weitere in dieselbe Richtung
+// erst nach deutlich mehr Weg: Ein kurzer Wisch soll genau EINEN Schritt ergeben. Mit 24px für
+// alle Schritte sprangen die Wdh auf dem Handy gleich um zwei.
+const SET_SWIPE_FIRST_PX = 24;
+const SET_SWIPE_NEXT_PX = 60;
 // Hoch = mehr, runter = weniger. Zurückziehen im selben Zug geht die schon gezeigten Werte
 // rückwärts durch (trail), damit man auch wieder beim krummen oder leeren Startwert landet.
 function wireSetSwipe(scope, entry, planEx){
@@ -306,7 +310,7 @@ function wireSetSwipe(scope, entry, planEx){
     const row = input.closest('.set-row');
     const si = Number(row.dataset.set);
     const set = entry.sets[si];
-    let anchor = null, trail = null, pos = 0, bubble = null;
+    let anchor = null, trail = null, pos = 0, lastDir = 0, bubble = null;
 
     const showBubble = () => {
       if (!bubble){
@@ -344,17 +348,20 @@ function wireSetSwipe(scope, entry, planEx){
     };
 
     input.addEventListener('touchstart', (ev) => {
-      if (ev.touches.length === 1) anchor = ev.touches[0].clientY;
+      if (ev.touches.length === 1){ anchor = ev.touches[0].clientY; lastDir = 0; }
     }, { passive: true });
     input.addEventListener('touchmove', (ev) => {
       if (anchor === null) return;
       if (ev.cancelable) ev.preventDefault();
       const y = ev.touches[0].clientY;
-      while (Math.abs(anchor - y) >= SET_SWIPE_STEP_PX){
+      for (;;){
         const dir = anchor > y ? 1 : -1;
+        const need = dir === lastDir ? SET_SWIPE_NEXT_PX : SET_SWIPE_FIRST_PX;
+        if (Math.abs(anchor - y) < need) break;
         if (!trail){ trail = [set[field] ?? null]; pos = 0; }
         // Am Anschlag folgt der Bezugspunkt dem Finger, damit Umkehren sofort wirkt.
-        anchor = move(dir) ? anchor - dir * SET_SWIPE_STEP_PX : y;
+        anchor = move(dir) ? anchor - dir * need : y;
+        lastDir = dir;
         showBubble();
       }
     }, { passive: false });

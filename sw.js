@@ -346,7 +346,7 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-75e7f7649577';
+const CACHE_NAME = 'trainingsplan-cache-e8016492866a';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
@@ -358,7 +358,7 @@ const FILE_HASHES = {
   './js/02-state-theme.js': '704c47df605fd0f5aa6bf5a586a9e004a43c6d6bb444df422924a0ffdb1b8f35',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': 'aa8becc2c395b9f116e4f6e0ebf56cfb2da699c6caaa62dfd72e1b899095bfd2',
+  './js/04-utils.js': 'f91139243813b181fdb3ad739963bcaf0d198ca7cc52f863e53c86915f182d3a',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -376,7 +376,7 @@ const FILE_HASHES = {
   './js/09c-start-select-tiles.js': '23863552112275e6da21c27de9cf25e9467083947263140e3a86638834c0165a',
   './js/10-plan-settings.js': '395783ff5ac1313617f3cd97cc868a2eb0e358776baebf1e0741b5228ae771b3',
   './js/11a-active-session.js': 'd7c15ef12d8fa2e19cc27bac1d11297e42ccb048877c80fcab496245fa32ab15',
-  './js/11b-active-session-render.js': 'af17e0a8da3ba009ef2b852903a713f84eef4c7703b8b52028936f01d80502c8',
+  './js/11b-active-session-render.js': '86d4a36cee441a0cdedd27263e1b2d4a94773586e9462811f0e988e890b99341',
   './js/11c-active-session-rest.js': '0b764b548f4c16dd5661186ba178cbc7562e2a1961885a2892062e8fc3f0a26e',
   './js/12-session-summary.js': 'e133e42139304a32f37fb0c07fbac233ac08bafc3f1f6175ee1836845cce0fc9',
   './js/13-session-detail-pdf.js': '7e3a098aebb59eaa15dfefa4fdb340693d356ca4d0e8957534d3d4d30ef862e8',
