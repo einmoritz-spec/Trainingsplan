@@ -150,11 +150,8 @@ async function handleShortcutParam(){
 wireAlternativeNumberInputs();
 wireViewportAwareOverlays();
 try{
-  // Das Import-Banner erst NACH init() einblenden: sein Button ruft goSettings() auf, was
-  // ohne geladenen plan/sessions-State ins Leere liefe.
   init().then(() => {
     bootDone = true;
-    showPostHardUpdateBanner();
     handleResumeTrainingParam();
     handleShortcutParam();
     // Falls beim Start noch eine Session aus dem Speicher wiederhergestellt wurde (App wurde

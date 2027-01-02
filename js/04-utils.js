@@ -7,7 +7,7 @@
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
 // und wird von tools/offline-liste.js zusammen mit den Prüfsummen in sw.js neu gesetzt.
-const BUILD_STAMP = '02.01.27, 11:29';
+const BUILD_STAMP = '02.01.27, 11:31';
 
 /* ---------------------------------------------------
    HTML-Escaping
@@ -881,104 +881,4 @@ function validateFullExportPayload(data){
       food: cleanedFood
     }
   };
-}
-
-/* ---------------------------------------------------
-   Hard-Update ("Aktualisieren"-Banner)
-   ---------------------------------------------------
-   Zweck: ein neues Deploy übernehmen, OHNE dass der Nutzer in den Chrome-
-   Einstellungen manuell "Website-Daten löschen" muss (was nebenbei auch
-   IndexedDB = alle Trainingsdaten mitlöschen würde).
-
-   Ablauf von runHardUpdate():
-     1. Backup: kompletter Datenexport wird automatisch als JSON heruntergeladen,
-        BEVOR irgendetwas angefasst wird. Reine Sicherheitsnetz-Maßnahme.
-     2. Warten, bis der neue Service Worker übernommen hat (activateNewVersion()).
-        Installiert ist er schon, vorher erscheint das Banner nicht.
-     3. Neu laden.
-
-   Service Worker und Cache Storage bleiben bestehen, damit die App auch dann
-   offline startet, wenn direkt nach dem Tippen das Netz weg ist.
-
-   Bewusst NICHT gelöscht: IndexedDB/localStorage (Trainingsdaten). Ein Reset
-   wäre für ein Code-Update funktionslos; wer trotzdem auf den exportierten
-   Stand zurück will, nutzt den Import-Button im Banner nach dem Neustart, der
-   die Daten ohnehin komplett überschreibt.
---------------------------------------------------- */
-
-// Marker überlebt den Reload bewusst in localStorage: die IndexedDB-Kaskade aus 01-storage.js ist asynchron und
-// beim frühen Banner-Check noch nicht zwingend bereit.
-const HARD_UPDATE_MARKER = 'eisenprotokoll:hardUpdatePending';
-
-// Vollständiger Datenexport als Download. Inhaltlich identisch zum "Exportieren"-Button
-// in den Einstellungen (siehe renderSettings(), 10-plan-settings.js), hier aber ohne
-// UI-Abhängigkeit, damit runHardUpdate() ihn direkt aufrufen kann. Async, da die
-// Essenstracker-Daten (siehe ftBuildExportPayload(), 15-food-tracker.js) ggf. erst per
-// initFoodTracker() geladen werden müssen, falls der Essenstracker in dieser Sitzung noch
-// nicht geöffnet wurde — initFoodTracker() ist idempotent, kostet bei bereits geladenen
-// Daten also nichts.
-async function exportAllDataToFile(filePrefix){
-  await ftEnsureLoaded();
-  const nowISO = new Date().toISOString();
-  const payload = { version: 1, exportedAt: nowISO, plan, sessions, lastPerformance, food: ftBuildExportPayload() };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${filePrefix || 'trainingsplan-export'}-${nowISO.slice(0,10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  return nowISO;
-}
-
-// Der alte Service Worker bleibt aktiv, solange er noch beschäftigt ist (z. B. Pausentimer).
-// Würde jetzt neu geladen, käme wieder die alte Fassung. Also zum Aufhören auffordern und kurz
-// auf die Übergabe warten.
-async function activateNewVersion(){
-  const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
-  if (!reg || !reg.waiting) return;
-  if (reg.active) reg.active.postMessage({ type: 'release' });
-  for (let i = 0; i < 80 && reg.waiting; i++) await new Promise((resolve) => setTimeout(resolve, 100));
-}
-
-async function runHardUpdate(){
-  const btn = document.getElementById('updateToastBtn');
-  if (btn){ btn.disabled = true; btn.textContent = 'Lädt…'; }
-  try{
-    try{ await exportAllDataToFile('trainingsplan-backup-vor-update'); }catch(e){ /* Download blockiert: Update trotzdem durchziehen, Daten bleiben ja unangetastet */ }
-    try{ localStorage.setItem(HARD_UPDATE_MARKER, '1'); }catch(e){ /* Banner nach dem Neustart entfällt dann, Update selbst läuft normal */ }
-    await activateNewVersion();
-  }catch(e){
-    // Auch bei einem Fehler in einem der Schritte neu laden: schlimmstenfalls landet der
-    // Nutzer auf dem alten Stand und kann es erneut versuchen, statt auf einem toten Banner
-    // sitzen zu bleiben.
-  }
-  location.reload();
-}
-
-// Nach dem Neustart: kurzes Banner mit direktem Weg zum Import der eben gesicherten Datei.
-// Wird einmalig gezeigt (Marker wird sofort entfernt) und nutzt dieselbe Import-Logik wie die
-// Einstellungen — der Button springt dorthin und öffnet direkt den Dateiwähler, analog zur
-// Backup-Erinnerung auf der Startseite (siehe renderHome(), 07-home.js).
-function showPostHardUpdateBanner(){
-  let pending = null;
-  try{ pending = localStorage.getItem(HARD_UPDATE_MARKER); }catch(e){ return; }
-  if (pending !== '1') return;
-  try{ localStorage.removeItem(HARD_UPDATE_MARKER); }catch(e){ /* egal, Banner erscheint dann einmal zu viel */ }
-
-  const toast = document.getElementById('restoreToast');
-  const importBtn = document.getElementById('restoreToastBtn');
-  const closeBtn = document.getElementById('restoreToastClose');
-  if (!toast || !importBtn || !closeBtn) return;
-
-  toast.style.display = 'flex';
-  importBtn.onclick = () => {
-    toast.style.display = 'none';
-    goSettings();
-    const file = document.getElementById('importFile');
-    if (file) file.click();
-  };
-  closeBtn.onclick = () => { toast.style.display = 'none'; };
 }

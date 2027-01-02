@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.json">
 <script>
 /* App-Symbol (js/23-app-symbol.js): Der Service Worker setzt das zum Stil passende Symbol in die
-   manifest.json ein. Lädt die Seite einmal ohne ihn (z. B. direkt nach „Aktualisieren"), sähe
+   manifest.json ein. Lädt die Seite einmal ohne ihn (z. B. beim allerersten Öffnen), sähe
    Android das Original und würde das Symbol zurücktauschen — deshalb den Verweis so lange
    herausnehmen, bis der Service Worker übernommen hat. */
 (function(){
@@ -130,32 +130,6 @@
 </div>
 
 <!--
-  Hinweis-Leiste, sobald ein neuer Service Worker im Hintergrund installiert wurde.
-  "Aktualisieren" startet runHardUpdate() (04-utils.js): Backup-Download, App-Shell
-  am HTTP-Cache vorbei neu ziehen, neu laden.
-  Ein reines location.reload() genügt hier NICHT — der Browser-HTTP-Cache (GitHub Pages
-  liefert max-age-Header) würde JS/CSS sonst weiterhin aus dem alten Stand bedienen.
-  Bewusst kein automatischer Ablauf: würde sonst mitten in einem laufenden Training den
-  Bildschirm wegreißen, siehe 11a-active-session.js.
--->
-<div class="update-toast" id="updateToast" style="display:none">
-  <span class="update-toast-text">Neue Version verfügbar.</span>
-  <button class="update-toast-btn" id="updateToastBtn" type="button">Aktualisieren</button>
-</div>
-
-<!--
-  Zweites Banner, das NACH einem Hard-Update einmalig erscheint (siehe
-  showPostHardUpdateBanner(), 04-utils.js). Führt in einem Tap zum Import der Datei, die
-  beim Update automatisch heruntergeladen wurde. Teilt sich bewusst die .update-toast-
-  Klassen mit dem Banner darüber — kein eigener CSS-Block nötig.
--->
-<div class="update-toast" id="restoreToast" style="display:none">
-  <span class="update-toast-text">Update fertig · Backup wurde gesichert.</span>
-  <button class="update-toast-btn" id="restoreToastBtn" type="button">Importieren</button>
-  <button class="update-toast-btn" id="restoreToastClose" type="button" aria-label="Schließen">✕</button>
-</div>
-
-<!--
   Ausgelagerte JS-Module (ehemals ein einziges <script>, Zeilen 2020–15826 der Originaldatei).
   Es sind bewusst klassische, nicht-modulare <script>-Tags (kein type="module"):
   Der Originalcode teilt sich einen einzigen globalen Scope, in dem Funktionen und
@@ -212,35 +186,30 @@
   Service-Worker-Registrierung mit relativem Pfad ("sw.js", nicht "/sw.js"), damit es auch
   unter einem GitHub-Pages-Projektpfad (z. B. /reponame/) funktioniert.
 
-  Update-Erkennung: Das Banner zeigt allein, ob die geladene Seite (BUILD_STAMP, 04-utils.js)
-  eine andere Version hat als der neueste fertig installierte Service Worker. Stimmen beide
-  überein, verschwindet es, egal auf welchem Weg die neue Version geladen wurde. Geprüft wird
-  beim Start, bei jedem Zustandswechsel eines neuen Workers und beim Zurückholen in den
-  Vordergrund. Nach neuen Versionen sucht der Browser dann und alle 30 Minuten.
+  Updates laufen ohne Banner: Der Browser installiert eine neue Version im Hintergrund (sw.js),
+  beim nächsten Start der App ist sie da. Bleibt die App länger offen, lädt sie sich selbst neu,
+  aber nur unsichtbar im Hintergrund, auf der Startseite und ohne laufendes Training. Nach neuen
+  Versionen sucht der Browser bei jedem Zurückholen in den Vordergrund und alle 30 Minuten.
 
   WICHTIG: Der Browser erkennt ein Update nur, wenn sich sw.js selbst BYTEWEISE ändert.
   Das erledigt `node tools/offline-liste.js` (Prüfsummen in sw.js) — ohne den Aufruf erscheint
-  das Banner nie und die Änderung kommt nicht an, egal wie viel sich an js/ oder css/ geändert hat.
+  keine neue Version und die Änderung kommt nicht an, egal wie viel sich an js/ oder css/ geändert hat.
 -->
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    // Fragt den neuesten Service Worker nach seiner Version (Nachricht 'version' in sw.js)
-    const askVersion = (worker) => new Promise((resolve) => {
-      const channel = new MessageChannel();
-      channel.port1.onmessage = (event) => resolve(event.data);
-      setTimeout(() => resolve(null), 5000);
-      worker.postMessage({ type: 'version' }, [channel.port2]);
+    // Hat schon eine neuere Version übernommen als die, mit der diese Seite läuft?
+    let newerVersionActive = false;
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'build') newerVersionActive = event.data.stamp !== BUILD_STAMP;
     });
+    const checkVersion = () => navigator.serviceWorker.ready
+      .then((reg) => reg.active.postMessage({ type: 'build' }));
+    checkVersion();
+    navigator.serviceWorker.addEventListener('controllerchange', checkVersion);
 
-    async function checkVersion(registration) {
-      const worker = registration.waiting || registration.active;
-      const version = worker && await askVersion(worker);
-      const btn = document.getElementById('updateToastBtn');
-      if (!version || btn.disabled) return; // keine Antwort oder Update läuft schon
-      btn.onclick = () => runHardUpdate();
-      document.getElementById('updateToast').style.display = version === BUILD_STAMP ? 'none' : 'flex';
-    }
+    const canReloadUnnoticed = () => document.hidden && newerVersionActive && bootDone && !active
+      && (!history.state || history.state.view === 'home') && !document.querySelector('.undo-toast');
 
     // Bilder nach der Installation im Hintergrund für offline speichern (cacheImages() in sw.js)
     const cacheImages = () => navigator.serviceWorker.ready
@@ -249,20 +218,11 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', cacheImages);
 
     navigator.serviceWorker.register('sw.js').then((registration) => {
-      const check = () => checkVersion(registration);
-      check();
-      navigator.serviceWorker.addEventListener('controllerchange', check);
-
-      registration.addEventListener('updatefound', () => {
-        const newWorker = registration.installing;
-        if (newWorker) newWorker.addEventListener('statechange', check);
-      });
-
       setInterval(() => registration.update().catch(() => {}), 30 * 60 * 1000);
       document.addEventListener('visibilitychange', () => {
-        if (document.hidden) return;
-        check();
-        registration.update().catch(() => {});
+        if (!document.hidden) { registration.update().catch(() => {}); return; }
+        // Kurz warten, damit letzte Speichervorgänge fertig werden
+        setTimeout(() => { if (canReloadUnnoticed()) location.reload(); }, 3000);
       });
     }).catch((err) => {
       console.error('Service Worker Registrierung fehlgeschlagen:', err);
