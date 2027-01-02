@@ -346,12 +346,12 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-d6d46058c00e';
+const CACHE_NAME = 'trainingsplan-cache-478a307fe5ba';
 const FILE_HASHES = {
   './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
-  './css/styles.css': 'a7b5796137e55d968b9a74a3b634a79cc91f535a90a46184e99fb3c513aa8a38',
+  './css/styles.css': '79e7fa6e6a7062b040b926f21231b73bb7cd8bccf3cb546bbaf12305ddb9d331',
   './css/soft.css': 'd7d40cfb243b8079e0e1f1671f661ace00bd06201a81b9511479a563b504a81b',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
@@ -376,7 +376,7 @@ const FILE_HASHES = {
   './js/09c-start-select-tiles.js': '23863552112275e6da21c27de9cf25e9467083947263140e3a86638834c0165a',
   './js/10-plan-settings.js': '0241b0e214a0a7e16b17b66cc093140f274489fd02a2a27bd1ee2396154cf253',
   './js/11a-active-session.js': '7399648ce44a95fd8a6792f648538659d9ce02b2567fa87ee096af25320ef9a9',
-  './js/11b-active-session-render.js': '63dc11230c4b15b851fef01f79cf12e7fedd46c4aa18777f588751eb1622431b',
+  './js/11b-active-session-render.js': '376f0209e7ce703c354b54fb58aafaed3d5e059137bd80f3a8fbf87e7d5de02a',
   './js/11c-active-session-rest.js': '0b764b548f4c16dd5661186ba178cbc7562e2a1961885a2892062e8fc3f0a26e',
   './js/12-session-summary.js': 'e133e42139304a32f37fb0c07fbac233ac08bafc3f1f6175ee1836845cce0fc9',
   './js/13-session-detail-pdf.js': '7e3a098aebb59eaa15dfefa4fdb340693d356ca4d0e8957534d3d4d30ef862e8',

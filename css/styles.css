@@ -896,8 +896,10 @@ html[data-theme="light"] .bodyweight-warning-icon{ filter: none; }
   display:flex; align-items:center; justify-content:center; border:2px solid var(--bg);
 }
 .thumb-add{
-  border-style:dashed; color: var(--muted); font-size:24px; font-weight:400;
+  border-style:dashed; color: var(--muted); padding:0;
 }
+/* Gezeichnet statt als Schriftzeichen: Ein "+" sitzt je nach Schrift unter der Zeilenmitte. */
+.thumb-add svg{ width:20px; height:20px; display:block; flex-shrink:0; fill:none; stroke:currentColor; stroke-width:2; }
 .thumb-add:active{ border-color: var(--accent); color:var(--accent-ink, var(--accent)); }
 
 /* Supersatz: zwei per Drag&Drop verbundene Übungen (siehe wireThumbDrag()/createSuperset()).
