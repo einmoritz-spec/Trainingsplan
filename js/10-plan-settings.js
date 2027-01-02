@@ -1189,7 +1189,7 @@ function renderSettings(){
           <button class="tools-rest-btn ${restCustom ? 'is-active' : ''}" type="button" id="setRestCustom" aria-label="Eigene Pausenlänge">${restCustom ? `${restDefault}s` : '<span class="tools-rest-btn-plus">+</span>'}</button>
         </div>
       </div>
-      ${settingsToggleHTML('restRingToggle', 'Fortschrittsring um Timer', 'Zeigt, wie viel Pause noch übrig ist', 'pausentimer kreis', ringOn)}
+      ${settingsToggleHTML('restRingToggle', isSoftStyle() ? 'Flüssigkeit im Timer' : 'Fortschrittsring um Timer', 'Zeigt, wie viel Pause noch übrig ist', 'pausentimer kreis fortschrittsring', ringOn)}
       ${settingsToggleHTML('wakeLockToggle', 'Bildschirm anlassen', 'Handy geht im Training nicht in den Ruhezustand', 'display wach sperre', plan.wakeLockEnabled === true)}
       ${settingsToggleHTML('trainingNotificationToggle', 'Trainingsbenachrichtigung', 'Aktuelle Übung als Mitteilung auf dem Handy', 'push nachricht sperrbildschirm', trainingNotificationEnabled())}
       ${settingsToggleHTML('fullscreenToggle', 'Vollbild', 'Blendet die Leisten des Handys aus', 'statusleiste fullscreen', themeWantsFullscreen())}

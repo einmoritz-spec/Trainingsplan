@@ -134,6 +134,7 @@ function scheduleRestRingSetup(){
   const rest = document.getElementById('plateRest');
   if (rest) rest.classList.add('visible');
   tickRest();
+  startRestLiquid(); // Stil „Weich", siehe 11d-rest-liquid.js
 
   const box = document.getElementById('plateEl');
   if (!box) return;
@@ -206,6 +207,8 @@ function tickRest(){
   const remaining = Math.ceil(remainingMs/1000);
   const restTimeEl = document.getElementById('plateRestTime');
   if (restTimeEl) restTimeEl.textContent = fmtDuration(remaining);
+  const restTimeLitEl = document.getElementById('plateRestTimeLit');
+  if (restTimeLitEl) restTimeLitEl.textContent = fmtDuration(remaining);
   const rect = document.getElementById('restRingRect');
   // Selbstheilung: fehlt die Umfang-Angabe noch (z. B. weil dieser Tick zwischen einem
   // Neu-Rendern der Box und der eigentlich zuständigen setupRestRing()-Nachkorrektur landet,
@@ -237,14 +240,12 @@ function endRest(playSound){
   // Ablauf im Hintergrund (document.hidden), bleibt er bewusst aktiv (zeigt nur, falls die
   // Seitenmeldung nicht schon da ist).
   if (!(playSound && document.hidden)) postRestToServiceWorker({ type: 'rest-cancel' });
-  const ring = document.getElementById('restRing');
-  if (ring) ring.classList.remove('visible');
-  const box = document.getElementById('plateEl');
-  if (box) box.classList.remove('resting');
-  const rest = document.getElementById('plateRest');
-  if (rest) rest.classList.remove('visible');
-  const restTimeEl = document.getElementById('plateRestTime');
-  if (restTimeEl) restTimeEl.textContent = '';
+  // Reguläres Ende im Stil „Weich": Die Flüssigkeit schwappt erst noch einmal voll und klappt
+  // den Kasten danach selbst zu.
+  if (!(playSound && finishRestLiquid())){
+    stopRestLiquid();
+    collapseRestBox();
+  }
   highlightRestButtons();
   if (playSound) playBeep();
   // Zusätzlich zum In-App-Ton eine System-Benachrichtigung zeigen, wenn die Seite gerade
@@ -254,6 +255,18 @@ function endRest(playSound){
   // regulär über tickRest() ab) sowie ein Fallback, falls der Timeout ausnahmsweise nicht
   // gefeuert haben sollte.
   if (playSound) showRestEndNotification();
+}
+
+// Kasten von der Pause zurück auf die Trainingszeit
+function collapseRestBox(){
+  const ring = document.getElementById('restRing');
+  if (ring) ring.classList.remove('visible');
+  const box = document.getElementById('plateEl');
+  if (box) box.classList.remove('resting');
+  const rest = document.getElementById('plateRest');
+  if (rest) rest.classList.remove('visible');
+  const restTimeEl = document.getElementById('plateRestTime');
+  if (restTimeEl) restTimeEl.textContent = '';
 }
 
 function highlightRestButtons(){

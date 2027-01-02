@@ -703,6 +703,14 @@ function renderActive(){
       <svg class="time-box-ring" id="restRing" preserveAspectRatio="none">
         <rect id="restRingRect"></rect>
       </svg>
+      ${restLiquidEnabled() ? `
+      <canvas class="time-box-liquid" id="restLiquid" aria-hidden="true"></canvas>
+      <div class="time-box-rest-lit" id="plateRestLit" aria-hidden="true">
+        <div class="time-box-rest visible">
+          <span class="time-box-rest-label">Pause</span>
+          <span class="time-box-rest-time" id="plateRestTimeLit">00:00</span>
+        </div>
+      </div>` : ''}
     </div>
     <div class="rest-row">
       <button class="rest-btn" data-rest="30">30s</button>
@@ -975,7 +983,9 @@ function renderActive(){
     });
   })();
   document.getElementById('plateEl').onclick = () => {
-    if (restState){
+    if (restLiquidEnding()){
+      stopRestLiquid(); // Schlusswelle überspringen
+    } else if (restState){
       clearInterval(restInterval);
       restInterval = null;
       endRest(false);
