@@ -733,6 +733,11 @@ html[data-style="soft"]{
   .set-row input, .set-row input:disabled{ background:var(--dip); box-shadow:var(--press-sm); border:none; border-radius:16px; height:41px; padding:0 4px; font-size:16px; font-weight:600; opacity:1; }
   .set-row input.rpe-input{ font-size:14px; }
   .set-row.set-done input{ color:var(--muted); }
+  .set-step-pair{ background:var(--bg); border:none; border-radius:16px; box-shadow:var(--raise-sm); overflow:visible; }
+  .set-step-pair::after{ background:var(--groove-d); }
+  .set-step-pair button{ border-radius:16px 0 0 16px; }
+  .set-step-pair button:last-child{ border-radius:0 16px 16px 0; }
+  .set-step-pair button:active{ background:var(--dip); box-shadow:var(--press-sm); }
   .set-check, .check-all-btn, .perf-suggest-row-confirm{ width:32px; height:32px; font-size:0; color:transparent; }
   .set-check::before{ background:var(--muted); opacity:.55; }
   .set-check.checked::before{ background:var(--on-hot); opacity:1; }

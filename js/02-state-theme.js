@@ -1568,7 +1568,7 @@ function openTrainingToolsPrompt(entry, planEx){
   overlay.className = 'add-exercise-overlay centered-overlay';
   overlay.id = 'trainingToolsOverlay';
   overlay.innerHTML = `
-    <div class="add-exercise-modal" style="max-height:none;">
+    <div class="add-exercise-modal" style="max-height:100%;">
       <div class="add-exercise-modal-header">
         <div class="add-exercise-modal-title">Trainingstools</div>
         <button class="add-exercise-modal-close" id="toolsClose" aria-label="Schließen">✕</button>
@@ -1593,6 +1593,18 @@ function openTrainingToolsPrompt(entry, planEx){
           <div class="tools-section-title-row">
             <div class="tools-section-title" style="margin-bottom:0;">Warm-up-Satz</div>
             <button class="toggle-switch ${warmupAlreadyAdded ? 'on' : ''}" id="toolsWarmupToggle" type="button" role="switch" aria-checked="${warmupAlreadyAdded}" aria-label="Warm-up-Satz">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tools-section">
+          <div class="tools-section-title-row">
+            <div class="tools-section-title-group">
+              <span class="tools-section-title" style="margin-bottom:0;">Plus und Minus</span>
+              <span class="tools-section-title-hint">kg und Wdh am aktuellen Satz</span>
+            </div>
+            <button class="toggle-switch ${plan.setStepperEnabled === true ? 'on' : ''}" id="toolsStepperToggle" type="button" role="switch" aria-checked="${plan.setStepperEnabled === true}" aria-label="Plus und Minus am aktuellen Satz">
               <span class="toggle-knob"></span>
             </button>
           </div>
@@ -1776,6 +1788,16 @@ function openTrainingToolsPrompt(entry, planEx){
     });
     close();
     renderActive();
+  };
+
+  const toolsStepperToggleEl = document.getElementById('toolsStepperToggle');
+  if (toolsStepperToggleEl) toolsStepperToggleEl.onclick = async () => {
+    const isOn = plan.setStepperEnabled !== true;
+    plan.setStepperEnabled = isOn;
+    toolsStepperToggleEl.classList.toggle('on', isOn);
+    toolsStepperToggleEl.setAttribute('aria-checked', String(isOn));
+    refreshCurrentSets();
+    await saveJSON('plan', plan);
   };
 
   const toolsSupersetsToggleEl = document.getElementById('toolsSupersetsToggle');
