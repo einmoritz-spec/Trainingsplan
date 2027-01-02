@@ -178,6 +178,8 @@ html[data-style="soft"]{
   .tools-gym-row{ background:none; box-shadow:none; padding:0; gap:10px; }
   .tools-gym-btn{ background:var(--face); box-shadow:var(--raise-sm); color:var(--text); }
   .tools-gym-btn.is-active{ background:var(--dip); box-shadow:var(--press-sm); }
+  /* Studioname im laufenden Training: reine Info, daher grau und leicht eingelassen statt Akzent. */
+  .active-gym-chip{ color:var(--muted); font-weight:500; border:none; padding:4px 12px; background:var(--dip); box-shadow:var(--press-sm); }
 
   /* ---------- Schalter ---------- */
   .toggle-switch, .pe-toggle input{

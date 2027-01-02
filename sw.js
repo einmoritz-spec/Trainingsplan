@@ -346,20 +346,20 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const BUILD_STAMP = '02.01.27, 11:47';
-const CACHE_NAME = 'trainingsplan-cache-0c7776e112ce';
+const BUILD_STAMP = '02.01.27, 11:50';
+const CACHE_NAME = 'trainingsplan-cache-7b4db69e92b3';
 const FILE_HASHES = {
   './': '057d52f725b4ec2f6012b9918fe52cd2e852100887b7a098b5e7289ecc23f4c8',
   './index.html': '057d52f725b4ec2f6012b9918fe52cd2e852100887b7a098b5e7289ecc23f4c8',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
   './css/styles.css': '33c87c67cb17804efe8d5650ac57372fffc2c16ae24c670e8581325dc0a549f4',
-  './css/soft.css': '638dbb832729034f676bd31ee1ae271deb3008b3d65a0db1f69717908a29f411',
+  './css/soft.css': 'df13270cdf06ca28eec3dc1628b87e66d85f7cac9fd678931a6ed85fe637b1af',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
   './js/02-state-theme.js': '704c47df605fd0f5aa6bf5a586a9e004a43c6d6bb444df422924a0ffdb1b8f35',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': '34857e0fd4f3fb73bdd3bbeb103b9439614546adfd45c85154712bf060ffa235',
+  './js/04-utils.js': 'a6730c67ee613896fbaf81fedbb0165791e817f0b198fa0e016f547d796ab30e',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
