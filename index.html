@@ -212,29 +212,34 @@
   Service-Worker-Registrierung mit relativem Pfad ("sw.js", nicht "/sw.js"), damit es auch
   unter einem GitHub-Pages-Projektpfad (z. B. /reponame/) funktioniert.
 
-  Update-Erkennung: hängt an "updatefound" PLUS einer Prüfung auf registration.waiting
-  (ein bereits installierter, wartender Worker feuert "updatefound" nicht mehr — ohne diese
-  Prüfung bliebe das Banner nach einem Tab-Wechsel unsichtbar). Zusätzlich alle 30 Minuten
-  und bei jedem Zurückholen in den Vordergrund ein registration.update().
+  Update-Erkennung: Das Banner zeigt allein, ob die geladene Seite (BUILD_STAMP, 04-utils.js)
+  eine andere Version hat als der neueste fertig installierte Service Worker. Stimmen beide
+  überein, verschwindet es, egal auf welchem Weg die neue Version geladen wurde. Geprüft wird
+  beim Start, bei jedem Zustandswechsel eines neuen Workers und beim Zurückholen in den
+  Vordergrund. Nach neuen Versionen sucht der Browser dann und alle 30 Minuten.
 
   WICHTIG: Der Browser erkennt ein Update nur, wenn sich sw.js selbst BYTEWEISE ändert.
   Das erledigt `node tools/offline-liste.js` (Prüfsummen in sw.js) — ohne den Aufruf erscheint
   das Banner nie und die Änderung kommt nicht an, egal wie viel sich an js/ oder css/ geändert hat.
-
-  hadControllerBefore verhindert, dass der ganz normale Erstbesuch (bei dem ebenfalls ein
-  Worker neu installiert wird) fälschlich als "Update verfügbar" gemeldet wird.
 -->
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const hadControllerBefore = !!navigator.serviceWorker.controller;
+    // Fragt den neuesten Service Worker nach seiner Version (Nachricht 'version' in sw.js)
+    const askVersion = (worker) => new Promise((resolve) => {
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (event) => resolve(event.data);
+      setTimeout(() => resolve(null), 5000);
+      worker.postMessage({ type: 'version' }, [channel.port2]);
+    });
 
-    function showUpdateToast() {
-      const toast = document.getElementById('updateToast');
+    async function checkVersion(registration) {
+      const worker = registration.waiting || registration.active;
+      const version = worker && await askVersion(worker);
       const btn = document.getElementById('updateToastBtn');
-      if (!toast || !btn || toast.style.display === 'flex') return;
-      toast.style.display = 'flex';
+      if (!version || btn.disabled) return; // keine Antwort oder Update läuft schon
       btn.onclick = () => runHardUpdate();
+      document.getElementById('updateToast').style.display = version === BUILD_STAMP ? 'none' : 'flex';
     }
 
     // Bilder nach der Installation im Hintergrund für offline speichern (cacheImages() in sw.js)
@@ -244,19 +249,20 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('controllerchange', cacheImages);
 
     navigator.serviceWorker.register('sw.js').then((registration) => {
-      if (registration.waiting && hadControllerBefore) showUpdateToast();
+      const check = () => checkVersion(registration);
+      check();
+      navigator.serviceWorker.addEventListener('controllerchange', check);
 
       registration.addEventListener('updatefound', () => {
         const newWorker = registration.installing;
-        if (!newWorker) return;
-        newWorker.addEventListener('statechange', () => {
-          if (newWorker.state === 'installed' && hadControllerBefore) showUpdateToast();
-        });
+        if (newWorker) newWorker.addEventListener('statechange', check);
       });
 
       setInterval(() => registration.update().catch(() => {}), 30 * 60 * 1000);
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) registration.update().catch(() => {});
+        if (document.hidden) return;
+        check();
+        registration.update().catch(() => {});
       });
     }).catch((err) => {
       console.error('Service Worker Registrierung fehlgeschlagen:', err);

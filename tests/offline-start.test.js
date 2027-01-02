@@ -40,7 +40,7 @@ function loadSw(net, { onLine = true } = {}){
     if (type === 'fetch') return answer;
     await Promise.all(waits);
   };
-  return { stores, open, state, run, current: vm.runInContext('CACHE_NAME', ctx), hashes: vm.runInContext('FILE_HASHES', ctx) };
+  return { stores, open, state, run, registration: self.registration, current: vm.runInContext('CACHE_NAME', ctx), hashes: vm.runInContext('FILE_HASHES', ctx) };
 }
 // Der Browser-Cache liefert bei jedem match() eine neue, lesbare Antwort
 const copy = (res) => res && ok(res.clone().body);
@@ -133,4 +133,37 @@ test('Aufräumen lässt die Speicher anderer Apps unter derselben Adresse in Ruh
   await sw.run('install');
   await sw.run('message', { data: { type: 'cache-images' } });
   assert.deepStrictEqual([...sw.stores.keys()].sort(), ['bonteiler-1', 'bonteiler-ocr-1', 'share-inbox', sw.current].sort());
+});
+
+test('Aufräumen löscht den Speicher einer wartenden neueren Fassung nicht', async () => {
+  const sw = loadSw(async (u) => ok(file(u)));
+  await sw.run('install');
+  await sw.open('trainingsplan-cache-neuer');
+  sw.registration.waiting = {};
+  await sw.run('message', { data: { type: 'cache-images' } });
+  assert.ok(sw.stores.has('trainingsplan-cache-neuer'));
+});
+
+test('Lücken bei Kern-Dateien werden nachgeladen', async () => {
+  const sw = loadSw(async (u) => ok(file(u)));
+  await sw.run('install');
+  sw.stores.get(sw.current).delete(BASE + 'js/07-home.js');
+  await sw.run('message', { data: { type: 'cache-images' } });
+  assert.ok(sw.stores.get(sw.current).has(BASE + 'js/07-home.js'));
+});
+
+test('Pausentimer hält eine neue Fassung nach Abbruch oder „Aktualisieren“ nicht auf', { timeout: 5000 }, async () => {
+  for (const type of ['rest-cancel', 'release']){
+    const sw = loadSw(hang);
+    const rest = sw.run('message', { data: { type: 'rest-start', endTime: Date.now() + 60000 } });
+    await sw.run('message', { data: { type } });
+    await rest;
+  }
+});
+
+test('Service Worker meldet dieselbe Version wie die Seite', async () => {
+  const sw = loadSw(hang);
+  let version;
+  await sw.run('message', { data: { type: 'version' }, ports: [{ postMessage: (v) => { version = v; } }] });
+  assert.equal(version, file(BASE + 'js/04-utils.js').toString().match(/const BUILD_STAMP = '([^']*)'/)[1]);
 });

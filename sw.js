@@ -346,10 +346,11 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const CACHE_NAME = 'trainingsplan-cache-75e7f7649577';
+const BUILD_STAMP = '02.01.27, 11:23';
+const CACHE_NAME = 'trainingsplan-cache-da7911d87a6a';
 const FILE_HASHES = {
-  './': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
-  './index.html': 'ee8f144bbe423f5da58084b874a00f07504f59ed5fc29c448672171fa85920ed',
+  './': '53c19fbeec954f08bc4345fd2e7bd7a4c39f29d60da5a548e8ac9ffc89cb3c97',
+  './index.html': '53c19fbeec954f08bc4345fd2e7bd7a4c39f29d60da5a548e8ac9ffc89cb3c97',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
   './css/styles.css': 'fb0a90730c351b3ed4f90e6bb08aab22ceb726a1f4e34ea8118f59e9cc4401cb',
   './css/soft.css': '8c4ba60a2fd0cf73145bfc676245bdee368d6f1ad5cc8088909f036666fbb54d',
@@ -358,7 +359,7 @@ const FILE_HASHES = {
   './js/02-state-theme.js': '704c47df605fd0f5aa6bf5a586a9e004a43c6d6bb444df422924a0ffdb1b8f35',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': 'aa8becc2c395b9f116e4f6e0ebf56cfb2da699c6caaa62dfd72e1b899095bfd2',
+  './js/04-utils.js': 'd734f467e9693773220a4b213f1ddc36a84c818af4ff444122c580a837f56479',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -777,6 +778,7 @@ self.addEventListener('activate', (event) => { event.waitUntil(self.clients.clai
 // Angestoßen von der Seite (index.html, Nachricht 'cache-images'): fehlende Bilder nachladen.
 // Alte Caches werden erst gelöscht, wenn alles da ist — bis dahin liefern sie die Bilder.
 // Bricht das ab (Netz weg, App geschlossen), geht es beim nächsten Start dort weiter.
+// Auch Kern-Dateien werden geprüft, falls der Speicher Lücken hat.
 let imageJob = null;
 function cacheImages(){
   if (!imageJob) imageJob = runImageJob().finally(() => { imageJob = null; });
@@ -784,11 +786,11 @@ function cacheImages(){
 }
 async function runImageJob(){
   const cache = await caches.open(CACHE_NAME);
-  const queue = IMAGE_FILES.slice();
+  const queue = [...CORE_FILES, ...IMAGE_FILES];
   let failed = 0;
   // Wenige gleichzeitig, damit die App selbst nicht auf ihre eigenen Anfragen warten muss
   await Promise.all(Array.from({ length: 6 }, async () => {
-    while (queue.length){
+    while (queue.length && !self.registration.waiting){ // wartet eine neuere Fassung, übernimmt sie das
       const url = queue.shift();
       if (await cache.match(url)) continue;
       try{ await precache(cache, url); }catch(e){ failed++; }
@@ -797,6 +799,9 @@ async function runImageJob(){
   if (failed) return;
   // Nur eigene Speicher: die Vorrat-App liegt unter derselben Adresse
   const keys = await caches.keys();
+  // Ist schon eine neuere Fassung unterwegs, gehört einer der Speicher ihr: nichts löschen.
+  // (Erst nach keys() prüfen, sonst könnte sie dazwischen angelegt werden.)
+  if (self.registration.installing || self.registration.waiting) return;
   await Promise.all(keys.filter((key) => key.startsWith('trainingsplan-') && key !== CACHE_NAME && key !== FONT_CACHE_NAME).map((key) => caches.delete(key)));
 }
 
@@ -937,15 +942,26 @@ self.addEventListener('fetch', (event) => {
 // event.waitUntil() am Leben und zeigt die Benachrichtigung (mit Ton/Vibration), falls die
 // Seite im Hintergrund eingefroren wurde und selbst nichts mehr anzeigen konnte. Eine bereits
 // von der Seite gezeigte Meldung (gleicher Tag) wird nicht doppelt ausgelöst.
+//
+// Solange ein waitUntil() läuft, kann eine neue Fassung den Service Worker nicht ablösen. Deshalb
+// endet das Warten bei Abbruch sofort und beim Tippen auf „Aktualisieren" ('release') ebenso;
+// sonst lüde die Seite noch einmal die alte Fassung und das Update-Banner käme gleich wieder.
 let restTimerToken = 0;
+let stopRestWait = () => {};
 self.addEventListener('message', (event) => {
   const msg = event.data || {};
   if (msg.type === 'cache-images'){ event.waitUntil(cacheImages()); return; }
-  if (msg.type === 'rest-cancel'){ restTimerToken++; return; }
+  // Die Seite vergleicht das mit ihrer eigenen Version, siehe Update-Banner in index.html
+  if (msg.type === 'version'){ event.ports[0].postMessage(BUILD_STAMP); return; }
+  if (msg.type === 'rest-cancel' || msg.type === 'release'){ restTimerToken++; stopRestWait(); return; }
   if (msg.type !== 'rest-start' || !msg.endTime) return;
   const token = ++restTimerToken;
   const wait = Math.max(0, msg.endTime - Date.now()) + 1500;
-  event.waitUntil(new Promise(resolve => setTimeout(resolve, wait)).then(async () => {
+  stopRestWait();
+  event.waitUntil(new Promise(resolve => {
+    const timer = setTimeout(resolve, wait);
+    stopRestWait = () => { clearTimeout(timer); resolve(); };
+  }).then(async () => {
     if (token !== restTimerToken) return;
     if (self.Notification && Notification.permission !== 'granted') return;
     const clientsList = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
