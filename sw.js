@@ -346,20 +346,20 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const BUILD_STAMP = '02.01.27, 13:24';
-const CACHE_NAME = 'trainingsplan-cache-7285eae7086b';
+const BUILD_STAMP = '02.01.27, 13:27';
+const CACHE_NAME = 'trainingsplan-cache-26fcfb411215';
 const FILE_HASHES = {
   './': '057d52f725b4ec2f6012b9918fe52cd2e852100887b7a098b5e7289ecc23f4c8',
   './index.html': '057d52f725b4ec2f6012b9918fe52cd2e852100887b7a098b5e7289ecc23f4c8',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
-  './css/styles.css': '33c87c67cb17804efe8d5650ac57372fffc2c16ae24c670e8581325dc0a549f4',
+  './css/styles.css': '5ac195422aa9f426750eeb5c5c6e19eda1e412aa94ef056589a4192dffb07077',
   './css/soft.css': 'b076f0269591e60898b45608174e681d3e2860164ce506cd07e0e927c8958b35',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
-  './js/02-state-theme.js': '704c47df605fd0f5aa6bf5a586a9e004a43c6d6bb444df422924a0ffdb1b8f35',
+  './js/02-state-theme.js': 'a146709fef3bf03a5ce0ead88f44208fb6847198050de4aa7a48c39494a8633e',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': '83841003a072e870c49cc9abbf20e479d830451425294005a0f8698abd7e24d0',
+  './js/04-utils.js': 'fab2443728578ec905cc361d3fb9276e79a85f6edf8fcc1dabe0b7de61f304dc',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -375,9 +375,9 @@ const FILE_HASHES = {
   './js/09a-start-select.js': '465ec382307a698bd956253c978b5e32366b99c326bf7b9a729e477aceeed380',
   './js/09b-start-select-mode-settings.js': '4d985e03ff8783d02d4136185f9edf6a81884a907a184c6212306f4396398c96',
   './js/09c-start-select-tiles.js': '23863552112275e6da21c27de9cf25e9467083947263140e3a86638834c0165a',
-  './js/10-plan-settings.js': '4b0813396fdf019eecdbb983670b20444a29a3237edb3d4bd1118c54a1a9d959',
+  './js/10-plan-settings.js': '1f5992da12e978648012d9a40d2cc09cb3efc63d4787c6b30056201760aa8f82',
   './js/11a-active-session.js': '13f29ec681fa9c0cde56ce266e0f9dd59d63d4bce55f035af76712761318043b',
-  './js/11b-active-session-render.js': 'b7f130f576f19e5569bfbef2f637dc20ddab733e5fae46faf3195b4081107a73',
+  './js/11b-active-session-render.js': '77573cc513d6018a6fb89a08002ee95c13fe5e7098119243f2dccc0a5d91b5a6',
   './js/11c-active-session-rest.js': 'b619b552560ec8a833de8a53241f5da45c1bb69964950c90077d51e8948a3cfb',
   './js/11d-rest-liquid.js': 'f1d23377299f7531856af8c04e98df4eaff24d48c2bf6b66515b7d1cb12671ff',
   './js/12-session-summary.js': 'e133e42139304a32f37fb0c07fbac233ac08bafc3f1f6175ee1836845cce0fc9',

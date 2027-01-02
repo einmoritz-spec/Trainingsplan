@@ -1172,7 +1172,7 @@ function renderSettings(){
       </div>
       </div>
       ${settingsToggleHTML('rpeToggle', 'RPE-Erfassung', 'Anstrengung von 6 bis 10 je Satz', 'intensität belastung', rpeOn)}
-      ${settingsToggleHTML('trainingToolsToggle', 'Trainingstools', 'Zahnrad im Training mit Plus und Minus, Wischen, Plattenrechner, Warm-up, Deload, Supersätzen und Studio', 'aufwärmen scheiben hantelscheiben entlastung letztes training werkzeuge', plan.trainingToolsEnabled === true)}
+      ${settingsToggleHTML('trainingToolsToggle', 'Trainingstools', 'Zahnrad im Training mit Plus und Minus, Wischen, Haken für alle Sätze, Plattenrechner, Warm-up, Deload, Supersätzen und Studio', 'abhaken aufwärmen scheiben hantelscheiben entlastung letztes training werkzeuge', plan.trainingToolsEnabled === true)}
       ${settingsRowHTML('Stangengewicht', 'Damit rechnet der Plattenrechner', 'langhantel hantel stange scheiben', `
         <input type="text" inputmode="decimal" class="settings-row-input" id="barWeightSettingsInput" aria-label="Stangengewicht in kg" enterkeyhint="done" placeholder="kg" value="${formatGermanNumber(barWeightKg())}">`)}
       </div>

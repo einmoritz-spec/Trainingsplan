@@ -20,6 +20,10 @@
 function setStepperEnabled(){
   return plan.trainingToolsEnabled === true && plan.setStepperEnabled === true;
 }
+// Haken unter den Sätzen, der alle auf einmal abhakt. Standard an.
+function checkAllShown(){
+  return plan.trainingToolsEnabled !== true || plan.checkAllEnabled !== false;
+}
 // Der aktuelle Satz ist der erste noch nicht abgehakte; zeigt er gerade einen Steigerungs-
 // Vorschlag, gibt es keine Tasten, bis dieser beantwortet ist.
 function stepperSetIndex(entry, ei){
@@ -661,7 +665,7 @@ function renderActive(){
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
         </button>
         ` : ''}
-        <button class="check-all-btn" id="btnCheckAllExercise" aria-label="Ganze Übung abhaken">✓</button>
+        <button class="check-all-btn" id="btnCheckAllExercise" aria-label="Ganze Übung abhaken" ${checkAllShown() ? '' : 'hidden'}>✓</button>
       </div>
       ${currentPlanEx && currentPlanEx.note ? `<div class="exercise-note-display">${esc(currentPlanEx.note)}</div>` : ''}
       ${referenceHTML}

@@ -1615,6 +1615,18 @@ function openTrainingToolsPrompt(entry, planEx){
         </div>
 
         <div class="tools-section">
+          <div class="tools-section-title-row">
+            <div class="tools-section-title-group">
+              <span class="tools-section-title" style="margin-bottom:0;">Alle Sätze abhaken</span>
+              <span class="tools-section-title-hint">Haken unter den Sätzen</span>
+            </div>
+            <button class="toggle-switch ${plan.checkAllEnabled !== false ? 'on' : ''}" id="toolsCheckAllToggle" type="button" role="switch" aria-checked="${plan.checkAllEnabled !== false}" aria-label="Haken für alle Sätze anzeigen">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tools-section">
           <div class="tools-section-title">Standard-Pausetimer</div>
           <div class="tools-rest-row">
             <button class="tools-rest-btn ${!plan.defaultRestSeconds ? 'is-active' : ''}" data-default-rest="">Aus</button>
@@ -1807,6 +1819,16 @@ function openTrainingToolsPrompt(entry, planEx){
       await saveJSON('plan', plan);
     };
   });
+
+  const toolsCheckAllToggleEl = document.getElementById('toolsCheckAllToggle');
+  if (toolsCheckAllToggleEl) toolsCheckAllToggleEl.onclick = async () => {
+    plan.checkAllEnabled = !checkAllShown();
+    toolsCheckAllToggleEl.classList.toggle('on', plan.checkAllEnabled);
+    toolsCheckAllToggleEl.setAttribute('aria-checked', String(plan.checkAllEnabled));
+    const btn = document.getElementById('btnCheckAllExercise');
+    if (btn) btn.hidden = !plan.checkAllEnabled;
+    await saveJSON('plan', plan);
+  };
 
   const toolsSupersetsToggleEl = document.getElementById('toolsSupersetsToggle');
   if (toolsSupersetsToggleEl) toolsSupersetsToggleEl.onclick = async () => {
