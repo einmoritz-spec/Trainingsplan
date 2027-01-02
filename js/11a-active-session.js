@@ -725,11 +725,40 @@ function inputWeightStepFor(planEx){
   return step > 1 && !guided ? 1.25 : 2.5;
 }
 
+// Liest aus einem Gewicht ab, in welchen Schritten es eingetragen wurde: 6,25 → 1,25; 7,5 → 2,5;
+// 60 → 5; 12 → 1. Liegt es auf dem eigenen Raster der Übung (Beinpresse 5-13-21…), gilt dieses.
+// null = nicht ablesbar (leer, 0, krumme Werte wie 6,3).
+function weightStepOfValue(weight, planEx){
+  if (!(weight > 0)) return null;
+  const fits = (step, base) => Math.abs((weight - base) / step - Math.round((weight - base) / step)) < 1e-6;
+  const own = weightStepFor(planEx);
+  if (own > 5 && fits(own, weightBaseFor(planEx))) return own;
+  return [5, 2.5, 1.25, 1, 0.5].find(step => fits(step, 0)) ?? null;
+}
+
+// Schritt für Plus/Minus und Wischen. Vorrang hat, was zuletzt von Hand eingetragen wurde
+// (planEx.typedWeightStep, siehe rememberWeightStep()). Sonst der Schritt der Übung — außer die
+// übernommenen Gewichte sind feiner, dann deren Schritt.
+function entryWeightStep(entry, planEx){
+  if (planEx && planEx.typedWeightStep > 0) return planEx.typedWeightStep;
+  const steps = entry.sets.filter(s => !s.warmup).map(s => weightStepOfValue(s.weight, planEx)).filter(Boolean);
+  return Math.min(inputWeightStepFor(planEx), ...steps);
+}
+
+// Merkt den Schritt an der Übung. Nötig, weil er sich nach dem Ändern nicht mehr ablesen lässt:
+// 6,25 + 1,25 = 7,5 sähe sonst schon nach 2,5er-Schritten aus.
+function rememberWeightStep(planEx, step){
+  if (!planEx || !step || planEx.typedWeightStep === step) return;
+  planEx.typedWeightStep = step;
+  saveJSON('plan', plan);
+}
+
 // Nächster Wert beim Ändern per Plus/Minus (wireSetStepper()) oder Wischen (wireSetSwipe(), beide
 // 11b): Gewicht springt auf das nächste Raster, Wdh um 1, RPE um 0,5. Ein leeres Wdh-Feld beginnt
 // bei Plus mit dem unteren Zielwert, ein leeres RPE-Feld in beide Richtungen mit rpeStart.
-// null = in diese Richtung geht es nicht weiter.
-function steppedSetValue(field, value, direction, planEx, rpeStart){
+// weightStep: siehe entryWeightStep(). null = in diese Richtung geht es nicht weiter.
+function steppedSetValue(field, value, direction, planEx, opts){
+  const rpeStart = opts?.rpeStart, weightStep = opts?.weightStep ?? inputWeightStepFor(planEx);
   const empty = value === null || value === undefined || value === '';
   if (field === 'rpe'){
     if (empty) return rpeStart ?? RPE_NEUTRAL;
@@ -741,7 +770,7 @@ function steppedSetValue(field, value, direction, planEx, rpeStart){
     if (empty) return repsRangeFor(planEx).min;
     return value + direction >= 1 ? value + direction : null;
   }
-  const next = nextGridWeight(empty ? 0 : value, direction, { weightStep: inputWeightStepFor(planEx), weightBase: weightBaseFor(planEx) });
+  const next = nextGridWeight(empty ? 0 : value, direction, { weightStep, weightBase: weightStep === weightStepFor(planEx) ? weightBaseFor(planEx) : 0 });
   return next === null ? null : Math.round(next * 100) / 100;
 }
 

@@ -208,6 +208,7 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
         // und schreibt ihn wie beim Abhaken automatisch in alle direkt folgenden, noch
         // leeren bzw. nur automatisch befüllten Sätze fort (applySetValueAndPropagate).
         applySetValueAndPropagate(entry, si, { [field]: val });
+        if (field === 'weight') rememberWeightStep(currentPlanEx, weightStepOfValue(val, currentPlanEx));
         persistActiveSession();
         // Reine Werteingabe ändert weder den erledigt-Status noch die Übungsauswahl/
         // Bilderleiste — ein gezieltes Neuaufbauen NUR von #currentSets reicht, siehe
@@ -279,8 +280,9 @@ function wireCurrentSetsInputs(entry, ei, currentPlanEx){
 }
 
 // Schreibt einen Wert in Satz, Feld und VOL-Anzeige, ohne #currentSets neu aufzubauen.
-function setValueInPlace(row, set, field, value, planEx){
+function setValueInPlace(row, set, field, value, planEx, weightStep){
   set[field] = value;
+  if (field === 'weight' && weightStep !== inputWeightStepFor(planEx)) rememberWeightStep(planEx, weightStep);
   row.querySelector(`input[data-field="${field}"]`).value = value ?? '';
   const volEl = row.querySelector('.set-vol');
   if (volEl) volEl.textContent = (planEx && planEx.noWeight) ? '–' : (setMetricValue(set.reps, set.weight, planEx, activeSetMetricMode) ?? '–');
@@ -303,6 +305,7 @@ function wireSetSwipe(scope, entry, planEx){
   const on = setSwipeEnabled();
   scope.classList.toggle('swipe-on', on);
   if (!on) return;
+  const weightStep = entryWeightStep(entry, planEx);
   const units = { weight: 'kg', reps: 'Wdh', rpe: 'RPE' };
   scope.querySelectorAll('.set-row input[data-field]').forEach(input => {
     const field = input.dataset.field;
@@ -328,12 +331,12 @@ function wireSetSwipe(scope, entry, planEx){
     const move = (dir) => {
       const known = trail[pos + dir];
       if (known === undefined){
-        const next = steppedSetValue(field, trail[pos], dir, planEx, field === 'rpe' ? lastLoggedRpeFor(entry.exerciseId, si) : null);
+        const next = steppedSetValue(field, trail[pos], dir, planEx, { weightStep, rpeStart: field === 'rpe' ? lastLoggedRpeFor(entry.exerciseId, si) : null });
         if (next === null) return false;
         if (dir > 0) trail.push(next); else { trail.unshift(next); pos++; }
       }
       pos += dir;
-      setValueInPlace(row, set, field, trail[pos], planEx);
+      setValueInPlace(row, set, field, trail[pos], planEx, weightStep);
       return true;
     };
     const end = (ev) => {
@@ -381,13 +384,14 @@ function wireSetStepper(scope, entry, planEx){
   const si = Number(box.dataset.stepSet);
   const set = entry.sets[si];
   const row = scope.querySelector(`.set-row[data-set="${si}"]`);
+  const weightStep = entryWeightStep(entry, planEx);
   const btns = [...box.querySelectorAll('[data-step]')];
-  const nextFor = (btn) => steppedSetValue(btn.dataset.step, set[btn.dataset.step], Number(btn.dataset.dir), planEx);
+  const nextFor = (btn) => steppedSetValue(btn.dataset.step, set[btn.dataset.step], Number(btn.dataset.dir), planEx, { weightStep });
   const syncLimits = () => btns.forEach(b => b.setAttribute('aria-disabled', String(nextFor(b) === null)));
   const step = (btn) => {
     const next = nextFor(btn);
     if (next === null) return false;
-    setValueInPlace(row, set, btn.dataset.step, next, planEx);
+    setValueInPlace(row, set, btn.dataset.step, next, planEx, weightStep);
     syncLimits();
     return true;
   };
