@@ -696,7 +696,16 @@ html[data-style="soft"]{
   .time-box-time{ font-size:37px; font-weight:600; letter-spacing:-.02em; color:var(--text); }
   .time-box-rest-label{ text-transform:none; letter-spacing:0; }
   .time-box-rest-time{ color:var(--accent-ink); font-weight:600; letter-spacing:-.02em; }
-  .time-box-ring rect{ stroke:var(--accent); }
+  /* Pause: Flüssigkeit statt Rahmen, gezeichnet in js/11d-rest-liquid.js */
+  .time-box-ring{ display:none; }
+  .time-box-rest{ position:relative; }
+  .time-box-liquid, .time-box-rest-lit{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; display:none; }
+  .time-box.resting{ overflow:hidden; }
+  .time-box.resting .time-box-liquid{ display:block; }
+  .time-box.resting .time-box-rest-lit{ display:flex; flex-direction:column; align-items:center; justify-content:center; padding:inherit; clip-path:inset(100% 0 0 0); }
+  .time-box-rest-lit .time-box-rest-label, .time-box-rest-lit .time-box-rest-time{ color:var(--on-hot); }
+  /* Muldenschatten liegt über der Flüssigkeit, damit sie im Kasten steht und nicht davor */
+  .time-box.resting::after{ content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:var(--press); pointer-events:none; }
   .time-box-pause-icon{ background:var(--hot); color:var(--on-hot); }
   .rest-row{ max-width:230px; }
   .rest-btn{ height:36px; font-size:13px; }
