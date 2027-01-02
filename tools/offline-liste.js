@@ -25,6 +25,7 @@ function buildBlock(sw){
   const version = crypto.createHash('sha256').update(lines.join('\n')).digest('hex').slice(0, 12);
   return [
     '// <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern',
+    `const BUILD_STAMP = '${read('js/04-utils.js').match(/const BUILD_STAMP = '([^']*)'/)[1]}';`,
     `const CACHE_NAME = 'trainingsplan-cache-${version}';`,
     'const FILE_HASHES = {', ...lines, '};',
     '// </Prüfsummen>'

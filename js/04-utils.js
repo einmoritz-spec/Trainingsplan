@@ -7,7 +7,7 @@
 // ohne diesen Stempel ist "der Fix wirkt nicht" nicht von "der Fix ist nie angekommen" zu
 // unterscheiden. Enthält Datum + Uhrzeit (Europe/Berlin) des Builds im Format "TT.MM.JJ, HH:MM"
 // und wird von tools/offline-liste.js zusammen mit den Prüfsummen in sw.js neu gesetzt.
-const BUILD_STAMP = '02.01.27, 11:22';
+const BUILD_STAMP = '02.01.27, 11:25';
 
 /* ---------------------------------------------------
    HTML-Escaping
@@ -893,8 +893,9 @@ function validateFullExportPayload(data){
    Ablauf von runHardUpdate():
      1. Backup: kompletter Datenexport wird automatisch als JSON heruntergeladen,
         BEVOR irgendetwas angefasst wird. Reine Sicherheitsnetz-Maßnahme.
-     2. Neu laden. Der neue Service Worker ist zu diesem Zeitpunkt schon fertig
-        installiert (vorher erscheint das Banner nicht).
+     2. Warten, bis der neue Service Worker übernommen hat (activateNewVersion()).
+        Installiert ist er schon, vorher erscheint das Banner nicht.
+     3. Neu laden.
 
    Service Worker und Cache Storage bleiben bestehen, damit die App auch dann
    offline startet, wenn direkt nach dem Tippen das Netz weg ist.
@@ -932,15 +933,23 @@ async function exportAllDataToFile(filePrefix){
   return nowISO;
 }
 
+// Der alte Service Worker bleibt aktiv, solange er noch beschäftigt ist (z. B. Pausentimer).
+// Würde jetzt neu geladen, käme wieder die alte Fassung. Also zum Aufhören auffordern und kurz
+// auf die Übergabe warten.
+async function activateNewVersion(){
+  const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+  if (!reg || !reg.waiting) return;
+  if (reg.active) reg.active.postMessage({ type: 'release' });
+  for (let i = 0; i < 80 && reg.waiting; i++) await new Promise((resolve) => setTimeout(resolve, 100));
+}
+
 async function runHardUpdate(){
   const btn = document.getElementById('updateToastBtn');
   if (btn){ btn.disabled = true; btn.textContent = 'Lädt…'; }
   try{
     try{ await exportAllDataToFile('trainingsplan-backup-vor-update'); }catch(e){ /* Download blockiert: Update trotzdem durchziehen, Daten bleiben ja unangetastet */ }
     try{ localStorage.setItem(HARD_UPDATE_MARKER, '1'); }catch(e){ /* Banner nach dem Neustart entfällt dann, Update selbst läuft normal */ }
-
-    // Mehr ist nicht nötig: Das Banner erscheint erst, wenn der neue Stand vollständig
-    // gespeichert ist, und die Seite lädt immer aus diesem Speicher (sw.js).
+    await activateNewVersion();
   }catch(e){
     // Auch bei einem Fehler in einem der Schritte neu laden: schlimmstenfalls landet der
     // Nutzer auf dem alten Stand und kann es erneut versuchen, statt auf einem toten Banner
