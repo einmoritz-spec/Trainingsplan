@@ -346,20 +346,20 @@
  */
 
 // <Prüfsummen> erzeugt von tools/offline-liste.js, nicht von Hand ändern
-const BUILD_STAMP = '02.01.27, 11:50';
-const CACHE_NAME = 'trainingsplan-cache-7b4db69e92b3';
+const BUILD_STAMP = '02.01.27, 13:24';
+const CACHE_NAME = 'trainingsplan-cache-7285eae7086b';
 const FILE_HASHES = {
   './': '057d52f725b4ec2f6012b9918fe52cd2e852100887b7a098b5e7289ecc23f4c8',
   './index.html': '057d52f725b4ec2f6012b9918fe52cd2e852100887b7a098b5e7289ecc23f4c8',
   './manifest.json': 'ccf074530967e782bb68a19f9d1fcf7f8b758b37e4cdc33b29247031d9b9646e',
   './css/styles.css': '33c87c67cb17804efe8d5650ac57372fffc2c16ae24c670e8581325dc0a549f4',
-  './css/soft.css': 'df13270cdf06ca28eec3dc1628b87e66d85f7cac9fd678931a6ed85fe637b1af',
+  './css/soft.css': 'b076f0269591e60898b45608174e681d3e2860164ce506cd07e0e927c8958b35',
   './js/data/app-data.js': '398987af5d0a5b72485327f5d155e2b35f85450307a32facd92b5c06fecef8fd',
   './js/01-storage.js': '41140f0f3948f77b4392debdb7d5260071a116b5d1752f9b4923b5983b64b5d7',
   './js/02-state-theme.js': '704c47df605fd0f5aa6bf5a586a9e004a43c6d6bb444df422924a0ffdb1b8f35',
   './js/02b-soft-accent.js': '1eea310059871efb6a690fa5b2f4aca8884d796988c13ced0dfaf811b5362851',
   './js/03-input-widgets.js': '49236bf6f4ec8869c73af62aab1a67275dca583f44562b788a9660737f794234',
-  './js/04-utils.js': 'a6730c67ee613896fbaf81fedbb0165791e817f0b198fa0e016f547d796ab30e',
+  './js/04-utils.js': '83841003a072e870c49cc9abbf20e479d830451425294005a0f8698abd7e24d0',
   './js/04b-cardio.js': '227c8b583dfab5b510d5d796d3cc2ba0f1566a3ed67b073e0a7aee176f8f6c56',
   './js/05-calendar.js': '55cf3a67885ec6b0e0721d91d00e25a6ce36be2ce72d417e52c53454e430db79',
   './js/06-navigation.js': '0e545f70ffb160f20f3f5049cdd938836755811a418a8b726ee5849797e23366',
@@ -403,6 +403,14 @@ const FILE_HASHES = {
   './js/22-gyms.js': '4f673b29db9cc72615c9f4ac112546be4b7c631eba5e420fb176edf1add72d1c',
   './js/23-app-symbol.js': 'e8d96b47320b1570909be88b84c43985a03d6730c790ca9cc7ff2d321253cc52',
   './js/vendor/jspdf.umd.min.js': '98ccf17aa10c20bb1301762618fcc9b6ab3a4e7f26b6071d64d0b41154df3875',
+  './assets/soft/taste-minus-hell.png': '5e7c51b1d2c9ae01d747f0780c8007443ee3e8c3a34c29aac76fdcb28ad84103',
+  './assets/soft/taste-minus-hell-gedrueckt.png': '12a2a838832e1194259e32ffd88f62498dfa57bc672f6b34847d1517123494f2',
+  './assets/soft/taste-minus-dunkel.png': 'a84e2c0b72163abb391dcdfe589cba893fce2e5fb9380fd1ee2cfa7e65565fb0',
+  './assets/soft/taste-minus-dunkel-gedrueckt.png': '28f1988b107f0dec92b269780fdc596a2705cbfc88805cefb795c2a80c80e24c',
+  './assets/soft/taste-plus-hell.png': '46f09c09265384195c3638be2a7a2d740778f7be982bbac6e720065dd3ff6837',
+  './assets/soft/taste-plus-hell-gedrueckt.png': 'e94bb3c9df23689f8b576b4a11791bcd9a690e1e126e784751184ad2aa3d22b9',
+  './assets/soft/taste-plus-dunkel.png': 'a9e3b8e0ab8a2aa8c45ae1ad2dd7c4ebbaa6b4bf6467eb8fdb18ae77cf82c560',
+  './assets/soft/taste-plus-dunkel-gedrueckt.png': '25c05eafa5a22aec937e4876aa67947b8119b9faca1cf496f2adcf7ef8b5c7fb',
   './assets/icons/favicon.png': 'c40d5e0be9ea181540d6bfcedabc0f0b92f11f6fdc3873e6eb8051a7fcc83495',
   './assets/icons/apple-touch-icon.png': 'ffeef8b5217227e4833ade47f49e959f0358fac7b55fd26c41b7364d376a5650',
   './assets/icons/icon-192.png': '12aa69e13b8c7f8c616e3de8f1aedbaf86794ea1d3d0d4ee7499a6c9ce5c7e3d',
@@ -557,6 +565,14 @@ const APP_SHELL = [
   './js/22-gyms.js',
   './js/23-app-symbol.js',
   './js/vendor/jspdf.umd.min.js',
+  './assets/soft/taste-minus-hell.png',
+  './assets/soft/taste-minus-hell-gedrueckt.png',
+  './assets/soft/taste-minus-dunkel.png',
+  './assets/soft/taste-minus-dunkel-gedrueckt.png',
+  './assets/soft/taste-plus-hell.png',
+  './assets/soft/taste-plus-hell-gedrueckt.png',
+  './assets/soft/taste-plus-dunkel.png',
+  './assets/soft/taste-plus-dunkel-gedrueckt.png',
   './assets/icons/favicon.png',
   './assets/icons/apple-touch-icon.png',
   './assets/icons/icon-192.png',
