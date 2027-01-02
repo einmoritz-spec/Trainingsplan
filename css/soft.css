@@ -733,6 +733,8 @@ html[data-style="soft"]{
   .set-row input, .set-row input:disabled{ background:var(--dip); box-shadow:var(--press-sm); border:none; border-radius:16px; height:41px; padding:0 4px; font-size:16px; font-weight:600; opacity:1; }
   .set-row input.rpe-input{ font-size:14px; }
   .set-row.set-done input{ color:var(--muted); }
+  .swipe-bubble{ background:var(--bg); border:none; border-radius:24px; box-shadow:var(--float); font-weight:650; letter-spacing:-.03em; }
+  .swipe-bubble small{ letter-spacing:0; }
   .set-step-pair{ background:var(--bg); border:none; border-radius:16px; box-shadow:var(--raise-sm); overflow:visible; }
   .set-step-pair::after{ background:var(--groove-d); }
   .set-step-pair button{ border-radius:16px 0 0 16px; }

@@ -713,17 +713,35 @@ function nextGridWeight(weight, direction, planEx){
   return newWeight;
 }
 
-// Nächster Wert für die Plus/Minus-Tasten am aktuellen Satz (setStepperHTML(), 11b): Gewicht
-// springt auf das nächste am Gerät einstellbare Raster, Wdh um 1. Ein leeres Wdh-Feld beginnt
-// bei Plus mit dem unteren Zielwert. null = in diese Richtung geht es nicht weiter.
-function steppedSetValue(field, value, direction, planEx){
+// Gewichtsschritt für Plus/Minus und Wischen. Bewusst gröber als weightStepFor(), dessen feines
+// Raster (1 / 1,25 / 1,5 kg) weiter für Steigerungsvorschläge und Deload gilt: freie Übungen mit
+// Scheiben 1,25 kg, geführte mit Scheiben sowie Kurzhantel/Kettlebell 2,5 kg, sonst 5 kg bzw.
+// das eigene Raster (Beinpresse 8 kg).
+function inputWeightStepFor(planEx){
+  // Multipresse (e61–e64, e101) und Schrägbeinpresse (e68): Scheiben, aber geführt.
+  const guided = ['e61', 'e62', 'e63', 'e64', 'e68', 'e101'].includes(planEx && planEx.id);
+  const step = weightStepFor(planEx);
+  if (step >= 2.5) return step;
+  return step > 1 && !guided ? 1.25 : 2.5;
+}
+
+// Nächster Wert beim Ändern per Plus/Minus (wireSetStepper()) oder Wischen (wireSetSwipe(), beide
+// 11b): Gewicht springt auf das nächste Raster, Wdh um 1, RPE um 0,5. Ein leeres Wdh-Feld beginnt
+// bei Plus mit dem unteren Zielwert, ein leeres RPE-Feld in beide Richtungen mit rpeStart.
+// null = in diese Richtung geht es nicht weiter.
+function steppedSetValue(field, value, direction, planEx, rpeStart){
   const empty = value === null || value === undefined || value === '';
+  if (field === 'rpe'){
+    if (empty) return rpeStart ?? RPE_NEUTRAL;
+    const next = value + direction * RPE_STEP;
+    return next >= RPE_MIN && next <= RPE_MAX ? next : null;
+  }
   if (empty && direction < 0) return null;
   if (field === 'reps'){
     if (empty) return repsRangeFor(planEx).min;
     return value + direction >= 1 ? value + direction : null;
   }
-  const next = nextGridWeight(empty ? 0 : value, direction, planEx);
+  const next = nextGridWeight(empty ? 0 : value, direction, { weightStep: inputWeightStepFor(planEx), weightBase: weightBaseFor(planEx) });
   return next === null ? null : Math.round(next * 100) / 100;
 }
 

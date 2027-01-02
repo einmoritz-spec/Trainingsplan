@@ -1611,6 +1611,18 @@ function openTrainingToolsPrompt(entry, planEx){
         </div>
 
         <div class="tools-section">
+          <div class="tools-section-title-row">
+            <div class="tools-section-title-group">
+              <span class="tools-section-title" style="margin-bottom:0;">Wischen</span>
+              <span class="tools-section-title-hint">Auf einem Feld hoch oder runter</span>
+            </div>
+            <button class="toggle-switch ${plan.setSwipeEnabled === true ? 'on' : ''}" id="toolsSwipeToggle" type="button" role="switch" aria-checked="${plan.setSwipeEnabled === true}" aria-label="Werte durch Wischen ändern">
+              <span class="toggle-knob"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tools-section">
           <div class="tools-section-title">Standard-Pausetimer</div>
           <div class="tools-rest-row">
             <button class="tools-rest-btn ${!plan.defaultRestSeconds ? 'is-active' : ''}" data-default-rest="">Aus</button>
@@ -1790,15 +1802,19 @@ function openTrainingToolsPrompt(entry, planEx){
     renderActive();
   };
 
-  const toolsStepperToggleEl = document.getElementById('toolsStepperToggle');
-  if (toolsStepperToggleEl) toolsStepperToggleEl.onclick = async () => {
-    const isOn = plan.setStepperEnabled !== true;
-    plan.setStepperEnabled = isOn;
-    toolsStepperToggleEl.classList.toggle('on', isOn);
-    toolsStepperToggleEl.setAttribute('aria-checked', String(isOn));
-    refreshCurrentSets();
-    await saveJSON('plan', plan);
-  };
+  // "Plus und Minus" und "Wischen": unabhängig voneinander, wirken sofort auf die Sätze.
+  [['toolsStepperToggle', 'setStepperEnabled'], ['toolsSwipeToggle', 'setSwipeEnabled']].forEach(([id, key]) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.onclick = async () => {
+      const isOn = plan[key] !== true;
+      plan[key] = isOn;
+      el.classList.toggle('on', isOn);
+      el.setAttribute('aria-checked', String(isOn));
+      refreshCurrentSets();
+      await saveJSON('plan', plan);
+    };
+  });
 
   const toolsSupersetsToggleEl = document.getElementById('toolsSupersetsToggle');
   if (toolsSupersetsToggleEl) toolsSupersetsToggleEl.onclick = async () => {
