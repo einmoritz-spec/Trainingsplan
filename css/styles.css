@@ -99,6 +99,10 @@ input{ font-family: inherit; }
 ::selection{ background: var(--accent); color: #121316; }
 
 .app{ max-width: 640px; margin: 0 auto; padding: 20px 16px 100px; }
+/* Laufendes Training: unten nur so viel Luft wie oben. Mit den üblichen 100px ließ sich die Seite
+   scrollen, obwohl die ganze Übung auf den Bildschirm passt. Für die Leiste "Training beenden"
+   sorgt ein eigener Abstandhalter in renderActive(). */
+.app:has(> .active-header-row){ padding-bottom:8px; } /* + 12px Außenabstand der Übungskarte */
 
 /* ---------- Startseite: "Verlauf zuerst"-Layout (Daumenbereich) ---------- */
 /* Schiebt Verlauf/Nav-Zeile/"Training starten" als zusammenhängenden Block gezielt in den
