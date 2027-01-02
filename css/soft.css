@@ -40,6 +40,8 @@ html[data-style="soft"]{
   --press-sm:inset 2px 3px 6px rgba(108,126,115,.40), inset -2px -2px 5px rgba(255,255,255,.70);
   --float:0 28px 64px rgba(22,32,26,.34), 0 6px 18px rgba(22,32,26,.16), inset 1px 1px 1px rgba(255,255,255,.55);
   --veil:rgba(74,86,79,.52);
+  --key-minus:url('../assets/soft/taste-minus-hell.png'); --key-minus-down:url('../assets/soft/taste-minus-hell-gedrueckt.png');
+  --key-plus:url('../assets/soft/taste-plus-hell.png'); --key-plus-down:url('../assets/soft/taste-plus-hell-gedrueckt.png');
   --groove-d:rgba(108,126,115,.30); --groove-l:rgba(255,255,255,.80);
   --tint:rgba(40,58,48,.075); --tint-hot:rgba(238,90,31,.14); --tint-gain:rgba(34,107,65,.12); --tint-loss:rgba(163,43,58,.11);
   --thumb-on:linear-gradient(160deg,var(--thumb-1) 0%,var(--thumb-2) 100%);
@@ -78,6 +80,8 @@ html[data-style="soft"][data-theme="dark"]{
   --press-sm:inset 2px 3px 6px rgba(0,0,0,.55), inset -2px -2px 5px rgba(92,97,110,.14);
   --float:0 30px 70px rgba(0,0,0,.62), 0 6px 18px rgba(0,0,0,.35), inset 1px 1px 1px rgba(255,255,255,.07);
   --veil:rgba(10,11,13,.66);
+  --key-minus:url('../assets/soft/taste-minus-dunkel.png'); --key-minus-down:url('../assets/soft/taste-minus-dunkel-gedrueckt.png');
+  --key-plus:url('../assets/soft/taste-plus-dunkel.png'); --key-plus-down:url('../assets/soft/taste-plus-dunkel-gedrueckt.png');
   --groove-d:rgba(0,0,0,.42); --groove-l:rgba(255,255,255,.055);
   --tint:rgba(255,255,255,.07); --tint-hot:rgba(255,120,64,.16); --tint-gain:rgba(127,203,156,.14); --tint-loss:rgba(241,144,149,.14);
   --thumb-1:#54301F; --thumb-2:#40261B;
@@ -741,7 +745,7 @@ html[data-style="soft"]{
   .exercise-title{ font-size:17px; font-weight:600; letter-spacing:-.015em; }
   .sets{ margin-top:8px; }
   .sets-header-cell{ font-size:11.5px; line-height:15px; font-weight:500; letter-spacing:0; text-transform:none; }
-  .set-row{ margin-bottom:10px; }
+  .set-row{ margin-bottom:8px; }
   .set-row.set-done{ opacity:1; }
   .set-idx, .set-vol{ font-size:13px; color:var(--muted); }
   .set-row input, .set-row input:disabled{ background:var(--dip); box-shadow:var(--press-sm); border:none; border-radius:16px; height:41px; padding:0 4px; font-size:16px; font-weight:600; opacity:1; }
@@ -749,11 +753,28 @@ html[data-style="soft"]{
   .set-row.set-done input{ color:var(--muted); }
   .swipe-bubble{ background:var(--bg); border:none; border-radius:24px; box-shadow:var(--float); font-weight:650; letter-spacing:-.03em; }
   .swipe-bubble small{ letter-spacing:0; }
-  .set-step-pair{ background:var(--bg); border:none; border-radius:16px; box-shadow:var(--raise-sm); overflow:visible; }
-  .set-step-pair::after{ background:var(--groove-d); }
-  .set-step-pair button{ border-radius:16px 0 0 16px; }
-  .set-step-pair button:last-child{ border-radius:0 16px 16px 0; }
-  .set-step-pair button:active{ background:var(--dip); box-shadow:var(--press-sm); }
+  /* Plus/Minus: ein Stück, das sich aus der Karte wölbt, mit weicher Vertiefung in der Mitte.
+     Licht und Schatten kommen aus Bildern (tools/plus-minus-relief.js). Die Taste ist 31px hoch,
+     die Tippfläche reicht je 6px darüber hinaus in die Lücken. */
+  .set-stepper{ margin:0 0 8px; }
+  .set-step-pair{ height:31px; background:none; border:none; border-radius:0; overflow:visible; }
+  .set-step-pair::after{ content:none; }
+  .set-step-pair button{ position:relative; margin:-6px 0; }
+  .set-step-pair button::before, .set-step-pair button::after{
+    content:''; position:absolute; inset:-6px 0 -6px -12px; border:0 solid transparent; pointer-events:none;
+    border-image:var(--key-minus) 0 60 0 87 fill / 0 20px 0 29px stretch;
+  }
+  .set-step-pair button:last-child::before, .set-step-pair button:last-child::after{
+    inset:-6px -12px -6px 0; border-image:var(--key-plus) 0 87 0 60 fill / 0 29px 0 20px stretch;
+  }
+  .set-step-pair button::after{ border-image-source:var(--key-minus-down); opacity:0; }
+  .set-step-pair button:last-child::after{ border-image-source:var(--key-plus-down); }
+  .set-step-pair button:active{ background:none; }
+  .set-step-pair button:active::before{ opacity:0; }
+  .set-step-pair button:active::after{ opacity:1; }
+  .set-step-pair svg{ position:relative; z-index:1; }
+  .set-step-pair button[aria-disabled="true"]{ opacity:1; }
+  .set-step-pair button[aria-disabled="true"] svg{ opacity:.3; }
   .set-check, .check-all-btn, .perf-suggest-row-confirm{ width:32px; height:32px; font-size:0; color:transparent; }
   .set-check::before{ background:var(--muted); opacity:.55; }
   .set-check.checked::before{ background:var(--on-hot); opacity:1; }
