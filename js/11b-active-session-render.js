@@ -467,7 +467,7 @@ function renderActive(){
       ${memberThumbsHTML}
     </div>
   `;
-  }).join('') + `<button class="thumb thumb-add" id="thumbAdd" aria-label="Übung hinzufügen">+</button>`;
+  }).join('') + `<button class="thumb thumb-add" id="thumbAdd" aria-label="Übung hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`;
 
   const addedIds = new Set(active.entries.map(x => x.exerciseId));
   const available = plan.exercises.filter(x => !addedIds.has(x.id));
